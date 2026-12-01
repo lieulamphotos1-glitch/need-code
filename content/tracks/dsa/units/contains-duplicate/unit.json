@@ -1,0 +1,65 @@
+{
+  "slug": "contains-duplicate",
+  "track_id": "dsa",
+  "group": "arrays-and-hashing",
+  "order": 1,
+  "title": "Contains Duplicate — Kiểm tra phần tử trùng lặp",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation", "blind-75", "neetcode-150"],
+  "signals": ["kiểm tra trùng lặp", "tồn tại phần tử đã xuất hiện", "Hash Set tra cứu O(1)"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên `nums`, hãy trả về `true` nếu có **ít nhất một giá trị xuất hiện từ 2 lần trở lên** trong mảng, ngược lại trả về `false` nếu mọi phần tử đều phân biệt.",
+  "examples": [
+    {
+      "input": "nums = [1, 2, 3, 1]",
+      "output": "true",
+      "explanation": "Phần tử 1 xuất hiện ở chỉ số 0 và chỉ số 3."
+    },
+    {
+      "input": "nums = [1, 2, 3, 4]",
+      "output": "false",
+      "explanation": "Tất cả các phần tử trong mảng đều khác nhau."
+    },
+    {
+      "input": "nums = [1, 1, 1, 3, 3, 4, 3, 2, 4, 2]",
+      "output": "true",
+      "explanation": "Có nhiều giá trị lặp lại như 1, 2, 3, 4."
+    }
+  ],
+  "constraints": [
+    "0 <= len(nums) <= 10^5",
+    "-10^9 <= nums[i] <= 10^9"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề chỉ hỏi một câu hỏi tồn tại: *\"giá trị `x` hiện tại đã từng xuất hiện trước đó hay chưa?\"*. Ta không cần giữ thứ tự hay đếm chính xác số lần xuất hiện, mà chỉ cần biết tập các giá trị đã đi qua."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô dùng hai vòng lặp lồng để so sánh từng cặp `(i, j)` tốn `O(n^2)`. Khi `n = 100,000` và cặp trùng nằm ở cuối mảng (hoặc mảng không có phần tử trùng), số phép so sánh lên tới khoảng 5 tỷ và chắc chắn bị TLE. Nút thắt là thao tác tìm kiếm tuyến tính `O(n)` cho mỗi phần tử."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng một tập băm (Hash Set) `seen` lưu các giá trị đã duyệt qua. Bất biến ở bước `i`: `seen` chứa đúng tập hợp các giá trị phân biệt trong đoạn `nums[0..i-1]`. Nhờ tra cứu Hash Set chỉ tốn `O(1)` trung bình, ta phát hiện trùng lặp ngay tại phần tử thứ hai xuất hiện."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo tập băm rỗng `seen` với sức chứa dự kiến `len(nums)`.\n2. Duyệt từng phần tử `x` trong `nums`:\n   - Nếu `x` đã tồn tại trong `seen`, trả về `true` ngay lập tức.\n   - Thêm `x` vào `seen`.\n3. Nếu duyệt hết mảng không gặp trùng lặp, trả về `false`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nTrong Go không có kiểu `Set` tích hợp, nên cách viết chuẩn và tiết kiệm bộ nhớ nhất là `map[int]struct{}` vì `struct{}` chiếm `0` byte.\n\n- **Dừng sớm (Early exit):** Ngay khi gặp phần tử đã nằm trong `seen`, hàm trả về `true` mà không cần duyệt phần còn lại của mảng.\n- **Cấp phát trước dung lượng:** Gọi `make(map[int]struct{}, len(nums))` giúp giảm số lần mở rộng bucket và băm lại khi `n = 100,000`.\n- **So sánh với hướng sắp xếp:** Sắp xếp mảng mất `O(n log n)` thời gian và `O(1)` hoặc `O(log n)` bộ nhớ phụ nhưng làm thay đổi mảng đầu vào; Hash Set đạt `O(n)` thời gian trung bình với đánh đổi `O(n)` bộ nhớ phụ.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"nums\": [1, 2, 3, 1]}"
+}

@@ -1,0 +1,66 @@
+{
+  "slug": "group-anagrams",
+  "track_id": "dsa",
+  "group": "arrays-and-hashing",
+  "order": 4,
+  "title": "Group Anagrams — Gom nhóm các chuỗi đảo chữ",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": ["gom nhóm theo chữ ký chuẩn hóa", "array cố định [26]int làm key map", "đếm tần suất ký tự"],
+  "compare": "unordered_nested",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho mảng chuỗi `strs` gồm các chuỗi chỉ chứa chữ cái thường ASCII (`a` đến `z`). Hãy **gom nhóm các chuỗi đảo chữ (anagram)** lại với nhau thành các danh sách con và trả về kết quả.\n\nBạn có thể trả về thứ tự các nhóm và thứ tự các chuỗi bên trong từng nhóm theo bất kỳ thứ tự nào.",
+  "examples": [
+    {
+      "input": "strs = [\"eat\", \"tea\", \"tan\", \"ate\", \"nat\", \"bat\"]",
+      "output": "[[\"bat\"], [\"nat\", \"tan\"], [\"ate\", \"eat\", \"tea\"]]",
+      "explanation": "Các chuỗi trong cùng một nhóm đều có bảng tần suất chữ cái giống hệt nhau."
+    },
+    {
+      "input": "strs = [\"\"]",
+      "output": "[[\"\"]]",
+      "explanation": "Một chuỗi rỗng tạo thành một nhóm chứa chính nó."
+    },
+    {
+      "input": "strs = [\"a\"]",
+      "output": "[[\"a\"]]",
+      "explanation": "Một chuỗi đơn tạo thành một nhóm một phần tử."
+    }
+  ],
+  "constraints": [
+    "1 <= len(strs) <= 10^4",
+    "0 <= len(strs[i]) <= 100",
+    "strs[i] chỉ gồm chữ cái thường ASCII từ 'a' đến 'z'"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu **phân loại và gom nhóm** các chuỗi có cùng tính chất đảo chữ. Bất cứ bài gom nhóm nào cũng dẫn về câu hỏi: *\"làm sao biểu diễn mỗi chuỗi thành một khóa chuẩn hóa (canonical key) duy nhất cho cả nhóm?\"*."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "So sánh từng cặp chuỗi xem có phải đảo chữ hay không tốn `O(n^2 * k)` với `k` là độ dài trung bình mỗi chuỗi. Nếu chọn cách sắp xếp ký tự trong từng chuỗi để làm key map thì giảm xuống `O(n * k log k)`, vẫn phải cấp phát và sắp xếp lại từng chuỗi."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Hai chuỗi là đảo chữ khi và chỉ khi vector đếm 26 chữ cái của chúng giống hệt nhau. Trong Go, mảng kích thước cố định `[26]int` là kiểu **comparable** nên có thể làm key trực tiếp cho `map[[26]int][]string` mà không cần chuyển sang chuỗi hay lo va chạm phân tách. Bất biến: mỗi mục trong `groups[key]` chứa toàn bộ chuỗi đã duyệt có đúng chữ ký tần suất `key`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo bảng băm `groups` ánh xạ mảng đếm 26 số nguyên sang danh sách chuỗi.\n2. Với mỗi chuỗi `s` trong `strs`:\n   - Khởi tạo mảng `key` gồm 26 số `0`.\n   - Với mỗi ký tự `c` trong `s`, tăng `key[c - 'a']` thêm `1`.\n   - Thêm `s` vào danh sách `groups[key]`.\n3. Gom tất cả các danh sách giá trị trong `groups` vào mảng kết quả và trả về."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nĐiểm đắt giá nhất của lời giải này trong Go là dùng trực tiếp mảng cố định `[26]int` làm key cho `map`:\n\n- **Tránh bẫy va chạm chuỗi:** Nếu tự nối các số đếm thành chuỗi kiểu `\"101\"` mà quên dấu phân cách, hai chữ ký `[1, 0, 1]` và `[10, 1]` sẽ đụng nhau. Với `[26]int`, Go so sánh từng ô số nguyên chính xác tuyệt đối.\n- **Bỏ chi phí sắp xếp từng chuỗi:** Tính mảng đếm tốn `O(k)` thay vì `O(k log k)` khi sort từng chuỗi.\n- **Lưu ý trong Go:** Slice `[]int` **không thể** làm key của `map` vì không comparable, nhưng array cố định `[26]int` thì hoàn toàn hợp lệ.\n- **Độ phức tạp:** Thời gian `O(n * k)` (với `n` là số chuỗi, `k` là độ dài tối đa mỗi chuỗi), bộ nhớ phụ `O(n * k)`.",
+  "time_complexity": "O(n * k)",
+  "space_complexity": "O(n * k)",
+  "complexity_options": ["O(n)", "O(n * k)", "O(n * k log k)", "O(n^2 * k)", "O(k)"],
+  "sample_custom_input": "{\"strs\": [\"eat\", \"tea\", \"tan\", \"ate\", \"nat\", \"bat\"]}"
+}

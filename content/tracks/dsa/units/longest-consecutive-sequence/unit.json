@@ -1,0 +1,60 @@
+{
+  "slug": "longest-consecutive-sequence",
+  "track_id": "dsa",
+  "group": "arrays-and-hashing",
+  "order": 7,
+  "title": "Longest Consecutive Sequence — Dãy số liên tiếp dài nhất",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": ["chuỗi liên tiếp không cần sắp xếp", "chỉ mở rộng từ điểm bắt đầu (!set[x-1])", "Hash Set O(n)"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên chưa sắp xếp `nums`, hãy trả về **độ dài của dãy số nguyên liên tiếp dài nhất** (các phần tử không nhất thiết đứng cạnh nhau trong mảng ban đầu).\n\nThuật toán của bạn cần đạt độ phức tạp thời gian `O(n)`.",
+  "examples": [
+    {
+      "input": "nums = [100, 4, 200, 1, 3, 2]",
+      "output": "4",
+      "explanation": "Dãy số nguyên liên tiếp dài nhất là [1, 2, 3, 4], có độ dài bằng 4."
+    },
+    {
+      "input": "nums = [0, 3, 7, 2, 5, 8, 4, 6, 0, 1]",
+      "output": "9",
+      "explanation": "Dãy liên tiếp dài nhất là [0, 1, 2, 3, 4, 5, 6, 7, 8], có độ dài 9 (giá trị trùng 0 chỉ tính một lần)."
+    }
+  ],
+  "constraints": [
+    "0 <= len(nums) <= 10^5",
+    "-10^9 <= nums[i] <= 10^9"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu tìm **dãy liên tiếp dài nhất trong `O(n)`** trên mảng chưa sắp xếp, nghĩa là ta không nên sắp xếp mảng (`O(n log n)`). Để kiểm tra xem số kế tiếp `x + 1` có tồn tại hay không trong `O(1)`, ta nghĩ ngay tới **Hash Set**."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu chỉ đưa tất cả phần tử vào Hash Set rồi từ **mọi phần tử `x`** đều đếm tiến `x + 1, x + 2, x + 3` đến khi dừng, ta sẽ đếm lại cùng một dãy rất nhiều lần. Với một dãy liên tiếp dài `50,000`, tổng số lần tra cứu lên tới hơn `1.25 tỷ` (`O(n^2)`) và chắc chắn bị TLE."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Một phần tử `x` chỉ là **điểm bắt đầu** của một dãy liên tiếp khi và chỉ khi `x - 1` **không tồn tại** trong Hash Set. Bất biến: nhờ bỏ qua mọi `x` có `x - 1` trong tập, mỗi dãy liên tiếp chỉ bị quét tiến **đúng một lần duy nhất** từ đầu đến cuối, nên tổng số bước vòng lặp `while` trên toàn thuật toán không vượt quá `n`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Đưa tất cả phần tử của `nums` vào tập băm `set`.\n2. Đặt `best = 0`.\n3. Duyệt từng giá trị phân biệt `x` trong `set`:\n   - Nếu `x - 1` đã có trong `set`, bỏ qua `x` vì `x` không phải đầu dãy.\n   - Khởi tạo `length = 1`.\n   - Khi `x + length` vẫn có trong `set`, tăng `length` lên `1`.\n   - Cập nhật `best = max(best, length)`.\n4. Trả về `best`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nChi tiết quan trọng nhất để giữ chuẩn `O(n)` trong mọi tình huống gồm hai điểm:\n\n- **Chỉ mở rộng từ điểm khởi đầu (`!set[x-1]`):** Mỗi số trong `set` bị chạm tới tối đa 2 lần (một lần ở vòng duyệt chính và tối đa một lần khi mở rộng từ đầu dãy của nó), tổng cộng `O(n)` phép tra cứu trung bình.\n- **Duyệt trên `set` thay vì duyệt trên `nums`:** Nếu đầu vào có hàng chục nghìn bản sao trùng của cùng một điểm bắt đầu (ví dụ `1` lặp lại `50,000` lần đầu dãy `[1..50000]`), duyệt trực tiếp trên `nums` sẽ đếm lại dãy đó `50,000` lần và rơi về `O(n^2)`. Duyệt `for x := range set` khử hoàn toàn bẫy trùng lặp này.\n- **Độ phức tạp:** Thời gian `O(n)` trung bình, bộ nhớ phụ `O(n)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"nums\": [100, 4, 200, 1, 3, 2]}"
+}

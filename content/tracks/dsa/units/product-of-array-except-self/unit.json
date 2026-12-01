@@ -1,0 +1,62 @@
+{
+  "slug": "product-of-array-except-self",
+  "track_id": "dsa",
+  "group": "arrays-and-hashing",
+  "order": 6,
+  "title": "Product of Array Except Self — Tích mảng trừ chính phần tử đó",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["tích tiền tố và hậu tố", "không dùng phép chia", "xử lý số 0 an toàn"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên `nums`, hãy trả về mảng `answer` có cùng độ dài sao cho `answer[i]` bằng **tích của tất cả các phần tử trong `nums` ngoại trừ `nums[i]`**.\n\nThuật toán cần chạy trong thời gian `O(n)` và **không được dùng phép chia**. Đầu vào bảo đảm tích của bất kỳ tiền tố hay hậu tố nào của `nums` đều nằm gọn trong phạm vi số nguyên 32-bit.",
+  "examples": [
+    {
+      "input": "nums = [1, 2, 3, 4]",
+      "output": "[24, 12, 8, 6]",
+      "explanation": "Tại i = 0 tích là 2*3*4 = 24; i = 1 là 1*3*4 = 12; i = 2 là 1*2*4 = 8; i = 3 là 1*2*3 = 6."
+    },
+    {
+      "input": "nums = [-1, 1, 0, -3, 3]",
+      "output": "[0, 0, 9, 0, 0]",
+      "explanation": "Mọi vị trí khác chỉ số 2 đều nhân với 0 nên bằng 0; tại chỉ số 2 tích các phần tử còn lại là (-1)*1*(-3)*3 = 9."
+    }
+  ],
+  "constraints": [
+    "2 <= len(nums) <= 10^5",
+    "-30 <= nums[i] <= 30",
+    "Tích của mọi tiền tố và hậu tố đều vừa trong phạm vi số nguyên 32-bit",
+    "Không sử dụng phép chia"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Cần tính tích của mọi phần tử **ngoại trừ vị trí `i`** mà **cấm phép chia** (đồng thời phép chia cũng dễ vỡ khi mảng chứa một hoặc nhiều số `0`). Hãy tách tích đó làm hai nửa độc lập: nửa bên trái `i` (tiền tố) và nửa bên phải `i` (hậu tố)."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô với mỗi vị trí `i` lại chạy một vòng lặp nhân toàn bộ `j != i` tốn `O(n^2)`. Với `n = 100,000`, ta lặp lại phép nhân trên cùng những đoạn con tới 10 tỷ lần và chắc chắn bị TLE."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Với mọi vị trí `i`, `answer[i] = prefix(i) * suffix(i)`, trong đó `prefix(i)` là tích của `nums[0..i-1]` và `suffix(i)` là tích của `nums[i+1..n-1]`. Bất biến hai lượt quét: sau lượt xuôi từ trái sang phải, `res[i]` giữ đúng `prefix(i)`; trong lượt ngược từ phải sang trái, biến tích lũy `suffix` giữ đúng tích đoạn `nums[i+1..n-1]` nên chỉ cần nhân dồn `res[i] *= suffix` mà không tốn thêm mảng phụ."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo mảng kết quả `res` có độ dài `n`.\n2. Đặt `prefix = 1`. Duyệt xuôi `i` từ `0` đến `n - 1`:\n   - Gán `res[i] = prefix`.\n   - Cập nhật `prefix = prefix * nums[i]`.\n3. Đặt `suffix = 1`. Duyệt ngược `i` từ `n - 1` về `0`:\n   - Nhân dồn `res[i] = res[i] * suffix`.\n   - Cập nhật `suffix = suffix * nums[i]`.\n4. Trả về `res`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nKỹ thuật **Prefix & Suffix Product** biến bài toán thành hai lượt duyệt tuyến tính đơn giản và xử lý tự nhiên mọi trường hợp có 0, 1 hay nhiều số `0` mà không cần rẽ nhánh đặc biệt:\n\n- **Lượt 1 (Trái sang phải):** `res[i]` lưu tích tất cả phần tử đứng *trước* `i` (`res[0] = 1`).\n- **Lượt 2 (Phải sang trái):** Duy trì biến vô hướng `suffix` lưu tích các phần tử đứng *sau* `i`, nhân trực tiếp vào `res[i]` rồi cập nhật `suffix *= nums[i]`.\n- **Tối ưu bộ nhớ phụ `O(1)`:** Không cần cấp phát hai mảng `left[]` và `right[]` riêng biệt; ta tái sử dụng chính mảng đầu ra `res` và chỉ dùng thêm hai biến nguyên `prefix`, `suffix`.\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(1)` (không tính mảng kết quả bắt buộc trả về).",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"nums\": [1, 2, 3, 4]}"
+}

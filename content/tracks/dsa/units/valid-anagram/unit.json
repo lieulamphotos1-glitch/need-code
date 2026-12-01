@@ -1,0 +1,60 @@
+{
+  "slug": "valid-anagram",
+  "track_id": "dsa",
+  "group": "arrays-and-hashing",
+  "order": 2,
+  "title": "Valid Anagram — Kiểm tra hai chuỗi đảo chữ",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation", "blind-75", "neetcode-150"],
+  "signals": ["đếm tần suất ký tự", "chuỗi chữ cái thường ASCII a-z", "mảng cố định [26]int"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho hai chuỗi `s` và `t` chỉ gồm các chữ cái tiếng Anh viết thường (`a` đến `z`). Hãy trả về `true` nếu `t` là **chuỗi đảo chữ (anagram)** của `s`, ngược lại trả về `false`.\n\nHai chuỗi là đảo chữ của nhau khi ta có thể sắp xếp lại các ký tự của chuỗi này để thu được chuỗi kia (mỗi ký tự xuất hiện đúng số lần như nhau ở cả hai chuỗi).",
+  "examples": [
+    {
+      "input": "s = \"anagram\", t = \"nagaram\"",
+      "output": "true",
+      "explanation": "Cả hai chuỗi đều gồm 3 chữ 'a', 1 chữ 'g', 1 chữ 'm', 1 chữ 'n', 1 chữ 'r'."
+    },
+    {
+      "input": "s = \"rat\", t = \"car\"",
+      "output": "false",
+      "explanation": "Chuỗi s có chữ 't' còn chuỗi t có chữ 'c'."
+    }
+  ],
+  "constraints": [
+    "1 <= len(s), len(t) <= 5 * 10^4",
+    "s và t chỉ gồm các chữ cái thường ASCII từ 'a' đến 'z'"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Hai chuỗi là đảo chữ khi và chỉ khi **bảng tần suất ký tự** của chúng giống hệt nhau. Chi tiết cực quan trọng trong ràng buộc: bảng chữ cái cố định chỉ gồm 26 ký tự thường ASCII từ `'a'` đến `'z'`."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô chuyển hai chuỗi thành slice rồi sắp xếp để so sánh mất `O(n log n)` thời gian và `O(n)` bộ nhớ phụ. Nếu dùng `map[byte]int`, ta mất thêm chi phí băm và cấp phát trên heap dù miền giá trị chỉ có 26 chữ cái."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng một mảng cố định 26 phần tử `freq` nằm hoàn toàn trên stack. Kiểm tra nhanh `len(s) != len(t)` trước. Với mỗi vị trí `i`, tăng `freq[s[i] - 'a']` và giảm `freq[t[i] - 'a']`. Bất biến sau khi duyệt hết: `freq[c]` chính là hiệu số lần xuất hiện của ký tự `c` giữa `s` và `t`; hai chuỗi là đảo chữ khi và chỉ khi mọi ô trong `freq` đều bằng `0`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu độ dài `s` khác độ dài `t`, trả về `false` ngay.\n2. Khởi tạo mảng `freq` gồm 26 số nguyên bằng `0`.\n3. Duyệt chỉ số `i` từ `0` đến `len(s) - 1`:\n   - Tăng `freq[s[i] - 'a']` thêm `1`.\n   - Giảm `freq[t[i] - 'a']` đi `1`.\n4. Duyệt qua 26 phần tử của `freq`: nếu có ô nào khác `0`, trả về `false`.\n5. Trả về `true`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nVì đầu vào chỉ gồm chữ cái thường ASCII (`'a'` đến `'z'`), mỗi ký tự chiếm đúng 1 byte nên ta truy cập trực tiếp `s[i]` và ánh xạ vào mảng cố định `[26]int`.\n\n- **Không cấp phát heap (Zero allocation):** `var freq [26]int` nằm trọn trên stack, truy cập trực tiếp theo chỉ số nhanh hơn nhiều so với `map[rune]int`.\n- **Một vòng lặp cộng trừ đồng thời:** Tăng với `s[i]` và giảm với `t[i]` giúp chỉ cần đúng một bảng đếm 26 phần tử thay vì hai bảng.\n- **Mở rộng khi gặp Unicode:** Nếu đề cho phép ký tự Unicode bất kỳ, ta thay `[26]int` bằng `map[rune]int` và duyệt bằng `for _, r := range s`.\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(1)` (kích thước cố định 26).",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"s\": \"anagram\", \"t\": \"nagaram\"}"
+}

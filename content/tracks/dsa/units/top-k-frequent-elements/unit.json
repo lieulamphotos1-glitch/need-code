@@ -1,0 +1,62 @@
+{
+  "slug": "top-k-frequent-elements",
+  "track_id": "dsa",
+  "group": "arrays-and-hashing",
+  "order": 5,
+  "title": "Top K Frequent Elements — K phần tử xuất hiện nhiều nhất",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": ["top K tần suất", "Bucket Sort theo tần suất O(n)", "đếm tần suất bằng map"],
+  "compare": "unordered",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên `nums` và số nguyên dương `k`, hãy trả về **`k` phần tử xuất hiện nhiều lần nhất** trong `nums`.\n\nĐầu vào luôn bảo đảm tập hợp `k` phần tử kết quả là duy nhất. Bạn có thể trả về các phần tử theo bất kỳ thứ tự nào.",
+  "examples": [
+    {
+      "input": "nums = [1, 1, 1, 2, 2, 3], k = 2",
+      "output": "[1, 2]",
+      "explanation": "Số 1 xuất hiện 3 lần, số 2 xuất hiện 2 lần, số 3 xuất hiện 1 lần."
+    },
+    {
+      "input": "nums = [1], k = 1",
+      "output": "[1]",
+      "explanation": "Mảng chỉ có một phần tử duy nhất."
+    }
+  ],
+  "constraints": [
+    "1 <= len(nums) <= 10^5",
+    "-10^4 <= nums[i] <= 10^4 (hoặc số nguyên 32-bit trong bài test lớn)",
+    "1 <= k <= số lượng giá trị phân biệt trong nums",
+    "Tập hợp k phần tử kết quả luôn duy nhất"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu chọn **top K theo tần suất xuất hiện**, với ràng buộc `n = 100,000` và `k` có thể rất lớn. Chú ý một tính chất đặc biệt: tần suất của bất kỳ phần tử nào đều bị chặn chặt trong khoảng từ `1` đến `n`."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Sau khi đếm tần suất bằng bảng băm, cách thô lặp `k` lần và mỗi lần quét toàn bộ bảng băm để tìm phần tử có tần suất lớn nhất rồi xóa đi. Cách này tốn `O(k * u)` (với `u` là số giá trị phân biệt), khi `k` và `u` cùng lên tới hàng chục nghìn sẽ vượt ngưỡng thời gian và bị TLE."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Tận dụng miền tần suất hữu hạn `[1..n]` để dùng **Bucket Sort theo tần suất**: tạo mảng `buckets` có `n + 1` ngăn, trong đó `buckets[c]` chứa danh sách các giá trị xuất hiện đúng `c` lần. Bất biến: khi duyệt ngược `c` từ `n` về `1`, mọi giá trị lấy ra trước luôn có tần suất lớn hơn hoặc bằng mọi giá trị còn lại, cho phép thu đủ `k` phần tử trong đúng `O(n)` mà không cần sắp xếp."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Duyệt `nums` để đếm tần suất từng giá trị vào bảng băm `freq`.\n2. Tạo mảng các danh sách `buckets` kích thước `len(nums) + 1`.\n3. Với mỗi cặp `(giá trị, tần suất)` trong `freq`, thêm `giá trị` vào `buckets[tần suất]`.\n4. Khởi tạo danh sách kết quả `res` rỗng.\n5. Duyệt ngược `c` từ `len(nums)` xuống `1` khi `len(res) < k`:\n   - Lần lượt thêm các giá trị trong `buckets[c]` vào `res` cho tới khi đủ `k` phần tử.\n6. Trả về `res`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nThay vì sắp xếp danh sách tần suất tốn `O(u log u)` hay dùng Min-Heap kích thước `k` tốn `O(u log k)`, **Bucket Sort theo tần suất** đạt thời gian tuyến tính thực sự `O(n)`:\n\n- **Miền chỉ số tự nhiên:** Mảng dài `n` thì không có giá trị nào xuất hiện quá `n` lần, do đó `buckets := make([][]int, len(nums)+1)` bao phủ 100% mọi tần suất có thể.\n- **Tổng số bước duyệt là `O(n)`:** Dù có hai vòng lặp lồng nhau ở bước gom kết quả, tổng số phần tử nằm trong tất cả các bucket đúng bằng số giá trị phân biệt `u <= n`, và vòng ngoài duyệt tối đa `n` chỉ số.\n- **Lưu ý trong Go:** Khi lấy từng phần tử trong `buckets[c]`, luôn kiểm tra `len(res) == k` để dừng ngay khi đủ số lượng.\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(n)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(n)", "O(n log k)", "O(n log n)", "O(k * n)", "O(n^2)"],
+  "sample_custom_input": "{\"nums\": [1, 1, 1, 2, 2, 3], \"k\": 2}"
+}
