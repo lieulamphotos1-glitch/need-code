@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Play } from "lucide-react";
 import type { RunResultDTO, SubmissionSummaryDTO } from "../api/types";
+import { StructurePreview } from "../visualizers/StructurePreview";
 
 interface TestConsoleProps {
   result: RunResultDTO | null;
@@ -250,6 +251,16 @@ export function TestConsole({
                     )}
                   </div>
                 )}
+
+                {activeCase &&
+                  activeCase.render_hint &&
+                  activeCase.render_hint !== "default" && (
+                    <StructurePreview
+                      renderHint={activeCase.render_hint}
+                      expectedDisplay={activeCase.expected_display}
+                      actualDisplay={activeCase.actual_display}
+                    />
+                  )}
 
                 {activeCase?.error && (
                   <div
