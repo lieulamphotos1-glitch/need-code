@@ -1,0 +1,70 @@
+{
+  "slug": "merge-intervals",
+  "track_id": "dsa",
+  "group": "intervals",
+  "order": 3,
+  "title": "Merge Intervals — Gộp các khoảng chồng lấn",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": [
+    "mảng các khoảng chưa được sắp xếp",
+    "gộp mọi khoảng giao nhau hoặc chạm biên thành ít khoảng nhất",
+    "sắp xếp theo start tăng dần rồi quét một lượt"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho một mảng các khoảng `intervals`, trong đó `intervals[i] = [start_i, end_i]` (`start_i <= end_i`). Các khoảng đầu vào **chưa** được sắp xếp.\n\nHãy gộp tất cả các khoảng chồng lấn nhau (kể cả khi chỉ chạm nhau tại một điểm biên như `[1, 4]` và `[4, 5]`) và trả về mảng các khoảng không chồng lấn bao phủ toàn bộ các khoảng ban đầu, **sắp xếp tăng dần theo điểm bắt đầu**.",
+  "examples": [
+    {
+      "input": "intervals = [[1, 3], [2, 6], [8, 10], [15, 18]]",
+      "output": "[[1, 6], [8, 10], [15, 18]]",
+      "explanation": "Hai khoảng [1, 3] và [2, 6] chồng lấn nên gộp thành [1, 6]."
+    },
+    {
+      "input": "intervals = [[1, 4], [4, 5]]",
+      "output": "[[1, 5]]",
+      "explanation": "Hai khoảng chạm nhau tại biên 4 được xem là chồng lấn và gộp thành [1, 5]."
+    },
+    {
+      "input": "intervals = [[1, 4], [0, 4]]",
+      "output": "[[0, 4]]",
+      "explanation": "Mảng đầu vào chưa sắp xếp; sau khi sắp xếp [0, 4] và [1, 4] gộp thành [0, 4]."
+    }
+  ],
+  "constraints": [
+    "1 <= len(intervals) <= 10^5",
+    "len(intervals[i]) == 2",
+    "0 <= start_i <= end_i <= 10^9"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề cho tập khoảng **lộn xộn** và yêu cầu gộp mọi khoảng chồng lấn lại thành các đoạn rời nhau. Mấu chốt là: các khoảng có thể nối chuỗi bắc cầu với nhau, nhưng nếu được xếp tăng dần theo điểm bắt đầu `start`, mọi khoảng thuộc cùng một cụm liên thông buộc phải đứng kề nhau."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô không sắp xếp mà lặp đi lặp lại việc tìm từng cặp khoảng giao nhau trong danh sách kết quả để gộp cho tới khi không còn cặp nào giao nhau nữa, tốn `O(n^2)`. Với `n = 80,000` khoảng rời nhau, mỗi lần chèn phải quét hàng chục nghìn khoảng đã có nên chắc chắn bị TLE."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Sắp xếp toàn bộ `intervals` tăng dần theo `start`. Duy trì danh sách `merged` chứa các khoảng đã gộp xong. Bất biến ở bước `i`: mọi khoảng trong `merged` đều rời nhau và tăng dần; vì `intervals[i][0]` luôn lớn hơn hoặc bằng `start` của khoảng cuối `last = merged[len-1]`, khoảng mới **chỉ có thể** chồng lấn với `last` (khi `intervals[i][0] <= last[1]`), không bao giờ chồng lấn với các khoảng trước `last`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `len(intervals) <= 1`, trả về ngay `intervals`.\n2. Sắp xếp `intervals` tăng dần theo `start`.\n3. Khởi tạo `merged` chứa khoảng đầu tiên `intervals[0]`.\n4. Duyệt từng khoảng `iv` từ chỉ số `1` đến `n - 1`:\n   - Gọi `last` là phần tử cuối của `merged`.\n   - Nếu `iv[0] <= last[1]`, cập nhật `last[1] = max(last[1], iv[1])`.\n   - Ngược lại, thêm `iv` vào cuối `merged`.\n5. Trả về `merged`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nSau khi sắp xếp `intervals` tăng dần theo `start`, mỗi khoảng mới `iv = [s, e]` có `s >= last[0]` (trong đó `last` là khoảng cuối cùng đang mở trong `merged`). Khi đó chỉ có đúng hai khả năng:\n1. **`s <= last[1]` (Chồng lấn hoặc chạm biên):** Khoảng `iv` giao với `last`. Ta mở rộng đầu phải bằng `last[1] = max(last[1], e)` (bắt buộc lấy `max` vì `iv` có thể nằm gọn bên trong `last`, ví dụ `[1, 10]` và `[2, 5]`).\n2. **`s > last[1]` (Tách rời):** Vì mọi khoảng phía sau đều có điểm bắt đầu `>= s > last[1]`, khoảng `last` sẽ không bao giờ bị gộp thêm nữa. Ta chốt `last` và đẩy `iv` thành khoảng đang mở mới.\n\n**Tối ưu thực thi trong Go:**\n- Sắp xếp trực tiếp bằng `slices.SortFunc` với `cmp.Compare(a[0], b[0])`.\n- Tái sử dụng backing slice `merged := intervals[:1]` giúp giảm cấp phát bộ nhớ heap xuống gần như bằng 0 trên `n = 80,000` khoảng.\n\n**Độ phức tạp:**\n- Thời gian: `O(n log n)` do sắp xếp, lượt quét gộp tốn `O(n)`.\n- Bộ nhớ phụ: `O(n)` trong trường hợp tổng quát cho kết quả trả về (hoặc `O(log n)` bộ nhớ phụ ngoài output khi gộp tại chỗ trên slice đầu vào).",
+  "time_complexity": "O(n log n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"intervals\": [[1, 3], [2, 6], [8, 10], [15, 18]]}"
+}

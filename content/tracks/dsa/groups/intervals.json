@@ -1,0 +1,101 @@
+{
+  "slug": "intervals",
+  "track_id": "dsa",
+  "title": "Intervals (Khoảng thời gian)",
+  "summary": "Sắp xếp các khoảng theo điểm bắt đầu hoặc điểm kết thúc để biến bài toán kiểm tra chồng lấn O(n^2) thành một lượt quét tuyến tính O(n log n).",
+  "invariant": "Sau khi sắp xếp các khoảng theo mốc thời gian phù hợp, mọi quyết định gộp, chọn hay xóa ở bước hiện tại chỉ cần so sánh với khoảng đang mở cuối cùng (hoặc mốc kết thúc sớm nhất) mà không cần quay lại duyệt các khoảng trước đó.",
+  "mental_model_md": "## Bản chất của Pattern Intervals\n\nMột khoảng thời gian (hoặc đoạn số học) được biểu diễn dưới dạng `[start, end]`. Hai khoảng `[a, b]` và `[c, d]` giao nhau khi và chỉ khi `max(a, c) <= min(b, d)` (đóng) hoặc `max(a, c) < min(b, d)` (nửa mở, khi chạm biên không tính là xung đột).\n\nNếu giữ nguyên thứ tự hỗn loạn của đầu vào, muốn biết một khoảng có chồng lấn với các khoảng khác hay không ta buộc phải so từng cặp trong `O(n^2)`. Bước đột phá của Pattern Intervals là **sắp xếp một lần duy nhất trong `O(n log n)`**, nhờ đó mọi khoảng có khả năng chồng lấn với nhau đều nằm kề nhau theo thứ tự quét.\n\n### Ba biến thể kinh điển cần phân biệt\n\n1. **Sắp xếp theo `start` tăng dần (Kiểm tra xung đột & Gộp khoảng):**\n   - Dùng cho *Meeting Rooms* và *Merge Intervals*.\n   - Khi đã sắp xếp theo `start`, khoảng mới `iv` chỉ có thể giao với khoảng đang mở cuối cùng `last` trong kết quả. Nếu giao nhau thì mở rộng `last[1] = max(last[1], iv[1])`, ngược lại chốt `last` và mở một khoảng mới.\n2. **Danh sách đã sắp xếp sẵn — Quét 3 pha trong `O(n)`:**\n   - Dùng cho *Insert Interval*.\n   - Chia mảng thành 3 đoạn nối tiếp: các khoảng kết thúc hoàn toàn bên trái (`end < newStart`), các khoảng chồng lấn để gộp mở rộng `[newStart, newEnd]`, và các khoảng nằm hoàn toàn bên phải (`start > newEnd`).\n3. **Sắp xếp theo `end` tăng dần hoặc tách 2 mảng `starts`/`ends` (Tham lam & Sweep Line):**\n   - **Chọn tối đa khoảng không giao nhau / Xóa ít khoảng nhất** (*Non-overlapping Intervals*): sắp xếp theo `end` tăng dần; luôn ưu tiên giữ khoảng kết thúc sớm nhất để nhường tối đa không gian cho các khoảng phía sau.\n   - **Đếm số khoảng chồng lấn đồng thời cực đại** (*Meeting Rooms II*): tách riêng mảng `starts` và `ends`, sắp xếp cả hai rồi dùng hai con trỏ quét dòng thời gian (sweep line) để cộng/trừ số phòng đang dùng trong `O(n log n)` mà không cần tới Heap.\n\n### Chú ý quy ước biên chạm nhau\n- **Gộp đoạn đóng (`Merge / Insert Intervals`):** `[1, 4]` và `[4, 5]` **có giao nhau** tại điểm `4`, gộp thành `[1, 5]` (kiểm tra `next[0] <= cur[1]`).\n- **Lịch họp & Xóa khoảng (`Meeting Rooms / Non-overlapping`):** `[0, 8]` và `[8, 10]` **không xung đột** vì cuộc họp đầu kết thúc đúng lúc cuộc họp sau bắt đầu (kiểm tra `next[0] < cur[1]`).",
+  "go_template": "slices.SortFunc(intervals, func(a, b []int) int {\n\tif c := cmp.Compare(a[0], b[0]); c != 0 {\n\t\treturn c\n\t}\n\treturn cmp.Compare(a[1], b[1])\n})\nmerged := [][]int{{intervals[0][0], intervals[0][1]}}\nfor _, iv := range intervals[1:] {\n\tlast := merged[len(merged)-1]\n\tif iv[0] <= last[1] {\n\t\tlast[1] = max(last[1], iv[1])\n\t} else {\n\t\tmerged = append(merged, []int{iv[0], iv[1]})\n\t}\n}",
+  "priority": "core",
+  "stage": 3,
+  "order": 12,
+  "depends_on": ["arrays-and-hashing"],
+  "when_to_use": [
+    "Cần kiểm tra hai lịch họp, ca làm việc hoặc đoạn số có bị xung đột nhau hay không",
+    "Cần gộp mọi khoảng chồng lấn hoặc chèn thêm một khoảng mới vào danh sách đã sắp xếp",
+    "Cần xóa ít khoảng nhất (hoặc chọn nhiều khoảng nhất) để các khoảng còn lại không chồng lấn",
+    "Cần tìm số lượng sự kiện diễn ra đồng thời tối đa tại cùng một thời điểm"
+  ],
+  "signals": [
+    "danh sách cặp [start, end]",
+    "gộp các khoảng chồng lấn",
+    "xung đột lịch họp hoặc số phòng tối thiểu",
+    "xóa ít khoảng nhất để không giao nhau",
+    "quét dòng sự kiện theo thời gian (sweep line)"
+  ],
+  "pitfalls": [
+    "Nhầm lẫn giữa điều kiện chạm biên <= (gộp đoạn đóng như [1,4] và [4,5]) với < (lịch họp như [0,8] và [8,10] không xung đột)",
+    "Viết hàm so sánh a[0] - b[0] trong slices.SortFunc dễ bị tràn số nguyên khi tọa độ âm lớn; luôn dùng cmp.Compare(a[0], b[0]) trong Go 1.27",
+    "Sắp xếp theo start thay vì sắp xếp theo end khi làm bài tham lam xóa khoảng chồng lấn (Non-overlapping Intervals), dẫn đến giữ nhầm khoảng dài bao trùm nhiều khoảng ngắn",
+    "Chỉ cập nhật last[1] = iv[1] mà quên lấy max(last[1], iv[1]) khi khoảng sau nằm lọt hoàn toàn bên trong khoảng trước (ví dụ [1, 10] và [2, 5])"
+  ],
+  "visualizer": {
+    "engine": "interval_timeline",
+    "title": "Merge Intervals — Sắp xếp theo start và quét gộp tuyến tính",
+    "steps": [
+      {
+        "label": "Bước 1: Sắp xếp & khởi tạo khoảng đầu [1, 3]",
+        "description": "Sắp xếp danh sách [[1,3], [2,6], [8,10], [15,18]] tăng dần theo start. Đưa [1, 3] vào kết quả merged.",
+        "state": {
+          "min_val": 0,
+          "max_val": 20,
+          "intervals": [
+            {"id": "iv1", "label": "[1, 3]", "start": 1, "end": 3, "lane": 0, "state": "active"},
+            {"id": "iv2", "label": "[2, 6]", "start": 2, "end": 6, "lane": 1},
+            {"id": "iv3", "label": "[8, 10]", "start": 8, "end": 10, "lane": 0},
+            {"id": "iv4", "label": "[15, 18]", "start": 15, "end": 18, "lane": 0}
+          ],
+          "cursor": 1,
+          "note": "merged = [[1, 3]] | Đang mở khoảng [1, 3] với lastEnd = 3"
+        }
+      },
+      {
+        "label": "Bước 2: Xét [2, 6] — Chồng lấn (2 <= 3), gộp thành [1, 6]",
+        "description": "Điểm bắt đầu 2 <= 3 nên [2, 6] chồng lấn với [1, 3]. Mở rộng điểm kết thúc thành max(3, 6) = 6.",
+        "state": {
+          "min_val": 0,
+          "max_val": 20,
+          "intervals": [
+            {"id": "iv1", "label": "[1, 3]", "start": 1, "end": 3, "lane": 0, "state": "conflict"},
+            {"id": "iv2", "label": "[2, 6]", "start": 2, "end": 6, "lane": 1, "state": "conflict"},
+            {"id": "m1", "label": "Gộp: [1, 6]", "start": 1, "end": 6, "lane": 2, "state": "merged"},
+            {"id": "iv3", "label": "[8, 10]", "start": 8, "end": 10, "lane": 0},
+            {"id": "iv4", "label": "[15, 18]", "start": 15, "end": 18, "lane": 0}
+          ],
+          "cursor": 2,
+          "note": "2 <= 3 -> chồng lấn | cập nhật last[1] = max(3, 6) = 6 -> merged = [[1, 6]]"
+        }
+      },
+      {
+        "label": "Bước 3: Xét [8, 10] — Tách rời (8 > 6), mở khoảng mới",
+        "description": "Điểm bắt đầu 8 > 6 nên không chồng lấn với [1, 6]. Chốt [1, 6] và thêm [8, 10] vào merged.",
+        "state": {
+          "min_val": 0,
+          "max_val": 20,
+          "intervals": [
+            {"id": "m1", "label": "[1, 6]", "start": 1, "end": 6, "lane": 0, "state": "done"},
+            {"id": "iv3", "label": "[8, 10]", "start": 8, "end": 10, "lane": 0, "state": "active"},
+            {"id": "iv4", "label": "[15, 18]", "start": 15, "end": 18, "lane": 0}
+          ],
+          "cursor": 8,
+          "note": "8 > 6 -> tách rời | chốt [1, 6], thêm [8, 10] -> merged = [[1, 6], [8, 10]]"
+        }
+      },
+      {
+        "label": "Bước 4: Xét [15, 18] — Tách rời (15 > 10), hoàn tất",
+        "description": "Điểm bắt đầu 15 > 10 nên thêm [15, 18] vào kết quả. Quét kết thúc với 3 khoảng rời nhau.",
+        "state": {
+          "min_val": 0,
+          "max_val": 20,
+          "intervals": [
+            {"id": "m1", "label": "[1, 6]", "start": 1, "end": 6, "lane": 0, "state": "done"},
+            {"id": "m2", "label": "[8, 10]", "start": 8, "end": 10, "lane": 0, "state": "done"},
+            {"id": "m3", "label": "[15, 18]", "start": 15, "end": 18, "lane": 0, "state": "done"}
+          ],
+          "cursor": 15,
+          "note": "15 > 10 -> thêm [15, 18] | Kết quả cuối: [[1, 6], [8, 10], [15, 18]]"
+        }
+      }
+    ]
+  }
+}

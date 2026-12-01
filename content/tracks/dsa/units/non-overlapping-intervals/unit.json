@@ -1,0 +1,70 @@
+{
+  "slug": "non-overlapping-intervals",
+  "track_id": "dsa",
+  "group": "intervals",
+  "order": 4,
+  "title": "Non-overlapping Intervals — Xóa ít khoảng nhất để không chồng lấn",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": [
+    "xóa số lượng khoảng tối thiểu để phần còn lại không chồng lấn",
+    "bài toán chọn tối đa hoạt động không giao nhau (Activity Selection)",
+    "tham lam sắp xếp theo thời điểm kết thúc end tăng dần"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho một mảng các khoảng `intervals`, trong đó `intervals[i] = [start_i, end_i]` (`start_i < end_i`).\n\nHãy trả về **số lượng khoảng tối thiểu cần xóa** để tất cả các khoảng còn lại không chồng lấn lên nhau.\n\n**Lưu ý quy ước chạm biên:** Hai khoảng chỉ chạm nhau tại một điểm biên (như `[1, 2]` và `[2, 3]`) được xem là **không** chồng lấn.",
+  "examples": [
+    {
+      "input": "intervals = [[1, 2], [2, 3], [3, 4], [1, 3]]",
+      "output": "1",
+      "explanation": "Chỉ cần xóa [1, 3], ba khoảng còn lại [1, 2], [2, 3], [3, 4] hoàn toàn không chồng lấn."
+    },
+    {
+      "input": "intervals = [[1, 2], [1, 2], [1, 2]]",
+      "output": "2",
+      "explanation": "Cần xóa 2 khoảng [1, 2] để giữ lại đúng 1 khoảng duy nhất."
+    },
+    {
+      "input": "intervals = [[1, 2], [2, 3]]",
+      "output": "0",
+      "explanation": "Hai khoảng chỉ chạm nhau tại mốc 2 nên không chồng lấn, không cần xóa khoảng nào."
+    }
+  ],
+  "constraints": [
+    "1 <= len(intervals) <= 10^5",
+    "len(intervals[i]) == 2",
+    "-10^9 <= start_i < end_i <= 10^9"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Xóa **ít khoảng nhất** để phần còn lại không chồng lấn hoàn toàn tương đương với bài toán đối ngẫu: giữ lại **nhiều khoảng không chồng lấn nhất** (Activity Selection). Khi hai khoảng giao nhau, ta nên ưu tiên giữ lại khoảng nào để chừa nhiều khoảng trống nhất cho phần trục số bên phải?"
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách quy hoạch động (DP) sắp xếp theo `start` rồi tính `dp[i]` là số khoảng không giao nhau tối đa kết thúc tại `i` bằng cách thử mọi `j < i` có `end_j <= start_i` tốn `O(n^2)`. Với `n = 80,000`, vòng lặp lồng thực hiện hàng tỷ phép so sánh và bị TLE. Nút thắt là ta không cần xét mọi lịch sử trước đó nếu chọn đúng tiêu chí sắp xếp."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Sắp xếp toàn bộ khoảng theo **điểm kết thúc `end` tăng dần**. Bất biến tham lam: tại mọi thời điểm, việc giữ khoảng kết thúc sớm nhất có mốc `prevEnd` nhỏ nhất luôn thống trị (dominate) mọi lựa chọn kết thúc muộn hơn, vì bất kỳ khoảng nào tương thích với lựa chọn kết thúc muộn hơn thì chắc chắn cũng tương thích với `prevEnd`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `len(intervals) <= 1`, trả về `0`.\n2. Sắp xếp `intervals` tăng dần theo điểm kết thúc `end`.\n3. Đặt `removed = 0` và `prevEnd = intervals[0][1]` (luôn giữ khoảng kết thúc sớm nhất).\n4. Duyệt từng khoảng `iv` từ chỉ số `1` đến `n - 1`:\n   - Nếu `iv[0] < prevEnd` (chồng lấn với khoảng đang giữ): tăng `removed` thêm `1` (loại bỏ `iv`, giữ nguyên `prevEnd` nhỏ hơn).\n   - Ngược lại (`iv[0] >= prevEnd`): giữ `iv` và cập nhật `prevEnd = iv[1]`.\n5. Trả về `removed`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nBài toán tìm số khoảng tối thiểu cần loại bỏ bằng `n - maxKept`, trong đó `maxKept` là số lượng khoảng không chồng lấn lớn nhất có thể chọn.\n\n### Chứng minh tính đúng đắn của tham lam theo `end`\nGiả sử ta sắp xếp các khoảng tăng dần theo `end`. Khoảng đầu tiên `I_0` có điểm kết thúc nhỏ nhất trong toàn bộ tập hợp. Nếu một tập nghiệm tối ưu bất kỳ bắt đầu bằng khoảng `J` khác `I_0`, ta luôn có `end(I_0) <= end(J)`. Thay `J` bằng `I_0` không bao giờ tạo ra xung đột mới với các khoảng đứng sau `J`, nên luôn tồn tại lời giải tối ưu chứa `I_0`. Quy nạp tương tự cho các bước tiếp theo:\n- Nếu khoảng kế tiếp có `start < prevEnd`: nó giao với khoảng đang giữ và chắc chắn có `end >= prevEnd`, nên xóa nó (`removed++`) luôn tối ưu.\n- Nếu `start >= prevEnd`: khoảng mới tương thích (kể cả khi chạm biên `start == prevEnd`), ta giữ nó và cập nhật `prevEnd = end`.\n\n**Lưu ý bẫy hay gặp:** Nếu sắp xếp theo `start` tăng dần mà quên thay thế bằng khoảng có `end` nhỏ hơn khi xung đột, bạn sẽ giữ nhầm một khoảng rất dài như `[1, 100]` và phải xóa hàng loạt khoảng ngắn bên trong nó.\n\n**Độ phức tạp:**\n- Thời gian: `O(n log n)` cho bước sắp xếp theo `end`, lượt quét tham lam tốn `O(n)`.\n- Bộ nhớ phụ: `O(log n)` cho ngăn xếp sắp xếp tại chỗ (không cấp phát thêm bộ nhớ heap).",
+  "time_complexity": "O(n log n)",
+  "space_complexity": "O(log n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"intervals\": [[1, 2], [2, 3], [3, 4], [1, 3]]}"
+}

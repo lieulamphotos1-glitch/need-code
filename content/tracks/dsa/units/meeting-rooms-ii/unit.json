@@ -1,0 +1,70 @@
+{
+  "slug": "meeting-rooms-ii",
+  "track_id": "dsa",
+  "group": "intervals",
+  "order": 5,
+  "title": "Meeting Rooms II — Số phòng họp tối thiểu",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": [
+    "số phòng họp tối thiểu cần thiết cùng lúc",
+    "độ chồng lấn đồng thời cực đại trên trục thời gian",
+    "tách mảng starts và ends rồi quét hai con trỏ (sweep line)"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho một mảng các khoảng thời gian họp `intervals`, trong đó `intervals[i] = [start_i, end_i]` (`start_i < end_i`).\n\nHãy tìm **số phòng họp tối thiểu** cần có để tổ chức được tất cả các cuộc họp mà không xảy ra trùng phòng.\n\n**Lưu ý quy ước chạm biên:** Nếu một cuộc họp kết thúc tại thời điểm `t` và một cuộc họp khác bắt đầu đúng tại thời điểm `t` (ví dụ `[0, 8]` và `[8, 10]`), hai cuộc họp này có thể dùng chung **một** phòng.",
+  "examples": [
+    {
+      "input": "intervals = [[0, 30], [5, 10], [15, 20]]",
+      "output": "2",
+      "explanation": "Phòng 1 dùng cho [0, 30]; phòng 2 dùng cho [5, 10] rồi tái sử dụng cho [15, 20]."
+    },
+    {
+      "input": "intervals = [[7, 10], [2, 4]]",
+      "output": "1",
+      "explanation": "Hai cuộc họp không chồng lấn nên chỉ cần 1 phòng."
+    },
+    {
+      "input": "intervals = [[0, 8], [8, 10]]",
+      "output": "1",
+      "explanation": "Cuộc họp đầu kết thúc đúng lúc cuộc họp sau bắt đầu tại mốc 8 nên tái sử dụng được cùng một phòng."
+    }
+  ],
+  "constraints": [
+    "0 <= len(intervals) <= 10^5",
+    "len(intervals[i]) == 2",
+    "0 <= start_i < end_i <= 10^9"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Số phòng tối thiểu chính là **số cuộc họp diễn ra đồng thời lớn nhất** tại một thời điểm bất kỳ trên trục thời gian. Ta không cần quan tâm cuộc họp nào gắn với phòng nào, chỉ cần biết khi nào có một cuộc họp bắt đầu (`+1` phòng) và khi nào có một cuộc họp kết thúc (`-1` phòng)."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô kiểm tra tại mỗi mốc bắt đầu `t = start_i` xem có bao nhiêu cuộc họp đang hoạt động (`start_j <= t < end_j`), tốn `O(n^2)`. Với `n = 80,000`, hai vòng lặp lồng thực hiện hơn `6.4 * 10^9` phép so sánh và bị TLE. Nút thắt là ta đang đếm lại từ đầu toàn bộ mảng tại từng mốc thời gian."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Tách thời điểm bắt đầu thành mảng `starts` và thời điểm kết thúc thành mảng `ends`, sau đó sắp xếp tăng dần cả hai mảng độc lập. Dùng hai con trỏ quét dòng thời gian (sweep line): khi xét một mốc `s` trong `starts`, ta giải phóng mọi phòng đã kết thúc trước hoặc đúng tại `s` (`ends[e] <= s`), rồi mới cấp thêm 1 phòng cho cuộc họp bắt đầu tại `s`. Bất biến: biến `rooms` luôn đúng bằng số cuộc họp đang diễn ra đồng thời ngay sau thời điểm `s`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `len(intervals) == 0`, trả về `0`.\n2. Tạo hai mảng `starts` và `ends` độ dài `n` chứa lần lượt `intervals[i][0]` và `intervals[i][1]`.\n3. Sắp xếp tăng dần `starts` và sắp xếp tăng dần `ends`.\n4. Khởi tạo `rooms = 0`, `maxRooms = 0`, con trỏ `e = 0`.\n5. Duyệt từng mốc bắt đầu `s` trong `starts`:\n   - Trong khi `e < n` và `ends[e] <= s`, giảm `rooms` đi `1` và tăng `e` lên `1`.\n   - Tăng `rooms` lên `1` (cấp phòng cho cuộc họp mới).\n   - Cập nhật `maxRooms = max(maxRooms, rooms)`.\n6. Trả về `maxRooms`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nSố phòng họp tối thiểu cần chuẩn bị luôn đúng bằng **đỉnh chồng lấn cực đại** trên trục thời gian. Ta chỉ cần theo dõi chuỗi sự kiện theo thứ tự thời gian: mỗi sự kiện bắt đầu tăng số phòng đang dùng thêm `1`, mỗi sự kiện kết thúc giảm đi `1`.\n\n### Tại sao tách `starts` và `ends` hoạt động chính xác?\n- Bản sắc riêng của từng cuộc họp không làm thay đổi tổng số phòng đang bận tại mốc `t`: số phòng đang dùng tại mốc `t` chính bằng `(số cuộc họp có start <= t) - (số cuộc họp có end <= t)`.\n- Khi gặp cùng một mốc thời gian có cả cuộc họp kết thúc lẫn cuộc họp bắt đầu (`ends[e] <= s`), vòng lặp `for e < n && ends[e] <= s` **ưu tiên trả phòng trước khi mượn phòng mới**, đảm bảo các cặp chạm biên như `[0, 8]` và `[8, 10]` chỉ dùng 1 phòng.\n- So với cách dùng Min-Heap (cũng `O(n log n)`), kỹ thuật tách hai mảng phẳng `[]int` và dùng `slices.Sort` + hai con trỏ vừa không cần cấu trúc Heap vừa có hiệu năng cực nhanh nhờ tính cục bộ bộ nhớ đệm (CPU cache locality) trong Go.\n\n**Độ phức tạp:**\n- Thời gian: `O(n log n)` để sắp xếp hai mảng `starts` và `ends`, lượt quét hai con trỏ tốn `O(n)`.\n- Bộ nhớ phụ: `O(n)` cho hai mảng `starts` và `ends`.",
+  "time_complexity": "O(n log n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"intervals\": [[0, 30], [5, 10], [15, 20]]}"
+}

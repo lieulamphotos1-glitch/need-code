@@ -1,0 +1,70 @@
+{
+  "slug": "meeting-rooms",
+  "track_id": "dsa",
+  "group": "intervals",
+  "order": 1,
+  "title": "Meeting Rooms — Kiểm tra có thể tham dự tất cả cuộc họp",
+  "frequency": "high",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation", "blind-75", "neetcode-150"],
+  "signals": [
+    "danh sách khoảng thời gian [start, end]",
+    "kiểm tra xem có hai khoảng nào chồng lấn nhau không",
+    "chạm biên [a, b] và [b, c] không tính là xung đột"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho một mảng các khoảng thời gian họp `intervals`, trong đó `intervals[i] = [start_i, end_i]` biểu diễn thời điểm bắt đầu và kết thúc của cuộc họp thứ `i` (`start_i < end_i`).\n\nHãy xác định xem một người có thể tham dự **tất cả** các cuộc họp hay không. Trả về `true` nếu không có hai cuộc họp nào bị trùng giờ, ngược lại trả về `false`.\n\n**Lưu ý quy ước chạm biên:** Nếu một cuộc họp kết thúc đúng lúc cuộc họp tiếp theo bắt đầu (ví dụ `[0, 8]` và `[8, 10]`), chúng **không** xung đột và người đó vẫn tham dự được cả hai.",
+  "examples": [
+    {
+      "input": "intervals = [[0, 30], [5, 10], [15, 20]]",
+      "output": "false",
+      "explanation": "Cuộc họp [0, 30] chồng lấn với cả [5, 10] và [15, 20]."
+    },
+    {
+      "input": "intervals = [[7, 10], [2, 4]]",
+      "output": "true",
+      "explanation": "Sau khi sắp xếp: [2, 4] kết thúc trước khi [7, 10] bắt đầu."
+    },
+    {
+      "input": "intervals = [[0, 8], [8, 10]]",
+      "output": "true",
+      "explanation": "Hai cuộc họp chạm nhau tại mốc 8 không bị xem là xung đột."
+    }
+  ],
+  "constraints": [
+    "0 <= len(intervals) <= 10^4",
+    "len(intervals[i]) == 2",
+    "0 <= start_i < end_i <= 10^6"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề chỉ hỏi một câu nhị phân: trong tập các khoảng `[start, end]`, có tồn tại bất kỳ cặp khoảng nào giao nhau hay không. Điểm mấu chốt nằm ở thứ tự thời gian: khi mọi cuộc họp được xếp theo thứ tự thời điểm bắt đầu, xung đột (nếu có) buộc phải xảy ra ngay giữa hai cuộc họp kề nhau."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô so sánh từng cặp `(i, j)` để kiểm tra `max(start_i, start_j) < min(end_i, end_j)` tốn `O(n^2)`. Nút thắt là ta so sánh nhiều cặp cách xa nhau trên trục thời gian một cách dư thừa, trong khi nếu đã có thứ tự thì chỉ cần nhìn vào cuộc họp ngay liền trước."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Sắp xếp mảng `intervals` tăng dần theo `start`. Bất biến sau bước `i`: mọi cuộc họp trong đoạn `0..i-1` đều không chồng lấn nhau và được xếp tăng dần nghiêm ngặt cả `start` lẫn `end`. Do đó cuộc họp thứ `i` chỉ có thể xung đột với cuộc họp thứ `i-1`, cụ thể khi `intervals[i][0] < intervals[i-1][1]`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu số lượng cuộc họp `<= 1`, trả về `true`.\n2. Sắp xếp `intervals` tăng dần theo điểm bắt đầu `start` (nếu bằng nhau có thể so tiếp `end`).\n3. Duyệt chỉ số `i` từ `1` đến `n - 1`:\n   - Nếu `intervals[i][0] < intervals[i-1][1]` thì phát hiện xung đột, trả về `false` ngay lập tức.\n4. Nếu duyệt hết không có xung đột, trả về `true`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nSau khi sắp xếp các cuộc họp theo thời điểm bắt đầu tăng dần, giả sử mọi cuộc họp từ `0` đến `i - 1` không xung đột nhau, suy ra thời điểm kết thúc của các cuộc họp trước đều tăng dần và không vượt quá `end_{i-1}`.\n\nNhờ tính đơn điệu này:\n- Cuộc họp thứ `i` xung đột với một cuộc họp trước đó **khi và chỉ khi** nó bắt đầu sớm hơn thời điểm kết thúc của cuộc họp liền trước: `intervals[i][0] < intervals[i-1][1]`.\n- Dùng dấu `<` (không phải `<=`) để đảm bảo hai cuộc họp chạm biên như `[0, 8]` và `[8, 10]` vẫn hợp lệ.\n- Trong Go 1.27, dùng `slices.SortFunc` kết hợp `cmp.Compare` giúp so sánh an toàn không tràn số.\n\n**Độ phức tạp:**\n- Thời gian: `O(n log n)` do bước sắp xếp; lượt duyệt kiểm tra chỉ tốn `O(n)`.\n- Bộ nhớ phụ: `O(log n)` cho ngăn xếp đệ quy của thuật toán sắp xếp tại chỗ (không cấp phát thêm bộ nhớ heap).",
+  "time_complexity": "O(n log n)",
+  "space_complexity": "O(log n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"intervals\": [[0, 8], [8, 10], [10, 15]]}"
+}

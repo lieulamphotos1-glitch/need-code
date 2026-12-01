@@ -1,0 +1,66 @@
+{
+  "slug": "insert-interval",
+  "track_id": "dsa",
+  "group": "intervals",
+  "order": 2,
+  "title": "Insert Interval — Chèn khoảng mới vào danh sách đã sắp xếp",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": [
+    "danh sách khoảng đã sắp xếp tăng dần và không chồng lấn",
+    "chèn thêm một khoảng mới và gộp các khoảng giao nhau",
+    "quét tuyến tính 3 pha trong O(n) không cần sắp xếp lại"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho một mảng các khoảng không chồng lấn `intervals`, trong đó `intervals[i] = [start_i, end_i]` đã được **sắp xếp tăng dần theo `start_i`**. Đồng thời cho một khoảng mới `newInterval = [start, end]`.\n\nHãy chèn `newInterval` vào `intervals` sao cho mảng kết quả vẫn được sắp xếp tăng dần theo điểm bắt đầu và **không có hai khoảng nào chồng lấn nhau** (gộp các khoảng giao nhau hoặc chạm biên như `[1, 3]` và `[3, 5]` thành `[1, 5]`).\n\nTrả về mảng các khoảng sau khi chèn (không bắt buộc sửa trực tiếp mảng gốc).",
+  "examples": [
+    {
+      "input": "intervals = [[1, 3], [6, 9]], newInterval = [2, 5]",
+      "output": "[[1, 5], [6, 9]]",
+      "explanation": "Khoảng [2, 5] giao với [1, 3] nên gộp thành [1, 5], còn [6, 9] giữ nguyên."
+    },
+    {
+      "input": "intervals = [[1, 2], [3, 5], [6, 7], [8, 10], [12, 16]], newInterval = [4, 8]",
+      "output": "[[1, 2], [3, 10], [12, 16]]",
+      "explanation": "Khoảng [4, 8] chồng lấn với [3, 5], [6, 7] và [8, 10] nên cả bốn được gộp thành [3, 10]."
+    }
+  ],
+  "constraints": [
+    "0 <= len(intervals) <= 10^4",
+    "len(intervals[i]) == 2, len(newInterval) == 2",
+    "0 <= start_i <= end_i <= 10^5",
+    "intervals đã được sắp xếp tăng dần theo start_i và không chồng lấn"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Điểm đắt giá nhất của đề là `intervals` **đã sắp xếp sẵn và rời nhau hoàn toàn**. Khi đặt `newInterval` lên trục số, các khoảng trong `intervals` tự nhiên tách thành đúng 3 vùng liên tiếp: hoàn toàn bên trái, giao với `newInterval`, và hoàn toàn bên phải."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách đơn giản là nối `newInterval` vào cuối mảng rồi chạy lại thuật toán Merge Intervals (sắp xếp + quét gộp) tốn `O(n log n)`. Nút thắt là ta đã lãng phí giả thiết mảng đầu vào đã có thứ tự sẵn, hoàn toàn có thể làm trong một lượt duyệt `O(n)`."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duyệt tuyến tính một con trỏ `i` qua 3 pha nối tiếp:\n- Pha 1: Mọi khoảng có `end < newStart` chắc chắn nằm hoàn toàn bên trái và không thể giao với `newInterval`.\n- Pha 2: Trong khi `start <= newEnd`, khoảng hiện tại chắc chắn giao với `newInterval` (vì đã thoát Pha 1 nên `end >= newStart`), ta mở rộng `[newStart, newEnd]` bằng `min/max`.\n- Pha 3: Sau khi đẩy khoảng đã gộp vào kết quả, mọi khoảng còn lại đều có `start > newEnd` nên chỉ cần chép thẳng vào kết quả."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo danh sách kết quả rỗng `res`, đặt `start = newInterval[0]`, `end = newInterval[1]`, `i = 0`.\n2. Pha 1: Trong khi `i < n` và `intervals[i][1] < start`, thêm `intervals[i]` vào `res` và tăng `i`.\n3. Pha 2: Trong khi `i < n` và `intervals[i][0] <= end`, cập nhật `start = min(start, intervals[i][0])`, `end = max(end, intervals[i][1])` và tăng `i`.\n4. Thêm `[start, end]` vào `res`.\n5. Pha 3: Trong khi `i < n`, thêm phần còn lại `intervals[i]` vào `res` và tăng `i`.\n6. Trả về `res`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nVì `intervals` đã được sắp xếp theo thứ tự tăng dần và từng cặp khoảng gốc không chồng lấn nhau, mọi khoảng giao với `newInterval` tạo thành một đoạn chỉ số liên tiếp duy nhất.\n\nThuật toán quét 3 pha giữ nguyên con trỏ `i` tiến về phía trước:\n1. **Bên trái hoàn toàn (`intervals[i][1] < start`):** Không thể giao với `newInterval`, sao chép thẳng vào `res`.\n2. **Vùng chồng lấn (`intervals[i][0] <= end`):** Do điều kiện dừng của Pha 1 đảm bảo `intervals[i][1] >= start`, kết hợp với `intervals[i][0] <= end` là điều kiện cần và đủ để hai đoạn đóng giao nhau (bao gồm cả chạm biên tại một điểm). Ta gộp liên tiếp vào `[start, end]`.\n3. **Bên phải hoàn toàn (`intervals[i][0] > end`):** Đẩy khoảng `[start, end]` đã gộp vào `res`, sau đó chép toàn bộ các khoảng còn lại.\n\n**Ưu điểm:** Xử lý sạch mọi trường hợp biên như `intervals` rỗng, chèn vào đầu, chèn vào cuối, bao trùm toàn bộ mảng, hoặc khoảng độ dài `0` mà không cần thêm nhánh `if` đặc biệt.\n\n**Độ phức tạp:**\n- Thời gian: `O(n)` — mỗi khoảng được thăm đúng một lần.\n- Bộ nhớ phụ: `O(n)` cho mảng kết quả `res`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"intervals\": [[1, 3], [6, 9]], \"new_interval\": [2, 5]}"
+}
