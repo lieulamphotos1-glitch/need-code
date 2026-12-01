@@ -1,0 +1,65 @@
+{
+  "slug": "daily-temperatures",
+  "track_id": "dsa",
+  "group": "stack-monotonic-stack",
+  "order": 4,
+  "title": "Daily Temperatures — Số ngày chờ nhiệt độ ấm hơn",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["grind-75", "neetcode-150"],
+  "signals": ["phần tử lớn hơn đầu tiên bên phải (Next Greater Element)", "ngăn xếp đơn điệu giảm dần lưu chỉ số", "tính khoảng cách giữa hai chỉ số i - prev"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên `temperatures` biểu diễn nhiệt độ hằng ngày. Hãy trả về mảng `answer` có cùng độ dài sao cho `answer[i]` là **số ngày bạn phải chờ sau ngày thứ `i`** để gặp một ngày có nhiệt độ **ấm hơn nghiêm ngặt** (`temperatures[j] > temperatures[i]` với `j > i`).\n\nNếu không có ngày nào trong tương lai ấm hơn ngày thứ `i`, hãy giữ `answer[i] = 0`.",
+  "examples": [
+    {
+      "input": "temperatures = [73, 74, 75, 71, 69, 72, 76, 73]",
+      "output": "[1, 1, 4, 2, 1, 1, 0, 0]",
+      "explanation": "Ngày 0 (73) chờ 1 ngày gặp 74; ngày 2 (75) phải chờ 4 ngày tới ngày 6 (76); hai ngày cuối không còn ngày ấm hơn."
+    },
+    {
+      "input": "temperatures = [30, 40, 50, 60]",
+      "output": "[1, 1, 1, 0]",
+      "explanation": "Nhiệt độ tăng liên tục nên mỗi ngày trước ngày cuối đều chỉ chờ đúng 1 ngày."
+    },
+    {
+      "input": "temperatures = [30, 60, 90]",
+      "output": "[1, 1, 0]",
+      "explanation": "Ngày 0 chờ 1 ngày, ngày 1 chờ 1 ngày, ngày 2 không có ngày ấm hơn."
+    }
+  ],
+  "constraints": [
+    "1 <= len(temperatures) <= 10^5",
+    "30 <= temperatures[i] <= 100"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Với mỗi vị trí `i`, đề yêu cầu tìm **vị trí đầu tiên bên phải có giá trị lớn hơn nghiêm ngặt** (`Next Greater Element`) rồi lấy hiệu chỉ số `j - i`. Đây là bài mẫu kinh điển nhất của **Monotonic Stack (Ngăn xếp đơn điệu)**."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô dùng hai vòng lặp lồng: với mỗi ngày `i`, quét dần `j = i + 1` về cuối mảng tới khi gặp `temperatures[j] > temperatures[i]`. Trên dãy `100,000` ngày giảm dần rồi mới có một ngày nóng ở cuối, vòng lặp lồng thực hiện khoảng 5 tỷ phép so sánh và chắc chắn bị TLE. Nút thắt là ta lặp lại việc quét qua cùng các ngày mát nhiều lần."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duy trì một **ngăn xếp đơn điệu giảm dần** lưu **chỉ số** của các ngày *chưa tìm được ngày ấm hơn*. Bất biến: dọc từ đáy lên đỉnh ngăn xếp, nhiệt độ luôn không tăng (`temps[stack[0]] >= temps[stack[1]] >= temps[đỉnh]`). Khi ngày `i` có nhiệt độ lớn hơn đỉnh ngăn xếp, nó lập tức là ngày ấm hơn đầu tiên cho đỉnh đó (và các đỉnh kế tiếp nhỏ hơn nó), nên ta bật ra để ghi `ans[prev] = i - prev`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo mảng kết quả `ans` kích thước `n` gồm toàn `0`, và ngăn xếp rỗng `stack` lưu chỉ số.\n2. Duyệt từng chỉ số `i` từ `0` đến `n - 1` với `temp = temperatures[i]`:\n   - Trong khi `stack` không rỗng và `temp > temperatures[đỉnh stack]`:\n     - Lấy chỉ số `prev` ở đỉnh và bật khỏi `stack`.\n     - Ghi `ans[prev] = i - prev`.\n   - Đẩy `i` vào `stack`.\n3. Các chỉ số còn sót lại trên `stack` không có ngày ấm hơn, đã mặc định là `0` trong `ans`. Trả về `ans`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nNgăn xếp đơn điệu giảm dần lưu **chỉ số** giải quyết trọn vẹn bài toán trong một lượt duyệt:\n- **Tại sao phải lưu chỉ số thay vì nhiệt độ?** Khi bật một ngày `prev` khỏi ngăn xếp, ta cần tính số ngày chờ `i - prev` và ghi kết quả vào đúng ô `ans[prev]`. Chỉ số vừa giúp tra cứu nhiệt độ `temperatures[prev]` vừa cho ngay khoảng cách.\n- **Tại sao so sánh nghiêm ngặt `>`?** Đề yêu cầu ngày *ấm hơn* (không phải bằng nhau). Nếu dùng `>=`, các ngày cùng nhiệt độ `[70, 70, 71]` sẽ bị tính nhầm là đã gặp ngày ấm hơn.\n- **Chi phí khấu hao `O(n)`:** Mỗi ngày được đẩy vào `stack` đúng 1 lần và bật ra tối đa 1 lần, nên tổng số bước vòng lặp `while` cộng dồn trong toàn bộ quá trình chạy không vượt quá `n`.\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(n)` cho ngăn xếp (ngoài mảng kết quả).",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"temperatures\": [73, 74, 75, 71, 69, 72, 76, 73]}"
+}

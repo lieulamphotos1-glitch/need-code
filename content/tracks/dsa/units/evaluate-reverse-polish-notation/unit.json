@@ -1,0 +1,66 @@
+{
+  "slug": "evaluate-reverse-polish-notation",
+  "track_id": "dsa",
+  "group": "stack-monotonic-stack",
+  "order": 3,
+  "title": "Evaluate Reverse Polish Notation — Tính giá trị biểu thức hậu tố",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["grind-75", "neetcode-150"],
+  "signals": ["biểu thức hậu tố (RPN)", "toán tử tiêu thụ hai toán hạng gần nhất trên ngăn xếp", "chia nguyên cắt về 0 trong Go"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho mảng chuỗi `tokens` biểu diễn một biểu thức số học theo **ký pháp Ba Lan ngược (Reverse Polish Notation — RPN)**. Hãy tính và trả về **giá trị số nguyên** của biểu thức.\n\nQuy ước:\n- Các toán tử hợp lệ gồm `'+'`, `'-'`, `'*'` và `'/'`.\n- Mỗi toán hạng có thể là số nguyên (âm, dương hoặc 0) hay kết quả của một biểu thức con.\n- Phép chia giữa hai số nguyên luôn **cắt phần thập phân về phía 0** (ví dụ: `6 / -132 == 0`, `-7 / 2 == -3`).\n- Không có phép chia cho 0; biểu thức đầu vào luôn hợp lệ và mọi kết quả trung gian đều nằm gọn trong phạm vi số nguyên 32-bit có dấu.",
+  "examples": [
+    {
+      "input": "tokens = [\"2\", \"1\", \"+\", \"3\", \"*\"]",
+      "output": "9",
+      "explanation": "Biểu thức tương đương ((2 + 1) * 3) = 9."
+    },
+    {
+      "input": "tokens = [\"4\", \"13\", \"5\", \"/\", \"+\"]",
+      "output": "6",
+      "explanation": "Biểu thức tương đương (4 + (13 / 5)) = 4 + 2 = 6."
+    },
+    {
+      "input": "tokens = [\"10\", \"6\", \"9\", \"3\", \"+\", \"-11\", \"*\", \"/\", \"*\", \"17\", \"+\", \"5\", \"+\"]",
+      "output": "22",
+      "explanation": "((10 * (6 / ((9 + 3) * -11))) + 17) + 5 = ((10 * (6 / -132)) + 17) + 5 = 0 + 17 + 5 = 22."
+    }
+  ],
+  "constraints": [
+    "1 <= len(tokens) <= 10^4",
+    "Mỗi phần tử trong tokens là toán tử '+', '-', '*', '/' hoặc chuỗi biểu diễn số nguyên trong [-200, 200]",
+    "Biểu thức RPN đầu vào luôn hợp lệ và không chia cho 0"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Trong ký pháp hậu tố, mỗi toán tử luôn xuất hiện ngay sau hai toán hạng của nó và không cần dấu ngoặc. Toán tử nào gặp trước sẽ tiêu thụ ngay **hai giá trị vừa được tính gần nhất**, đây là mô hình chuẩn xác của **Stack (Ngăn xếp)**."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô tìm bộ ba liên tiếp `(số, số, toán tử)` trong mảng, tính kết quả rồi dồn mảng lại. Mỗi lần rút gọn dịch chuyển tới `O(n)` phần tử, khiến tổng thời gian lên tới `O(n^2)`."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duyệt `tokens` từ trái sang phải với một ngăn xếp số nguyên `stack`. Bất biến: tại mọi thời điểm, `stack` lưu giá trị của tất cả các biểu thức con đã hoàn thành nhưng chưa được tiêu thụ bởi toán tử phía sau. Đặc biệt lưu ý **thứ tự hai toán hạng**: phần tử ở đỉnh là toán hạng phải `b`, phần tử ngay dưới nó là toán hạng trái `a`, nên phải tính `a - b` và `a / b`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo ngăn xếp rỗng `stack` chứa số nguyên.\n2. Duyệt từng chuỗi `tok` trong `tokens`:\n   - Nếu `tok` là một trong bốn toán tử `+`, `-`, `*`, `/`:\n     - Lấy toán hạng phải `b` ở đỉnh và toán hạng trái `a` ở vị trí ngay dưới đỉnh, bật cả hai ra khỏi `stack`.\n     - Tính `a + b`, `a - b`, `a * b`, hoặc `a / b` rồi đẩy kết quả trở lại `stack`.\n   - Ngược lại: chuyển `tok` thành số nguyên và đẩy vào `stack`.\n3. Trả về phần tử duy nhất còn lại `stack[0]`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nMỗi token trong mảng được xử lý đúng một lần nhờ ngăn xếp `[]int`:\n- **Thứ tự toán hạng với phép không giao hoán (`-`, `/`):** Với `[\"5\", \"3\", \"-\"]`, `5` vào trước (`stack[n-2]`) và `3` vào sau (`stack[n-1]`). Phép trừ phải là `a - b = 5 - 3 = 2`, không phải `b - a`.\n- **Chia nguyên cắt về 0 trong Go:** Toán tử `/` trên kiểu `int` của Go mặc định cắt phần thập phân về phía `0` (truncation toward zero), tức `6 / -132 == 0` và `-7 / 2 == -3`, khớp hoàn toàn yêu cầu đề bài mà không cần hàm bổ trợ.\n- **Tối ưu phân tách:** Dùng `switch tok` cho bốn toán tử trước rồi mới gọi `strconv.Atoi(tok)` ở nhánh `default` giúp code ngắn gọn và tránh parse lỗi trên dấu trừ `\"-\"` (vẫn phân biệt rạch ròi với số âm `\"-11\"`).\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(n)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"tokens\": [\"2\", \"1\", \"+\", \"3\", \"*\"]}"
+}

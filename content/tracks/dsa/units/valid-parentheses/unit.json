@@ -1,0 +1,70 @@
+{
+  "slug": "valid-parentheses",
+  "track_id": "dsa",
+  "group": "stack-monotonic-stack",
+  "order": 1,
+  "title": "Valid Parentheses — Kiểm tra chuỗi ngoặc hợp lệ",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation", "blind-75", "grind-75", "neetcode-150"],
+  "signals": ["cặp ngoặc đóng mở lồng nhau", "khớp phần tử mở gần nhất theo LIFO", "ngăn xếp kiểm tra đối xứng cú pháp"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho chuỗi `s` chỉ gồm các ký tự ngoặc `'('`, `')'`, `'{'`, `'}'`, `'['` và `']'`. Hãy xác định xem chuỗi đầu vào có **hợp lệ** hay không.\n\nMột chuỗi ngoặc được xem là hợp lệ khi thỏa mãn đồng thời ba điều kiện:\n1. Mỗi dấu ngoặc mở phải được đóng bởi **cùng loại** ngoặc.\n2. Các dấu ngoặc mở phải được đóng theo **đúng thứ tự** lồng nhau.\n3. Mỗi dấu ngoặc đóng đều có một dấu ngoặc mở tương ứng ở phía trước.",
+  "examples": [
+    {
+      "input": "s = \"()\"",
+      "output": "true",
+      "explanation": "Một cặp ngoặc tròn đóng mở hợp lệ."
+    },
+    {
+      "input": "s = \"()[]{}\"",
+      "output": "true",
+      "explanation": "Ba loại ngoặc đều được mở và đóng đúng thứ tự."
+    },
+    {
+      "input": "s = \"(]\"",
+      "output": "false",
+      "explanation": "Dấu '(' không khớp với dấu ']'."
+    },
+    {
+      "input": "s = \"([])\"",
+      "output": "true",
+      "explanation": "Cặp '[]' lồng trọn bên trong cặp '()' hợp lệ."
+    }
+  ],
+  "constraints": [
+    "1 <= len(s) <= 10^4",
+    "s chỉ chứa các ký tự trong tập '()[]{}'"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Khi các cặp ngoặc lồng nhau như `\"({[]})\"`, dấu ngoặc mở xuất hiện **gần nhất** ở phía trước bắt buộc phải được đóng **đầu tiên**. Quy luật vào sau ra trước (LIFO) là dấu hiệu trực tiếp của **Stack (Ngăn xếp)**."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô lặp đi lặp lại việc tìm và xóa các cặp liền kề `\"()\"`, `\"[]\"`, `\"{}\"`. Mỗi vòng thay thế phải quét lại toàn bộ chuỗi và cấp phát chuỗi mới, khiến độ phức tạp lên tới `O(n^2)`. Nút thắt là ta đang quét lại phần tiền tố đã xử lý thay vì nhớ trạng thái mở gần nhất."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng một ngăn xếp `stack` lưu các dấu ngoặc mở chưa được đóng (hoặc thông minh hơn: đẩy trực tiếp **dấu ngoặc đóng kỳ vọng** tương ứng). Bất biến ở mỗi bước: ngăn xếp chứa đúng các dấu ngoặc đang mở theo thứ tự từ ngoài vào trong. Khi gặp ngoặc đóng, đỉnh ngăn xếp phải khớp ngay với nó; cuối chuỗi, ngăn xếp phải rỗng hoàn toàn."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu độ dài `s` là số lẻ, trả về `false` ngay.\n2. Khởi tạo ngăn xếp rỗng `stack` chứa byte.\n3. Duyệt từng ký tự `c` trong `s`:\n   - Nếu `c` là `'('`, đẩy `')'` vào `stack`; tương tự `'['` đẩy `']'`, `'{'` đẩy `'}'`.\n   - Ngược lại (`c` là ngoặc đóng): nếu `stack` rỗng hoặc phần tử ở đỉnh khác `c`, trả về `false`; nếu khớp thì bật phần tử đỉnh ra.\n4. Sau vòng lặp, trả về `len(stack) == 0`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nDuyệt chuỗi từ trái sang phải đúng một lượt với ngăn xếp `[]byte`:\n- **Mẹo đẩy ngoặc đóng kỳ vọng:** Khi gặp `'('`, `'['`, `'{'`, ta đẩy ngay `')'`, `']'`, `'}'` lên ngăn xếp. Nhờ vậy lúc gặp ngoặc đóng chỉ cần so sánh trực tiếp `stack[len(stack)-1] != c` mà không cần khởi tạo `map[byte]byte`.\n- **Cắt sớm chuỗi độ dài lẻ:** Mọi chuỗi ngoặc hợp lệ luôn gồm các cặp nên độ dài bắt buộc chẵn; kiểm tra `len(s)%2 == 1` loại ngay nhiều trường hợp sai trong `O(1)`.\n- **Hai trường hợp biên dễ quên:** Chuỗi chỉ có ngoặc đóng (`\"]\"`) khiến ngăn xếp rỗng ngay khi cần bật; chuỗi còn dư ngoặc mở ở cuối (`\"(((\"`) khiến `len(stack) > 0` sau vòng lặp.\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(n)` trong trường hợp xấu nhất khi toàn bộ chuỗi là ngoặc mở.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"s\": \"({[]})\"}"
+}

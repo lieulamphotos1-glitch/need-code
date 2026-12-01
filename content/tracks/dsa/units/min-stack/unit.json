@@ -1,0 +1,56 @@
+{
+  "slug": "min-stack",
+  "track_id": "dsa",
+  "group": "stack-monotonic-stack",
+  "order": 2,
+  "title": "Min Stack — Ngăn xếp truy vấn cực tiểu O(1)",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["grind-75", "neetcode-150"],
+  "signals": ["thiết kế cấu trúc dữ liệu (design)", "truy vấn giá trị nhỏ nhất trong O(1)", "lưu trạng thái cực tiểu theo từng mức ngăn xếp"],
+  "compare": "exact",
+  "io_style": "design",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Hãy thiết kế kiểu dữ liệu `MinStack` hỗ trợ đầy đủ thao tác của một ngăn xếp chuẩn kèm khả năng lấy phần tử nhỏ nhất trong thời gian **hằng số `O(1)`**.\n\nCài đặt các hàm và phương thức sau trên `MinStack`:\n- `Constructor() MinStack`: khởi tạo ngăn xếp rỗng.\n- `Push(val int)`: đẩy số nguyên `val` lên đỉnh ngăn xếp.\n- `Pop()`: loại bỏ phần tử ở đỉnh ngăn xếp.\n- `Top() int`: trả về giá trị phần tử ở đỉnh ngăn xếp.\n- `GetMin() int`: trả về giá trị nhỏ nhất hiện có trong ngăn xếp.\n\nMọi thao tác `Push`, `Pop`, `Top`, `GetMin` đều phải đạt thời gian `O(1)`. Đảm bảo các lời gọi `Pop`, `Top` và `GetMin` luôn được thực hiện khi ngăn xếp không rỗng.",
+  "examples": [
+    {
+      "input": "ops = [\"MinStack\", \"push\", \"push\", \"push\", \"getMin\", \"pop\", \"top\", \"getMin\"], args = [[], [-2], [0], [-3], [], [], [], []]",
+      "output": "[null, null, null, null, -3, null, 0, -2]",
+      "explanation": "Sau khi đẩy -2, 0, -3 thì getMin() trả về -3. Bật -3 ra, đỉnh là 0 và giá trị nhỏ nhất còn lại là -2."
+    }
+  ],
+  "constraints": [
+    "-2^31 <= val <= 2^31 - 1",
+    "Các thao tác Pop, Top và GetMin luôn được gọi khi ngăn xếp khác rỗng",
+    "Tổng số lệnh gọi mỗi kịch bản tối đa 3 * 10^4"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Ngăn xếp chỉ thêm và xóa ở **một đầu duy nhất (đỉnh)**. Khi một phần tử nằm ở độ sâu `k`, tập hợp tất cả phần tử nằm bên dưới nó không bao giờ thay đổi cho tới khi chính nó bị bật ra."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu chỉ lưu một biến `curMin` duy nhất, khi `Pop()` lấy đúng phần tử nhỏ nhất ra khỏi ngăn xếp, ta mất dấu giá trị nhỏ nhất thứ hai và buộc phải duyệt lại toàn bộ ngăn xếp tốn `O(n)`. Nếu dùng Min-Heap phụ, `Push` và `Pop` lại tăng lên `O(log n)`."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Đính kèm trực tiếp **giá trị nhỏ nhất tích lũy (prefix min)** ngay tại mỗi phần tử của ngăn xếp dưới dạng cặp `(val, minSoFar)` (hoặc dùng ngăn xếp phụ thứ hai lưu các kỷ lục `<=` hiện tại). Bất biến: với mọi độ sâu `k`, trường `minSoFar` ở phần tử thứ `k` luôn là giá trị nhỏ nhất của toàn bộ đoạn `stack[0..k]`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Định nghĩa một bản ghi gồm hai trường `val` và `min`, lưu danh sách các bản ghi trong một slice `items`.\n2. Khi `Push(val)`:\n   - Đặt `curMin = val`.\n   - Nếu `items` không rỗng và `min` ở đỉnh nhỏ hơn `curMin`, cập nhật `curMin` bằng `min` ở đỉnh.\n   - Thêm bản ghi `(val, curMin)` vào cuối `items`.\n3. Khi `Pop()`: cắt bỏ phần tử cuối của `items`.\n4. Khi `Top()`: trả về trường `val` của phần tử cuối `items`.\n5. Khi `GetMin()`: trả về trường `min` của phần tử cuối `items`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nBởi vì ngăn xếp hoạt động theo nguyên tắc LIFO, lịch sử các phần tử nằm dưới bất kỳ mức nào là bất biến trong suốt vòng đời phần tử đó. Lưu mỗi phần tử dưới dạng cặp `{val, min}` trong một slice duy nhất mang lại nhiều lợi ích:\n- **Chặt chẽ với giá trị nhỏ nhất trùng nhau:** Nếu dùng hai ngăn xếp riêng mà so sánh nghiêm ngặt `<` thay vì `<=`, khi đẩy `0, 1, 0` rồi bật một số `0` sẽ làm mất cực tiểu `0` còn lại. Cách lưu cặp `{val, min}` hoàn toàn tránh được lỗi lệch đồng bộ này.\n- **Thân thiện bộ nhớ đệm (Cache locality):** Cả `val` và `min` nằm cạnh nhau trong cùng một mảng liên tục, giảm số lần truy cập bộ nhớ.\n- **Không tràn số 32-bit:** Tránh hoàn toàn rủi ro tràn hiệu số `val - curMin` tại biên `[-2^31, 2^31 - 1]`.\n- **Độ phức tạp:** Mọi thao tác `Push`, `Pop`, `Top`, `GetMin` đạt `O(1)` (khấu hao với `append`), bộ nhớ `O(n)`.",
+  "time_complexity": "O(1)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"ops\": [\"MinStack\", \"push\", \"push\", \"push\", \"getMin\", \"pop\", \"top\", \"getMin\"], \"args\": [[], [-2], [0], [-3], [], [], [], []]}"
+}

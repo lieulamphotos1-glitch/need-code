@@ -1,0 +1,84 @@
+{
+  "slug": "stack-monotonic-stack",
+  "track_id": "dsa",
+  "title": "Stack & Monotonic Stack (Ngăn xếp đơn điệu)",
+  "summary": "Dùng ngăn xếp LIFO để xử lý cấu trúc lồng nhau, biểu thức hậu tố và duy trì ngăn xếp đơn điệu để tìm phần tử lớn hơn hoặc nhỏ hơn gần nhất trong O(n) khấu hao.",
+  "invariant": "Các phần tử nằm trong ngăn xếp đơn điệu luôn duy trì thứ tự tăng dần hoặc giảm dần nghiêm ngặt; mọi phần tử đang chờ tìm biên gần nhất đều được giải quyết theo đúng thứ tự vào sau ra trước (LIFO).",
+  "mental_model_md": "## Bản chất của Stack & Monotonic Stack\n\n**Ngăn xếp (Stack — LIFO: Last In, First Out)** mô hình hóa tự nhiên các bài toán mà sự kiện mở gần nhất phải được đóng hoặc xử lý trước tiên: kiểm tra cặp ngoặc lồng nhau, định giá biểu thức hậu tố (RPN), hay lưu lịch sử trạng thái cực trị song song với từng mức độ sâu (Min Stack).\n\n**Ngăn xếp đơn điệu (Monotonic Stack)** mở rộng ý tưởng này cho lớp bài toán tìm **phần tử lớn hơn hoặc nhỏ hơn đầu tiên ở bên trái/bên phải** (Next Greater / Next Smaller Element). Cách giải thô (Brute Force) đứng ở mỗi vị trí `i` rồi quét tuyến tính sang hai phía tốn `O(n^2)`. Ngăn xếp đơn điệu giữ một hàng chờ các chỉ số *chưa tìm được câu trả lời* theo thứ tự giá trị tăng dần hoặc giảm dần. Ngay khi gặp phần tử mới phá vỡ tính đơn điệu, ta bật liên tiếp các phần tử ở đỉnh để chốt câu trả lời cho chúng trong cùng một lượt duyệt.\n\n### Hai biến thể Monotonic Stack cốt lõi\n1. **Ngăn xếp đơn điệu giảm dần (Monotonic Decreasing Stack):** Dùng khi tìm **phần tử lớn hơn đầu tiên** (ví dụ: Daily Temperatures). Khi gặp `x > nums[top]`, `x` chính là câu trả lời cho `top`.\n2. **Ngăn xếp đơn điệu tăng dần (Monotonic Increasing Stack):** Dùng khi tìm **phần tử nhỏ hơn đầu tiên ở cả hai phía** (ví dụ: Largest Rectangle in Histogram). Khi gặp `x < heights[top]`, `x` là biên phải thấp hơn đầu tiên, còn phần tử mới nằm ngay dưới `top` trên ngăn xếp là biên trái thấp hơn đầu tiên.\n\n### Vì sao tổng độ phức tạp vẫn là O(n)?\nDù bên trong vòng lặp `for i` có một vòng lặp `for` bật phần tử khỏi ngăn xếp, mỗi chỉ số trong mảng chỉ được đẩy vào (`push`) **đúng 1 lần** và bật ra (`pop`) **tối đa 1 lần**. Tổng số thao tác lên ngăn xếp không vượt quá `2n`, nên chi phí khấu hao (amortized) cho mỗi phần tử là `O(1)` và toàn bài đạt `O(n)`.\n\n### Kinh nghiệm triển khai trong Go\n- Dùng trực tiếp slice `stack := make([]int, 0, len(nums))` để cấp phát một lần, tránh tạo struct bọc không cần thiết.\n- Với Monotonic Stack, luôn lưu **chỉ số (`index`)** thay vì chỉ lưu giá trị để vừa tra cứu được `nums[idx]` vừa tính ngay khoảng cách `i - idx` hoặc bề rộng `i - left - 1`.",
+  "go_template": "ans := make([]int, len(nums))\nstack := make([]int, 0, len(nums)) // lưu chỉ số theo thứ tự giá trị giảm dần\nfor i, x := range nums {\n\tfor len(stack) > 0 && x > nums[stack[len(stack)-1]] {\n\t\ttop := stack[len(stack)-1]\n\t\tstack = stack[:len(stack)-1]\n\t\tans[top] = i - top\n\t}\n\tstack = append(stack, i)\n}",
+  "priority": "core",
+  "stage": 1,
+  "order": 4,
+  "depends_on": ["arrays-and-hashing"],
+  "when_to_use": [
+    "Kiểm tra cấu trúc lồng nhau, cặp ngoặc đóng mở hoặc hoàn tác theo thứ tự gần nhất trước (LIFO)",
+    "Tính toán biểu thức hậu tố (RPN), phân tích cú pháp hoặc duy trì trạng thái cực trị song song với ngăn xếp",
+    "Tìm phần tử lớn hơn hoặc nhỏ hơn đầu tiên về phía sau/phía trước cho mọi phần tử trong O(n)",
+    "Tính diện tích hoặc khoảng mở rộng tối đa bị chặn hai đầu bởi các cột thấp hơn như biểu đồ hình cột (Histogram)"
+  ],
+  "signals": [
+    "ngoặc lồng nhau hoặc khớp phần tử mở gần nhất",
+    "biểu thức hậu tố (RPN) với toán tử tác động lên hai toán hạng đỉnh",
+    "phần tử lớn hơn hoặc nhỏ hơn đầu tiên bên phải/trái (Next Greater / Smaller)",
+    "hình chữ nhật lớn nhất bị giới hạn bởi biên thấp hơn hai phía"
+  ],
+  "pitfalls": [
+    "Lưu giá trị thay vì chỉ số vào Monotonic Stack khiến không tính được khoảng cách chờ hoặc bề rộng giữa hai biên",
+    "Quên kiểm tra len(stack) > 0 trước khi đọc đỉnh stack[len(stack)-1] hoặc cắt stack[:len(stack)-1], gây panic lúc chạy",
+    "Nhầm giữa dấu so sánh nghiêm ngặt (> hoặc <) với không nghiêm ngặt (>= hoặc <=) khi có giá trị bằng nhau liên tiếp, hoặc quên cột canh 0 ở cuối để xả sạch các cột còn lại trên ngăn xếp"
+  ],
+  "visualizer": {
+    "engine": "stack_queue",
+    "title": "Monotonic Stack giảm dần — Daily Temperatures trên [73, 74, 75, 71, 69, 72]",
+    "steps": [
+      {
+        "label": "Bước 1: Ngày 0 (73) -> đẩy vào ngăn xếp",
+        "description": "Ngăn xếp đang rỗng nên đẩy chỉ số 0 (nhiệt độ 73) vào hàng chờ ngày ấm hơn phía sau.",
+        "state": {
+          "kind": "stack",
+          "items": ["0:73"],
+          "active_indices": [0],
+          "auxiliary": ["0", "0", "0", "0", "0", "0"],
+          "auxiliary_label": "Kết quả ans",
+          "note": "temps = [73, 74, 75, 71, 69, 72] | xét i = 0 (73) -> push(0:73)"
+        }
+      },
+      {
+        "label": "Bước 2: Ngày 1 (74) -> bật 0:73 và chốt ans[0]",
+        "description": "Nhiệt độ 74 lớn hơn đỉnh 73 nên ngày 1 là ngày ấm hơn đầu tiên của ngày 0. Bật 0:73, ghi ans[0] = 1 - 0 = 1 rồi đẩy 1:74 vào ngăn xếp.",
+        "state": {
+          "kind": "stack",
+          "items": ["1:74"],
+          "active_indices": [0],
+          "auxiliary": ["1", "0", "0", "0", "0", "0"],
+          "auxiliary_label": "Kết quả ans",
+          "note": "i = 1 (74) > 73 -> pop(0), ans[0] = 1 | push(1:74)"
+        }
+      },
+      {
+        "label": "Bước 3: Ngày 2 đến 4 (75, 71, 69) -> duy trì dãy giảm dần",
+        "description": "Ngày 2 (75) bật 1:74 (ans[1] = 1) rồi vào ngăn xếp. Tiếp theo 71 và 69 nhỏ hơn đỉnh hiện tại nên lần lượt được đẩy vào, bảo toàn bất biến giảm dần [75, 71, 69].",
+        "state": {
+          "kind": "stack",
+          "items": ["2:75", "3:71", "4:69"],
+          "active_indices": [1, 2],
+          "auxiliary": ["1", "1", "0", "0", "0", "0"],
+          "auxiliary_label": "Kết quả ans",
+          "note": "i = 2 (75) -> ans[1] = 1 | i = 3 (71), i = 4 (69) -> đẩy giữ thứ tự giảm dần"
+        }
+      },
+      {
+        "label": "Bước 4: Ngày 5 (72) -> bật liên tiếp 69 và 71",
+        "description": "Nhiệt độ 72 lớn hơn cả 69 (i = 4) và 71 (i = 3) nhưng nhỏ hơn 75 (i = 2). Bật liên tiếp 4 và 3 để chốt ans[4] = 1 và ans[3] = 2, dừng trước 2:75 rồi đẩy 5:72 lên đỉnh.",
+        "state": {
+          "kind": "stack",
+          "items": ["2:75", "5:72"],
+          "active_indices": [1],
+          "auxiliary": ["1", "1", "0", "2", "1", "0"],
+          "auxiliary_label": "Kết quả ans",
+          "note": "i = 5 (72) -> pop(4) ans[4]=1, pop(3) ans[3]=2 | dừng trước 75, push(5:72)"
+        }
+      }
+    ]
+  }
+}
