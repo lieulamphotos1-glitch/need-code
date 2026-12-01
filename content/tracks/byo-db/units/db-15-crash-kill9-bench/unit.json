@@ -1,0 +1,45 @@
+{
+  "slug": "db-15-crash-kill9-bench",
+  "track_id": "byo-db",
+  "group": "byodb-phase-08",
+  "order": 15,
+  "title": "Nhất quán khi Process Crash (SIGKILL), Benchmark & Tài liệu Thiết kế",
+  "priority": "core",
+  "workspace_group": "byo-db",
+  "previous_unit": "db-12-mvcc-occ",
+  "touched_files": ["crash_bench.go"],
+  "timeout_s": 60,
+  "race": false,
+  "signals": [
+    "20 chu kỳ SIGKILL (kill -9) thật trên tiến trình con độc lập",
+    "verifyDBIntegrity nằm hoàn toàn trong milestone_test.go kiểm tra B+Tree và FreeList 16 byte",
+    "RunKVBenchmark đo thông lượng OpsPerSec và phân vị độ trễ P50/P95 trên 500 ghi / 5,000 đọc",
+    "Khung Tài liệu Thiết kế Kiến trúc tổng kết toàn bộ hệ cơ sở dữ liệu"
+  ],
+  "statement_md": "## Bối cảnh (Giai đoạn 8 — Tổng kiểm thử và Đóng gói Kiến trúc)\n\nMốc cốt lõi cuối cùng gắn trực tiếp sau `db-12-mvcc-occ` (độc lập với Giai đoạn 7 SQL tùy chọn) để kiểm định độ bền thực chiến của toàn bộ động cơ lưu trữ CoW B+Tree + MVCC + OCC, đo thông lượng và độ trễ chuẩn hóa, đồng thời tổng hợp bản thiết kế kiến trúc hoàn chỉnh.\n\n### Lưu ý trung thực về phạm vi kiểm thử Crash\n- Bài test `SIGKILL` (`kill -9`) trong mốc này **xác minh tính nhất quán nguyên tử khi tiến trình chết đột ngột ở cấp hệ điều hành**: mọi giao dịch 2 khóa đã nhận `ACK` sau `Commit()` phải tồn tại đủ cả hai khóa sau khi mở lại file DB, còn giao dịch đang dở dang chưa `ACK` phải tuyệt đối **tất-cả-hoặc-không-có-gì** (không nửa vời, không hỏng trang B+Tree hay FreeList 16 byte).\n- Thứ tự `fsync` chống mất điện phần cứng (`writeData -> fsync -> writeMeta -> fsync`) đã được khóa chặt và xác minh trực tiếp bằng hook `writeAtFn` + `fsyncFn` ở `db-06-kv-mmap-meta`.\n\n### Yêu cầu tệp mới (`crash_bench.go` — `package byodb`)\n1. Định nghĩa kiểu kết quả đo hiệu năng:\n   - `type BenchStats struct { Ops int; Elapsed time.Duration; OpsPerSec float64; P50 time.Duration; P95 time.Duration }`\n2. Cài đặt hàm `RunKVBenchmark(dbPath string, writes, reads int) (setStats, getStats BenchStats, err error)`:\n   - Kiểm tra tham số hợp lệ (`dbPath != \"\"`, `writes > 0`, `reads > 0`).\n   - Mở `KV{Path: dbPath}` và đảm bảo gọi `kv.Close()` sạch sẽ trước khi trả về.\n   - **Pha ghi (`writes` lượt):** thực hiện `writes` giao dịch `KVTX` (`Begin` -> `Update` cặp khóa `\"bench:k:<08d>\"` với payload cố định -> `Commit`), đo độ trễ từng thao tác, tổng thời gian pha ghi, `OpsPerSec = float64(writes) / elapsed.Seconds()`, và phân vị `P50`, `P95`.\n   - **Pha đọc (`reads` lượt):** thực hiện `reads` lượt đọc điểm (`Begin` -> `Get` khóa đã ghi theo `i % writes` -> xác nhận tồn tại và khớp giá trị -> `Abort`), đo độ trễ từng lượt, `OpsPerSec`, `P50`, `P95`.\n\n### Cơ chế kiểm thử độc lập trong `milestone_test.go`\n- Hàm **`verifyDBIntegrity(kv *KV) error`** nằm hoàn toàn trong `milestone_test.go` (không nằm trong mã người học) để đảm bảo tính khách quan tuyệt đối.\n- Sau mỗi lần gửi `SIGKILL` thật (`child.Process.Kill()`) qua **20 chu kỳ**, bộ test mở lại `KV` và kiểm tra:\n  1. Toàn bộ B+Tree: mọi trang trong `[1, page.flushed)`, không chu trình, không trùng trang, `nbytes() <= 4096`, thứ tự khóa tăng ngặt, khóa phân cách khớp khóa đầu nút con, chiều cao mọi lá cân bằng.\n  2. Toàn bộ FreeList 16 byte: mọi nút `LNode` không trùng với trang B+Tree sống, không chu trình, mọi con trỏ trang trống hợp lệ trong `[1, page.flushed)`, không trùng lặp, không đụng trang B+Tree hay `LNode` đang sống, và `ver <= kv.version`.\n  3. Toàn vẹn nghiệp vụ: 100% giao dịch đã `ACK` có đủ cặp `(\"k:<seq>\", \"mirror:<seq>\")` khớp byte-từng-byte; biên giao dịch chưa `ACK` tuân thủ tuyệt đối tất-cả-hoặc-không-có-gì.\n\n### Khác với sách\n- Sách kết thúc phần động cơ giao dịch ở Chương 12 (và phần SQL tùy chọn ở Chương 13–14) mà không kèm bộ kiểm thử `SIGKILL` đa chu kỳ hay khung đo `P50`/`P95`.\n- Mốc `db-15` bổ sung bộ kiểm thử thực chiến cấp tiến trình, trình kiểm định cấu trúc đĩa độc lập `verifyDBIntegrity` và hàm `RunKVBenchmark` ngay trên lớp `KV`/`KVTX` của Chương 12.\n\n### Khung Tài liệu Thiết kế Kiến trúc (Architecture Design Doc Checklist)\nSau khi vượt qua toàn bộ bài test, hãy chép khung dưới đây vào mục **Ghi chú cá nhân** để hoàn tất tài liệu phỏng vấn System Design của riêng bạn:\n1. **Bố cục trang 4KB và Copy-on-Write B+Tree (`db-03..db-05`):** Tại sao khóa 1000B + giá trị 3000B đảm bảo nút tách tối đa 3 trang (`nodeSplit3`)? Bất biến khóa rỗng sentinel ở vị trí 0 giải quyết điều gì?\n2. **Độ bền đĩa và giao thức 2 bước `fsync` (`db-06`):** Vì sao chỉ ghi Meta Page 0 sau khi `fsync` toàn bộ trang dữ liệu mới đảm bảo tính nguyên tử khi mất điện? Giới hạn thực tế của `mmap` tăng theo cấp số nhân?\n3. **Thu hồi trang FreeList 8 byte sang 16 byte (`db-07`, `db-12`):** Tại sao FreeList tự tiêu thụ trang của chính nó (`flPop`) và vì sao MVCC buộc phải gắn thêm `ver` 8 byte vào từng mục để chặn ghi đè trang của độc giả cũ?\n4. **Tầng bảng quan hệ, mã hóa bảo toàn thứ tự và chỉ mục phụ (`db-08..db-10`):** Cách biến `int64` âm/dương và `[]byte` thoát ký tự `\\x00`/`\\x01` để so sánh byte thuần khớp thứ tự logic; hậu quả nếu quên cập nhật hoặc xóa khóa chỉ mục phụ (orphan index keys).\n5. **MVCC Snapshot Isolation, `CombinedIter` và OCC (`db-11..db-12`):** Vì sao độc giả không cần giữ khóa trong lúc đọc (`slices.Clone(kv.mmap.chunks)`), `CombinedIter` xử lý Read-Your-Own-Writes và cờ `FLAG_DELETED` như thế nào, và vì sao OCC chọn retry thay vì khóa 2 pha (2PL)?\n6. **Ranh giới kiểm thử Crash (`db-06` vs `db-15`):** Phân biệt rõ giữa `SIGKILL` (kiểm chứng tính nguyên tử của tiến trình và bộ nhớ ánh xạ) với mất điện phần cứng (phụ thuộc thứ tự `fsync` đĩa và thư mục).\n7. **Số liệu Benchmark và điểm nghẽn (`db-15`):** Ghi lại `OpsPerSec`, `P50`, `P95` của pha ghi (chịu giới hạn `fsync` theo từng commit) so với pha đọc trên `mmap`, và đề xuất 2 hướng tối ưu tiếp theo (như Group Commit hoặc WAL).",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Cấu trúc hai pha của RunKVBenchmark",
+      "body_md": "Tách rõ pha ghi (`writes` lần) và pha đọc (`reads` lần) trên cùng một thực thể `KV{Path: dbPath}` đã gọi `Open()`. Luôn đăng ký đóng DB sạch sẽ và kiểm tra lỗi trả về từ `Close()` để không rò rỉ file descriptor hay vùng ánh xạ `mmap`."
+    },
+    {
+      "level": 2,
+      "title": "Đo độ trễ từng thao tác và tránh chi phí phụ trong vòng lặp",
+      "body_md": "Chuẩn bị sẵn mảng khóa hoặc bộ đệm nhỏ, đo thời gian quanh từng thao tác bằng `time.Now()` và `time.Since(opStart)`, lưu vào lát cắt `[]time.Duration` đã cấp phát sẵn dung lượng (`make([]time.Duration, 0, ops)`). Tổng `Elapsed` của cả pha nên đo bao trọn vòng lặp của pha đó để tính `OpsPerSec` trung thực."
+    },
+    {
+      "level": 3,
+      "title": "Cách tính phân vị P50 và P95 ổn định",
+      "body_md": "Sao chép và sắp xếp tăng dần lát cắt độ trễ bằng `slices.Sort`. Chỉ số phần trăm `p` (50 hoặc 95) theo quy tắc nearest-rank là `idx = (p*n - 1) / 100`, kẹp vào đoạn `[0, n-1]`. Quy tắc này đảm bảo luôn có `P95 >= P50` với mọi `n >= 1`."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước cho crash_bench.go",
+      "body_md": "1. Kiểm tra đầu vào `dbPath`, `writes`, `reads`.\n2. Mở `kv := KV{Path: dbPath}`, gọi `kv.Open()`.\n3. Pha ghi: với `i` từ `0` đến `writes-1`, mở `KVTX` bằng `kv.Begin(&tx)`, gọi `tx.Update` với khóa `\"bench:k:<08d>\"` và giá trị cố định 64 byte, gọi `kv.Commit(&tx)` và lưu độ trễ.\n4. Pha đọc: với `i` từ `0` đến `reads-1`, chọn khóa `i % writes`, gọi `kv.Begin(&tx)`, `tx.Get(key)`, đối chiếu giá trị rồi gọi `kv.Abort(&tx)` và lưu độ trễ.\n5. Đóng `kv.Close()`, tính `BenchStats` (tổng thời gian, `OpsPerSec`, `P50`, `P95`) cho cả hai pha rồi trả về."
+    }
+  ],
+  "explanation_md": "## Tổng kết hành trình Build Your Own Database From Scratch in Go\n\n- **Từ byte thô trên trang 4KB tới động cơ giao dịch MVCC + OCC bền vững:** Toàn bộ 13 mốc cốt lõi (và 2 mốc SQL tùy chọn) tạo nên một hệ cơ sở dữ liệu có thực thi thật trên đĩa Linux, vượt qua đồng thời kiểm thử `-race`, kiểm định thứ tự `fsync`, 20 chu kỳ `SIGKILL` thật và đo lường thông lượng thực tế.\n- **Tại sao bộ kiểm định toàn vẹn nằm ở phía test:** Tách `verifyDBIntegrity` khỏi mã ứng dụng loại bỏ khả năng tự báo hợp lệ giả tạo và buộc cấu trúc trang trên đĩa phải đúng chuẩn từng byte.\n- **Nhìn thấy rõ cái giá của độ bền (Durability):** Trên pha ghi có `fsync` hai bước mỗi commit, độ trễ P50/P95 bị chi phối bởi I/O đĩa (vài mili giây), trong khi pha đọc không khóa trên `mmap` đạt hàng trăm nghìn lượt/giây ở mức micro giây — đó chính là động lực cho kỹ thuật Group Commit và Write-Ahead Log trong các hệ quản trị cơ sở dữ liệu sản phẩm.",
+  "time_complexity": "O((writes + reads) log writes) cho benchmark; O(số trang đĩa) cho verifyDBIntegrity",
+  "space_complexity": "O(writes + reads) lưu mẫu độ trễ và O(số trang sống) cho bộ kiểm định"
+}

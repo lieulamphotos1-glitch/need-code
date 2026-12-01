@@ -590,9 +590,6 @@ func TestByoDBStartersCompileAndFail(t *testing.T) {
 }
 
 func TestByoDBCountTarget(t *testing.T) {
-	if os.Getenv("NEEDCODE_VERIFY_BYODB_COMPLETE") != "1" {
-		t.Skip("bật NEEDCODE_VERIFY_BYODB_COMPLETE=1 (khóa vô điều kiện ở Task 8)")
-	}
 	groups, units, _ := loadByoDB(t)
 	if len(groups) != 8 {
 		t.Errorf("cần đúng 8 giai đoạn byo-db, nhận %d", len(groups))
