@@ -1,0 +1,43 @@
+{
+  "slug": "go-container-heap",
+  "track_id": "dsa",
+  "group": "go-toolkit",
+  "order": 6,
+  "title": "Hàng đợi ưu tiên với container/heap trong Go",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["foundation"],
+  "signals": [
+    "cài đặt 5 phương thức heap.Interface",
+    "Top-K với max-heap kích thước k",
+    "gộp k mảng đã sắp xếp bằng min-heap"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "## Mục tiêu\n\nThành thạo gói `container/heap` — một trong những kỹ năng quan trọng nhất khi giải phỏng vấn DSA bằng Go. Khác với `PriorityQueue` trong Java hay `heapq` trong Python, Go yêu cầu bạn tự cài đặt đủ 5 phương thức của `heap.Interface` (`Len`, `Less`, `Swap`, `Push`, `Pop`) với pointer receiver trên `Push` và `Pop`, sau đó luôn thao tác qua `heap.Init`, `heap.Push`, `heap.Pop`, `heap.Fix`.\n\nHãy cài đặt 2 hàm sau:\n1. `TopKSmallest(nums []int, k int) []int`: trả về `k` phần tử nhỏ nhất của `nums` theo thứ tự tăng dần sử dụng heap (giữ nguyên tính trùng lặp nếu có). Nếu `k <= 0` hoặc `len(nums) == 0`, trả về slice rỗng; nếu `k >= len(nums)`, trả về toàn bộ phần tử theo thứ tự tăng dần. Không làm thay đổi slice `nums` đầu vào.\n2. `MergeKSorted(lists [][]int) []int`: cho `k` slice số nguyên đã sắp xếp không giảm, gộp tất cả thành một slice duy nhất sắp xếp không giảm bằng min-heap (`O(N log k)` với `N` là tổng số phần tử). Xử lý an toàn khi `lists` rỗng hoặc chứa các slice con rỗng/`nil`, không sửa dữ liệu gốc.",
+  "examples": [
+    {
+      "input": "nums = [7, 2, 9, 1, 5, 3], k = 3",
+      "output": "[1, 2, 3]",
+      "explanation": "Duy trì max-heap kích thước tối đa k=3: sau khi duyệt hết nums, heap giữ [3, 2, 1]; rút dần từ cuối về đầu mảng kết quả thu được [1, 2, 3]."
+    },
+    {
+      "input": "lists = [[1, 4, 5], [1, 3, 4], [2, 6]]",
+      "output": "[1, 1, 2, 3, 4, 4, 5, 6]",
+      "explanation": "Nạp phần tử đầu tiên của mỗi mảng không rỗng vào min-heap; mỗi bước rút phần tử nhỏ nhất và nạp tiếp phần tử kế tiếp trong cùng mảng đó."
+    }
+  ],
+  "constraints": [
+    "Không làm thay đổi các slice đầu vào nums hoặc lists",
+    "TopKSmallest phải xử lý an toàn trường hợp k <= 0, k >= len(nums), slice rỗng và phần tử trùng nhau",
+    "MergeKSorted phải xử lý an toàn danh sách rỗng và các mảng con rỗng hoặc nil"
+  ],
+  "hints": [],
+  "explanation_md": "## Ghi nhớ cốt lõi về container/heap trong Go\n\n- **5 phương thức bắt buộc của `heap.Interface`:**\n  - `Len() int`, `Less(i, j int) bool`, `Swap(i, j int)` (kế thừa từ `sort.Interface`).\n  - `Push(x any)` và `Pop() any`: **bắt buộc dùng pointer receiver** `(h *myHeap)` vì chúng thay đổi độ dài slice header `*h`.\n- **Bẫy kinh điển cần tránh:**\n  1. Phương thức `Pop()` của bạn phải rút và trả về **phần tử cuối cùng** `old[n-1]` (trước đó `heap.Pop(&h)` đã tự hoán đổi gốc `h[0]` xuống cuối rồi mới gọi `h.Pop()`).\n  2. Luôn gọi hàm gói `heap.Push(&h, x)` và `heap.Pop(&h)` — tuyệt đối không gọi trực tiếp `h.Push(x)` hay `h.Pop()` vì sẽ phá vỡ tính chất cây heap.\n  3. Đảo dấu trong `Less(i, j)` để đổi giữa min-heap (`h[i] < h[j]`) và max-heap (`h[i] > h[j]`).\n- **Chiến lược Top-K tối ưu `O(n log k)`:** Với `TopKSmallest`, giữ một **max-heap** có kích thước tối đa `k`. Khi gặp phần tử `x < h[0]`, thay thế `h[0] = x` và gọi `heap.Fix(&h, 0)` (nhanh hơn gọi `Pop` rồi `Push`). Cuối cùng rút dần từ cuối slice kết quả về đầu để có thứ tự tăng dần.\n- **Gộp k danh sách đã sắp xếp `O(N log k)`:** Chỉ giữ tối đa `k` phần tử (1 đại diện mỗi danh sách) trong min-heap kèm cặp `(listIdx, elemIdx)`, khởi tạo heap trong `O(k)` bằng `heap.Init(&h)`.",
+  "time_complexity": "O(n log k)",
+  "space_complexity": "O(k)",
+  "complexity_options": ["O(n)", "O(n log k)", "O(n log n)", "O(n * k)"]
+}

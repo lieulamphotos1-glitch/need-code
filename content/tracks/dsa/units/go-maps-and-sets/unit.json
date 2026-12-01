@@ -1,0 +1,48 @@
+{
+  "slug": "go-maps-and-sets",
+  "track_id": "dsa",
+  "group": "go-toolkit",
+  "order": 2,
+  "title": "Map, Set bằng map[T]struct{} và Thứ tự tất định",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation"],
+  "signals": [
+    "tập hợp không trùng bằng map[T]struct{}",
+    "tra cứu comma-ok phân biệt zero-value",
+    "đếm tần suất và xử lý thứ tự lặp ngẫu nhiên của map"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "## Mục tiêu\n\nLàm chủ `map` trong Go cho các bài toán DSA: dựng tập hợp tiết kiệm bộ nhớ bằng `map[T]struct{}`, phân biệt tra cứu giá trị mặc định (zero-value) với cú pháp `comma-ok`, đếm tần suất và tránh bẫy thứ tự lặp ngẫu nhiên của `map`.\n\nHãy cài đặt 3 hàm sau:\n1. `UniqueSorted(nums []int) []int`: trả về slice chứa các phần tử duy nhất của `nums` theo thứ tự tăng dần, không làm thay đổi slice đầu vào (trả về slice rỗng nếu `nums` rỗng hoặc `nil`).\n2. `Intersection(a, b []int) []int`: trả về slice các phần tử chung duy nhất xuất hiện ở cả `a` và `b`, sắp xếp theo thứ tự tăng dần, không sửa `a` và `b`.\n3. `MostFrequentKey(words []string) string`: trả về chuỗi xuất hiện nhiều lần nhất trong `words`. Nếu nhiều chuỗi có cùng số lần xuất hiện lớn nhất, chọn chuỗi nhỏ nhất theo thứ tự từ điển (lexicographical order). Nếu `words` rỗng hoặc `nil`, trả về chuỗi rỗng `\"\"`.",
+  "examples": [
+    {
+      "input": "nums = [4, 2, 4, -1, 2, 0]",
+      "output": "[-1, 0, 2, 4]",
+      "explanation": "Loại bỏ các giá trị trùng lặp bằng tập hợp rồi sắp xếp kết quả tăng dần."
+    },
+    {
+      "input": "a = [4, 9, 5, 9], b = [9, 4, 9, 8, 4]",
+      "output": "[4, 9]",
+      "explanation": "Phần tử chung duy nhất giữa hai mảng là 4 và 9, sắp xếp tăng dần."
+    },
+    {
+      "input": "words = [\"go\", \"rust\", \"go\", \"cpp\", \"rust\"]",
+      "output": "\"go\"",
+      "explanation": "Cả \"go\" và \"rust\" đều xuất hiện 2 lần; \"go\" nhỏ hơn \"rust\" theo thứ tự từ điển."
+    }
+  ],
+  "constraints": [
+    "Không làm thay đổi dữ liệu trong các slice đầu vào",
+    "Phải xử lý an toàn trường hợp slice nil, slice rỗng hoặc không có phần tử chung",
+    "Kết quả phải hoàn toàn tất định, không phụ thuộc vào thứ tự duyệt map ngẫu nhiên của Go runtime"
+  ],
+  "hints": [],
+  "explanation_md": "## Ghi nhớ cốt lõi về Map và Set trong Go\n\n- **Tập hợp chuẩn là `map[T]struct{}`:** Kiểu `struct{}` chiếm `0 byte` bộ nhớ (khác với `bool` tốn `1 byte`), đồng thời thể hiện rõ ý định lưu tập hợp thay vì ánh xạ cờ đúng sai.\n- **Phân biệt zero-value bằng `comma-ok`:** Khi truy cập `v := m[k]`, nếu khóa chưa tồn tại Go trả về zero-value (`0` hoặc `\"\"`). Để đếm tần suất, `freq[w]++` tận dụng zero-value rất gọn; nhưng khi kiểm tra tồn tại trong set hoặc phân biệt khóa có giá trị `0`, luôn dùng `if _, ok := set[x]; ok`.\n- **Tránh bẫy thứ tự lặp map:** Go cố tình đảo ngẫu nhiên điểm bắt đầu mỗi lần `for k, v := range m`. Vì thế, mọi bài toán yêu cầu đầu ra có thứ tự hoặc phá hòa (tie-break) bắt buộc phải sắp xếp slice khóa (`slices.Sort`) hoặc so sánh rõ điều kiện phá hòa (`count == bestCount && w < bestKey`).\n- **Khởi tạo dung lượng trước:** Dùng `make(map[int]struct{}, len(nums))` giúp giảm số lần cấp phát lại bucket khi kích thước đầu vào lớn.",
+  "time_complexity": "O(n log n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"]
+}

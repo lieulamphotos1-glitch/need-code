@@ -1,0 +1,43 @@
+{
+  "slug": "go-sorting-and-slices-pkg",
+  "track_id": "dsa",
+  "group": "go-toolkit",
+  "order": 4,
+  "title": "Sắp xếp đa khóa với slices.SortFunc và Binary Search",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation"],
+  "signals": [
+    "sắp xếp đa khóa bằng slices.SortFunc và cmp.Or",
+    "bảo toàn dữ liệu gốc với slices.Clone",
+    "tìm cận dưới LowerBound với slices.BinarySearchFunc"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "## Mục tiêu\n\nThành thạo gói chuẩn `slices` và `cmp` của Go 1.27 để sắp xếp struct đa tiêu chí an toàn (không tràn số nguyên, không sửa mảng đầu vào) và tìm kiếm nhị phân chuẩn xác trên mảng có phần tử trùng.\n\nCho kiểu dữ liệu:\n```go\ntype Task struct {\n\tName     string\n\tPriority int\n\tDuration int\n}\n```\n\nHãy cài đặt 2 hàm sau:\n1. `SortTasks(tasks []Task) []Task`: trả về một slice **mới** chứa các `Task` được sắp xếp ổn định theo thứ tự ưu tiên:\n   - `Priority` giảm dần (ưu tiên cao đứng trước),\n   - nếu bằng `Priority`, `Duration` tăng dần (tác vụ ngắn hơn đứng trước),\n   - nếu vẫn bằng nhau, `Name` tăng dần theo thứ tự từ điển.\n   Tuyệt đối không làm thay đổi slice `tasks` đầu vào.\n2. `LowerBound(sorted []int, target int) int`: cho slice `sorted` đã sắp xếp không giảm, trả về chỉ số nhỏ nhất `i` trong `[0, len(sorted)]` sao cho `sorted[i] >= target` (trả về `len(sorted)` nếu mọi phần tử đều nhỏ hơn `target`), sử dụng tìm kiếm nhị phân `O(log n)` (ví dụ `slices.BinarySearchFunc`).",
+  "examples": [
+    {
+      "input": "tasks = [{Name:\"backup\", Priority:2, Duration:30}, {Name:\"alert\", Priority:5, Duration:10}, {Name:\"sync\", Priority:2, Duration:15}]",
+      "output": "[{Name:\"alert\", Priority:5, Duration:10}, {Name:\"sync\", Priority:2, Duration:15}, {Name:\"backup\", Priority:2, Duration:30}]",
+      "explanation": "alert có Priority cao nhất (5); sync và backup cùng Priority=2 nhưng sync có Duration nhỏ hơn (15 < 30)."
+    },
+    {
+      "input": "sorted = [1, 2, 2, 2, 5, 8], target = 2",
+      "output": "1",
+      "explanation": "Phần tử >= 2 xuất hiện đầu tiên tại chỉ số 1, dù giá trị 2 lặp lại ở các chỉ số 1, 2, 3."
+    }
+  ],
+  "constraints": [
+    "Không sửa đổi thứ tự phần tử trong slice tasks đầu vào",
+    "So sánh số nguyên phải an toàn ngay cả với math.MinInt và math.MaxInt (không dùng phép trừ a - b)",
+    "LowerBound phải xử lý đúng slice rỗng, nil và mảng có nhiều phần tử trùng nhau"
+  ],
+  "hints": [],
+  "explanation_md": "## Ghi nhớ cốt lõi về gói slices và cmp trong Go 1.27\n\n- **Dùng `slices.SortFunc` / `slices.SortStableFunc` thay cho `sort.Slice`:** Các hàm generic trong gói `slices` không cần reflection, nhanh hơn và kiểm tra kiểu ngay lúc biên dịch.\n- **Kết hợp `cmp.Compare` và `cmp.Or` cho sắp xếp đa khóa:**\n  ```go\n  cmp.Or(\n      cmp.Compare(b.Priority, a.Priority),\n      cmp.Compare(a.Duration, b.Duration),\n      cmp.Compare(a.Name, b.Name),\n  )\n  ```\n  `cmp.Compare` trả về `-1`, `0`, hoặc `+1` mà không bao giờ bị tràn số như `b.Priority - a.Priority` khi gặp `math.MinInt` / `math.MaxInt`. `cmp.Or` trả về giá trị khác `0` đầu tiên, cực kỳ gọn khi sắp xếp nhiều khóa.\n- **Sao chép trước khi sắp xếp:** `slices.SortFunc` sắp xếp tại chỗ (in-place), nên hãy dùng `slices.Clone(tasks)` trước để bảo vệ dữ liệu của bên gọi.\n- **`slices.BinarySearchFunc` chính là `lower_bound`:** Thư viện chuẩn Go bảo đảm khi có nhiều phần tử trùng nhau, `slices.BinarySearch` và `slices.BinarySearchFunc` luôn trả về chỉ số nhỏ nhất mà tại đó có thể chèn `target` mà vẫn giữ thứ tự sắp xếp.",
+  "time_complexity": "O(n log n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"]
+}

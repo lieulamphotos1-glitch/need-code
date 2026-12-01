@@ -1,0 +1,48 @@
+{
+  "slug": "go-strings-runes-bytes",
+  "track_id": "dsa",
+  "group": "go-toolkit",
+  "order": 3,
+  "title": "String, Byte, Rune (Unicode) và strings.Builder",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation"],
+  "signals": [
+    "phân biệt byte UTF-8 và rune Unicode",
+    "đảo chuỗi tiếng Việt có dấu an toàn",
+    "nối chuỗi hiệu quả bằng strings.Builder"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "## Mục tiêu\n\nHiểu bản chất bất biến (immutable) của `string` trong Go, phân biệt truy cập theo `byte` với ký tự Unicode `rune`, chuyển đổi `[]byte`/`[]rune` hợp lý và tránh ghép chuỗi bậc hai bằng `strings.Builder`.\n\nHãy cài đặt 3 hàm sau:\n1. `ReverseRunes(s string) string`: đảo ngược chuỗi theo từng ký tự Unicode (`rune`), đảm bảo chuỗi tiếng Việt có dấu (như `\"Xin chào Việt Nam\"`) giữ nguyên mã hóa UTF-8 hợp lệ.\n2. `IsASCIIPalindrome(s string) bool`: kiểm tra `s` có phải chuỗi đối xứng hay không khi chỉ xét các ký tự chữ và số ASCII (`'a'-'z'`, `'A'-'Z'`, `'0'-'9'`), không phân biệt hoa thường và bỏ qua mọi dấu cách, dấu câu hoặc byte ngoài bảng chữ số ASCII.\n3. `JoinWithBuilder(parts []string, sep string) string`: nối tất cả các chuỗi trong `parts` xen giữa bởi `sep` sử dụng `strings.Builder` (trả về `\"\"` nếu `parts` rỗng hoặc `nil`).",
+  "examples": [
+    {
+      "input": "s = \"Xin chào Việt Nam\"",
+      "output": "\"maN tệiV oàhc niX\"",
+      "explanation": "Chuyển sang []rune rồi đảo hai đầu để không làm vỡ các byte UTF-8 nhiều byte của chữ có dấu."
+    },
+    {
+      "input": "s = \"A man, a plan, a canal: Panama\"",
+      "output": "true",
+      "explanation": "Sau khi lọc chỉ giữ chữ và số ASCII viết thường thu được \"amanaplanacanalpanama\", đọc xuôi ngược giống nhau."
+    },
+    {
+      "input": "parts = [\"go\", \"1.27\", \"dsa\"], sep = \"-\"",
+      "output": "\"go-1.27-dsa\"",
+      "explanation": "Cấp phát bộ đệm đủ dùng bằng Builder.Grow rồi ghi tuần tự từng phần tử và dấu phân cách."
+    }
+  ],
+  "constraints": [
+    "ReverseRunes phải bảo toàn tính hợp lệ UTF-8 cho mọi chuỗi tiếng Việt có dấu",
+    "IsASCIIPalindrome chỉ xét chữ cái và chữ số ASCII, không phân biệt hoa thường",
+    "JoinWithBuilder phải xử lý tốt danh sách rỗng, 1 phần tử, chuỗi rỗng trong parts và sep rỗng"
+  ],
+  "hints": [],
+  "explanation_md": "## Ghi nhớ cốt lõi về String, Byte và Rune trong Go\n\n- **`string` là lát cắt byte bất biến:** `len(s)` và `s[i]` làm việc trên từng `byte` (`uint8`), không phải ký tự Unicode. Với tiếng Việt như `\"đồng\"`, `len(\"đồng\") == 7` byte nhưng chỉ có `4` ký tự `rune` (`int32`). Nếu đảo theo byte, các byte UTF-8 bị trộn thứ tự và tạo ra chuỗi lỗi.\n- **Khi nào dùng `byte` vs `rune`:**\n  - Khi đề bài chỉ làm việc với ký tự ASCII (như `IsASCIIPalindrome` hoặc bài mảng đếm 26 chữ cái), duyệt trực tiếp theo chỉ số `byte` vừa đạt `O(1)` bộ nhớ phụ vừa rất nhanh.\n  - Khi cần thao tác trên ký tự Unicode tổng quát (như đảo chuỗi tiếng Việt), chuyển sang `[]rune(s)` hoặc duyệt `for _, r := range s`.\n- **Tránh bẫy chuyển chữ thường ASCII:** Không dùng phép cộng hoặc OR bit tùy tiện trên toàn bộ byte vì `'0' + 32 == 'P'`; chỉ chuyển đổi khi `b >= 'A' && b <= 'Z'`.\n- **Nối chuỗi với `strings.Builder`:** Phép `res += part` trong vòng lặp cấp phát bản sao mới mỗi bước dẫn tới `O(n^2)` bộ nhớ và thời gian. Dùng `strings.Builder` kèm `b.Grow(totalLen)` giảm xuống `O(n)` với chỉ 1 lần cấp phát.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"]
+}

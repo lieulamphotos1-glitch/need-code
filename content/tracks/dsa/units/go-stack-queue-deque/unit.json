@@ -1,0 +1,43 @@
+{
+  "slug": "go-stack-queue-deque",
+  "track_id": "dsa",
+  "group": "go-toolkit",
+  "order": 5,
+  "title": "Stack, Queue và Ring-Buffer Deque trong Go",
+  "frequency": "high",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation"],
+  "signals": [
+    "ngăn xếp LIFO trên slice",
+    "hàng đợi hai đầu ring-buffer O(1)",
+    "xóa tham chiếu phần tử đã Pop tránh rò rỉ bộ nhớ"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "## Mục tiêu\n\nGo không có kiểu `Stack` hay `Deque` dựng sẵn trong thư viện chuẩn (gói `container/list` lại cấp phát nút rời rạc trên heap nên kém thân thiện cache). Trong DSA bằng Go, bạn sẽ tự dựng ngăn xếp (Stack) bằng slice và hàng đợi hai đầu (Deque) bằng mảng vòng (ring buffer) để đạt `O(1)` khấu hao ở cả hai đầu mà không rò rỉ bộ nhớ.\n\nHãy cài đặt 2 kiểu dữ liệu có thể dùng trực tiếp từ zero-value (`var s IntStack`, `var d IntDeque`):\n\n1. `IntStack` (ngăn xếp LIFO dựa trên slice):\n   - `Push(v int)`: đẩy `v` lên đỉnh ngăn xếp.\n   - `Pop() (int, bool)`: lấy và xóa phần tử ở đỉnh; trả về `(0, false)` nếu rỗng (nên gán phần tử vừa rút về giá trị zero trước khi cắt slice để hình thành thói quen tránh giữ tham chiếu GC).\n   - `Peek() (int, bool)`: xem phần tử ở đỉnh mà không xóa; trả về `(0, false)` nếu rỗng.\n   - `Len() int`: trả về số phần tử hiện có.\n\n2. `IntDeque` (hàng đợi hai đầu dựa trên ring buffer tự mở rộng):\n   - `PushFront(v int)`: thêm `v` vào đầu hàng đợi.\n   - `PushBack(v int)`: thêm `v` vào cuối hàng đợi.\n   - `PopFront() (int, bool)`: lấy và xóa phần tử ở đầu; trả về `(0, false)` nếu rỗng.\n   - `PopBack() (int, bool)`: lấy và xóa phần tử ở cuối; trả về `(0, false)` nếu rỗng.\n   - `Len() int`: trả về số phần tử hiện có.",
+  "examples": [
+    {
+      "input": "IntStack: Push(10), Push(20), Peek(), Pop(), Pop(), Pop()",
+      "output": "Peek -> (20, true), Pop -> (20, true), (10, true), (0, false)",
+      "explanation": "Ngăn xếp vào sau ra trước (LIFO); khi rỗng trả về cặp (0, false)."
+    },
+    {
+      "input": "IntDeque: PushBack(2), PushFront(1), PushBack(3), PushFront(0), sau đó PopFront(), PopBack()",
+      "output": "PopFront -> (0, true), PopBack -> (3, true), còn lại [1, 2]",
+      "explanation": "Thứ tự logic sau 4 lần thêm là [0, 1, 2, 3], thao tác ở cả hai đầu đều đạt O(1)."
+    }
+  ],
+  "constraints": [
+    "Zero-value của IntStack và IntDeque phải hoạt động ngay không cần hàm khởi tạo",
+    "Phải phân biệt rõ phần tử mang giá trị 0 hợp lệ (trả về 0, true) với trạng thái rỗng (trả về 0, false)",
+    "IntDeque phải hỗ trợ xoay vòng chỉ số và mở rộng dung lượng khi đầy mà vẫn giữ đúng thứ tự phần tử"
+  ],
+  "hints": [],
+  "explanation_md": "## Ghi nhớ cốt lõi về Stack, Queue và Ring-Buffer Deque trong Go\n\n- **Stack trên slice (`O(1)` khấu hao):** `append` đẩy lên đỉnh và `s.data = s.data[:last]` rút phần tử cuối. Luôn tập thói quen gán `s.data[last] = zero` trước khi cắt slice: với `int` chỉ là thói quen tốt, nhưng khi nâng cấp lên `[]*TreeNode` hay `[]string` trong BFS/DFS, bước xóa ô nhớ đó ngăn mảng nền giữ chặt con trỏ khiến GC không thu hồi được.\n- **Bẫy `q = q[1:]` khi làm Queue bằng slice:** Nếu liên tục `append` cuối và cắt đầu `q = q[1:]`, con trỏ đầu mảng trượt mãi về phải làm backing array phình to không tái sử dụng được ô trống phía trước; còn nếu dịch chuyển toàn bộ bằng `copy` thì mỗi lần rút tốn `O(n)`.\n- **Ring buffer (mảng vòng) cho `IntDeque`:** Lưu `(buf, head, size)`.\n  - Đuôi phần tử nằm tại `(head + size) % len(buf)`.\n  - Lùi đầu sang trái dùng `(head - 1 + len(buf)) % len(buf)` để không bao giờ ra chỉ số âm trong Go.\n  - Khi `size == len(buf)`, cấp phát mảng mới gấp đôi dung lượng, chép hai đoạn `buf[head:]` và `buf[:d.size-tail]` (nếu bị vòng qua cuối mảng) về đầu mảng mới và đặt lại `head = 0`.\n- **Ứng dụng trực tiếp trong DSA:** BFS đồ thị/cây (`PushBack` + `PopFront`), cửa sổ trượt đơn điệu (Monotonic Deque), và 0-1 BFS (`PushFront` cho cạnh trọng số 0, `PushBack` cho cạnh trọng số 1).",
+  "time_complexity": "O(1)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)"]
+}
