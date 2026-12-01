@@ -1,0 +1,61 @@
+{
+  "slug": "k-closest-points-to-origin",
+  "track_id": "dsa",
+  "group": "heap-priority-queue",
+  "order": 3,
+  "title": "K Closest Points to Origin — K điểm gần gốc tọa độ nhất",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["grind-75", "neetcode-150"],
+  "signals": ["k điểm gần gốc tọa độ nhất", "so sánh bình phương khoảng cách x^2 + y^2 tránh căn bậc hai", "Max-Heap kích thước k"],
+  "compare": "unordered",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng tọa độ `points`, trong đó `points[i] = [xi, yi]` biểu diễn một điểm trên mặt phẳng Oxy, và số nguyên dương `k`. Hãy trả về **`k` điểm gần gốc tọa độ `(0, 0)` nhất**.\n\nKhoảng cách giữa hai điểm được tính theo khoảng cách Euclid `sqrt(x^2 + y^2)`. Bạn có thể trả về danh sách `k` điểm theo **bất kỳ thứ tự nào** (nhưng phải giữ đúng cặp tọa độ `[x, y]` của từng điểm). Đảm bảo tập nghiệm là duy nhất (không tính thứ tự liệt kê).",
+  "examples": [
+    {
+      "input": "points = [[1, 3], [-2, 2]], k = 1",
+      "output": "[[-2, 2]]",
+      "explanation": "Bình phương khoảng cách từ (1, 3) là 10, từ (-2, 2) là 8 < 10 nên điểm gần nhất là [-2, 2]."
+    },
+    {
+      "input": "points = [[3, 3], [5, -1], [-2, 4]], k = 2",
+      "output": "[[3, 3], [-2, 4]]",
+      "explanation": "Bình phương khoảng cách lần lượt là 18, 26 và 20. Hai điểm gần nhất là [3, 3] và [-2, 4] (trả về [[-2, 4], [3, 3]] cũng hợp lệ)."
+    }
+  ],
+  "constraints": [
+    "1 <= k <= len(points) <= 10^5",
+    "-10^4 <= xi, yi <= 10^4",
+    "Tập k điểm gần nhất là duy nhất"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Cần chọn ra **`k` phần tử có giá trị nhỏ nhất** theo một hàm đo đơn điệu trên tập lớn `n` phần tử. Lưu ý vì hàm căn bậc hai đồng biến với số không âm, so sánh `x^2 + y^2` cho kết quả giống hệt `sqrt(x^2 + y^2)` mà không bị sai số dấu phẩy động."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô chọn lặp hoặc sắp xếp thô `O(n^2)` toàn bộ `n` điểm để lấy `k` điểm đầu sẽ TLE khi `n = 100,000`. Ngay cả khi sắp xếp chuẩn `O(n log n)`, ta vẫn tốn công sắp thứ tự cho cả `n - k` điểm rất xa không hề cần tới khi `k << n`."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng một **Max-Heap kích thước `k`** xếp theo bình phương khoảng cách `d = x^2 + y^2`. Bất biến sau khi xét đến điểm thứ `i`: Max-Heap lưu đúng `k` điểm gần gốc nhất đã gặp, và nút gốc `h[0]` là điểm **xa nhất** trong `k` ứng viên đó. Khi gặp điểm mới có `d < h[0].dist`, ta loại điểm xa nhất ở gốc và thay bằng điểm mới trong `O(log k)`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Định nghĩa một bản ghi gồm bình phương khoảng cách `dist = x*x + y*y` (kiểu 64-bit) và tọa độ `[x, y]`.\n2. Đưa `k` điểm đầu tiên của `points` vào slice Max-Heap `h` rồi gọi `heap.Init` để vun đống theo `dist` giảm dần.\n3. Duyệt từng điểm còn lại `p` từ chỉ số `k` đến `n - 1`:\n   - Tính `d = p[0]*p[0] + p[1]*p[1]`.\n   - Nếu `d < h[0].dist`, thay thế gốc `h[0]` bằng bản ghi của `p` rồi gọi `heap.Fix(&h, 0)`.\n4. Gom toàn bộ `k` tọa độ đang nằm trong `h` vào mảng kết quả và trả về."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nÁp dụng mô hình **Max-Heap kích thước cố định `k`** (đảo chiều so với bài tìm `k` phần tử lớn nhất):\n- **Tránh hoàn toàn số thực (`math.Sqrt`):** Khoảng cách Euclid `sqrt(x^2 + y^2)` đồng biến với `d = int64(x)*int64(x) + int64(y)*int64(y)`. Dùng `int64` vừa nhanh hơn, vừa chính xác tuyệt đối, vừa an toàn trước nguy cơ tràn số 32-bit.\n- **Tối ưu `heap.Init` + `heap.Fix`:** Với `n = 100,000` và `k = 100`, phần lớn các điểm sau có `d >= h[0].dist` nên bị loại bỏ ngay sau đúng 1 phép so sánh `O(1)`. Khi có điểm tốt hơn, ghi đè trực tiếp `h[0]` rồi gọi `heap.Fix(&h, 0)` chỉ tốn một lần `sift-down` `O(log k)` mà không cấp phát thêm.\n- **Giữ nguyên cặp tọa độ `[x, y]`:** Thứ tự liệt kê giữa các điểm trong đáp án có thể bất kỳ, nhưng tuyệt đối không được hoán vị `x` và `y` bên trong từng điểm (`[4, 0]` khác `[0, 4]`).\n- **Độ phức tạp:** Thời gian `O(n log k)`, bộ nhớ phụ `O(k)`.",
+  "time_complexity": "O(n log k)",
+  "space_complexity": "O(k)",
+  "complexity_options": ["O(k)", "O(n)", "O(n log k)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"points\": [[3, 3], [5, -1], [-2, 4]], \"k\": 2}"
+}

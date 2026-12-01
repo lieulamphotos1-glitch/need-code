@@ -1,0 +1,60 @@
+{
+  "slug": "last-stone-weight",
+  "track_id": "dsa",
+  "group": "heap-priority-queue",
+  "order": 1,
+  "title": "Last Stone Weight — Trọng lượng viên đá cuối cùng",
+  "frequency": "medium",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation", "neetcode-150"],
+  "signals": ["lặp lại lấy hai phần tử lớn nhất", "cập nhật tập động sau mỗi lượt va chạm", "Max-Heap"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho mảng số nguyên dương `stones`, trong đó `stones[i]` là trọng lượng của viên đá thứ `i`.\n\nỞ mỗi lượt, ta chọn ra **hai viên đá nặng nhất** có trọng lượng `x` và `y` (với `x <= y`) rồi đập chúng vào nhau:\n- Nếu `x == y`, cả hai viên đá đều bị vỡ hoàn toàn.\n- Nếu `x != y`, viên đá trọng lượng `x` bị vỡ hoàn toàn, còn viên đá trọng lượng `y` giảm xuống còn `y - x`.\n\nQuá trình tiếp diễn cho đến khi còn **tối đa một viên đá**. Hãy trả về trọng lượng của viên đá cuối cùng còn lại, hoặc trả về `0` nếu không còn viên đá nào.",
+  "examples": [
+    {
+      "input": "stones = [2, 7, 4, 1, 8, 1]",
+      "output": "1",
+      "explanation": "Đập 8 và 7 còn 1 -> [2, 4, 1, 1, 1]; đập 4 và 2 còn 2 -> [2, 1, 1, 1]; đập 2 và 1 còn 1 -> [1, 1, 1]; đập 1 và 1 vỡ hết -> còn [1]."
+    },
+    {
+      "input": "stones = [1]",
+      "output": "1",
+      "explanation": "Chỉ có một viên đá duy nhất nên kết quả là 1."
+    }
+  ],
+  "constraints": [
+    "1 <= len(stones) <= 10^5",
+    "1 <= stones[i] <= 10^9"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu lặp đi lặp lại thao tác **lấy ra hai giá trị lớn nhất** rồi có thể **chèn ngược một giá trị mới (`y - x`)** vào tập đang xét. Đây là tín hiệu trực diện của cấu trúc dữ liệu hỗ trợ truy xuất cực đại động."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu mỗi lượt đều sắp xếp lại mảng để lấy hai phần tử cuối, chi phí lên tới `O(n^2 log n)`. Ngay cả khi quét tuyến tính hai lần để tìm hai viên nặng nhất, tổng chi phí vẫn là `O(n^2)`. Nút thắt là ta đang phải tìm lại cực đại từ đầu sau mỗi thay đổi rất nhỏ."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng một **Max-Heap** chứa toàn bộ trọng lượng đá còn lại. Bất biến trước mỗi lượt va chạm: nút gốc của Heap luôn là viên đá nặng nhất hiện tại. Nhờ đó lấy hai viên nặng nhất chỉ tốn `2 * O(log n)` và đẩy phần dư `y - x` (nếu dương) trở lại cũng chỉ tốn `O(log n)`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Sao chép các trọng lượng trong `stones` vào một cấu trúc Max-Heap và gọi khởi tạo vun đống (`heap.Init`) trong `O(n)`.\n2. Trong khi số phần tử trong Max-Heap lớn hơn 1:\n   - Lấy phần tử lớn nhất `y` ra khỏi Heap.\n   - Lấy phần tử lớn tiếp theo `x` ra khỏi Heap.\n   - Nếu `y > x`, đẩy giá trị chênh lệch `y - x` trở lại Max-Heap.\n3. Khi vòng lặp kết thúc, nếu Heap rỗng thì trả về `0`; ngược lại trả về phần tử duy nhất ở gốc."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nBài toán mô phỏng trực tiếp vòng đời của một **Max-Heap**:\n- **Khởi tạo tuyến tính `O(n)`:** Sao chép `stones` sang một slice riêng (để không làm biến đổi mảng đầu vào của người gọi) rồi gọi `heap.Init(&h)` sẽ dựng toàn bộ Max-Heap trong `O(n)` thay vì `O(n log n)` như đẩy từng phần tử.\n- **Vòng lặp hội tụ nhanh:** Mỗi lượt lấy ra 2 viên đá và đẩy lại tối đa 1 viên, nên kích thước Heap giảm ít nhất 1 sau mỗi lượt. Tổng số lượt không vượt quá `n - 1`.\n- **Chú ý trong Go:** Gói `container/heap` mặc định theo quy ước Min-Heap nếu `Less(i, j)` trả về `h[i] < h[j]`. Để chuyển sang Max-Heap, chỉ cần đảo dấu thành `h[i] > h[j]`.\n- **Độ phức tạp:** Thời gian `O(n log n)` (tối đa `n - 1` lượt, mỗi lượt tối đa 3 thao tác `O(log n)`), bộ nhớ phụ `O(n)` cho Max-Heap.",
+  "time_complexity": "O(n log n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(n)", "O(n log n)", "O(n^2)", "O(n^2 log n)"],
+  "sample_custom_input": "{\"stones\": [2, 7, 4, 1, 8, 1]}"
+}

@@ -1,0 +1,84 @@
+{
+  "slug": "heap-priority-queue",
+  "track_id": "dsa",
+  "title": "Heap / Priority Queue (Hàng đợi ưu tiên)",
+  "summary": "Dùng cây nhị phân hoàn chỉnh biểu diễn trên mảng để truy xuất phần tử lớn nhất hoặc nhỏ nhất trong O(1), thêm hoặc lấy trong O(log n), giải gọn bài toán Top-K kích thước k và trung vị trên luồng dữ liệu động.",
+  "invariant": "Nút gốc h[0] luôn là phần tử nhỏ nhất (Min-Heap) hoặc lớn nhất (Max-Heap) của toàn bộ tập động hiện tại, và mọi thao tác thêm, lấy hay thay gốc đều khôi phục bất biến cha-con trong O(log n).",
+  "mental_model_md": "## Bản chất của Heap / Priority Queue\n\n**Hàng đợi ưu tiên (Priority Queue)** thường được cài đặt bằng **Binary Heap** — một cây nhị phân hoàn chỉnh được nén phẳng vào một slice liên tục trong bộ nhớ. Nhờ cấu trúc phẳng này, phần tử tại chỉ số `i` có nút cha ở `(i - 1) / 2`, con trái ở `2*i + 1` và con phải ở `2*i + 2` mà không cần bất kỳ con trỏ nào.\n\nKhác với việc sắp xếp toàn bộ mảng tốn `O(n log n)` cho mỗi lần dữ liệu thay đổi, Heap duy trì **thứ tự cục bộ** giữa cha và con: chỉ đảm bảo nút gốc `h[0]` là cực trị toàn cục. Nhờ vậy ta đọc cực trị trong `O(1)`, đẩy hoặc rút cực trị trong `O(log n)`, và dựng Heap từ mảng sẵn có bằng `heap.Init` chỉ tốn `O(n)`.\n\n### Ba mô hình bài toán kinh điển của Heap\n1. **Rút cực trị lặp lại trên tập động (Dynamic Extremum):** Mỗi bước lấy ra một hoặc hai phần tử lớn nhất/nhỏ nhất, xử lý rồi đẩy kết quả mới ngược trở lại (ví dụ: Last Stone Weight). Nếu sắp xếp lại mảng sau mỗi lượt sẽ tốn `O(n^2 log n)`, còn Max-Heap giảm xuống `O(n log n)`.\n2. **Top-K với Heap kích thước cố định `k` (Size-k Heap):** Quy tắc đảo ngược rất dễ nhớ:\n   - Muốn giữ **`k` phần tử lớn nhất** (ví dụ: Kth Largest Element), dùng **Min-Heap** kích thước `k`. Nút gốc `h[0]` chính là phần tử yếu nhất trong nhóm dẫn đầu: phần tử mới `x` chỉ được vào nhóm khi `x > h[0]`.\n   - Muốn giữ **`k` phần tử nhỏ nhất hoặc gần nhất** (ví dụ: K Closest Points to Origin), dùng **Max-Heap** kích thước `k`. Nút gốc `h[0]` là phần tử xa nhất hiện có: khi gặp điểm gần hơn `h[0]`, ta loại ngay điểm ở gốc.\n   Nhờ giữ kích thước tối đa `k`, thời gian là `O(n log k)` và bộ nhớ chỉ `O(k)`.\n3. **Hai Heap cân bằng (Two Heaps — Running Median):** Chia luồng số liên tục thành hai nửa: nửa nhỏ đặt trong **Max-Heap** (`low`) và nửa lớn đặt trong **Min-Heap** (`high`), giữ bất biến `low[0] <= high[0]` và chênh lệch kích thước không quá 1. Trung vị luôn lộ diện ngay tại hai nút gốc trong `O(1)`.\n\n### Kinh nghiệm triển khai `container/heap` trong Go\n- Cài đủ 5 phương thức của `heap.Interface`: `Len`, `Less`, `Swap` trên kiểu slice và `Push(x any)`, `Pop() any` dùng **pointer receiver** (`*minHeap`).\n- Luôn thao tác thông qua gói chuẩn `heap.Init(&h)`, `heap.Push(&h, x)`, `heap.Pop(&h)` và `heap.Fix(&h, 0)`. Gọi nhầm trực tiếp `h.Push` hay `h.Pop` sẽ chỉ sửa cuối slice mà không vun đống.\n- Mẹo tăng tốc bài Top-K: khi Heap đã đủ `k` phần tử và gặp ứng viên tốt hơn gốc `h[0]`, hãy ghi đè trực tiếp `h[0] = x` rồi gọi `heap.Fix(&h, 0)` thay vì `heap.Pop` kèm `heap.Push`. Cách này chỉ chạy một lượt `sift-down` và tránh hoàn toàn chi phí boxing `any`.",
+  "go_template": "type minHeap []int\n\nfunc (h minHeap) Len() int           { return len(h) }\nfunc (h minHeap) Less(i, j int) bool { return h[i] < h[j] }\nfunc (h minHeap) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }\n\nfunc (h *minHeap) Push(x any) { *h = append(*h, x.(int)) }\nfunc (h *minHeap) Pop() any {\n\told := *h\n\tn := len(old)\n\tv := old[n-1]\n\t*h = old[:n-1]\n\treturn v\n}\n\n// Duy trì Min-Heap kích thước k để giữ k phần tử lớn nhất:\nh := make(minHeap, 0, k)\nfor _, x := range nums {\n\tif len(h) < k {\n\t\theap.Push(&h, x)\n\t} else if x > h[0] {\n\t\th[0] = x\n\t\theap.Fix(&h, 0)\n\t}\n}\n// h[0] là phần tử lớn thứ k.",
+  "priority": "core",
+  "stage": 2,
+  "order": 8,
+  "depends_on": ["trees"],
+  "when_to_use": [
+    "Cần liên tục lấy phần tử lớn nhất hoặc nhỏ nhất trong một tập dữ liệu đang thay đổi (thêm mới hoặc cập nhật sau mỗi bước)",
+    "Tìm Top-K lớn nhất, nhỏ nhất hoặc gần nhất với chi phí O(n log k) thời gian và O(k) bộ nhớ mà không cần sắp xếp toàn bộ mảng",
+    "Trộn k luồng dữ liệu đã sắp xếp hoặc lập lịch theo độ ưu tiên động",
+    "Tính trung vị (median) trực tuyến trên luồng số đến liên tục bằng kỹ thuật Hai Heap cân bằng"
+  ],
+  "signals": [
+    "phần tử lớn thứ k, nhỏ thứ k hoặc top k gần nhất",
+    "lặp lại rút cực trị (lớn nhất/nhỏ nhất) rồi đẩy phần tử mới vào tập động",
+    "luồng dữ liệu đến liên tục (data stream) cần truy vấn cực trị hoặc trung vị",
+    "cần bộ nhớ O(k) thay vì sắp xếp toàn mảng O(n log n)"
+  ],
+  "pitfalls": [
+    "Gọi nhầm phương thức h.Push(x) hoặc h.Pop() trực tiếp thay vì hàm chuẩn heap.Push(&h, x) và heap.Pop(&h), khiến cấu trúc cây không hề được vun đống",
+    "Nhầm loại Heap trong bài Top-K: muốn giữ k phần tử lớn nhất phải dùng Min-Heap (để loại phần tử nhỏ nhất ở gốc), còn giữ k phần tử nhỏ/gần nhất phải dùng Max-Heap",
+    "Khai báo Push/Pop bằng value receiver thay vì pointer receiver (*h), hoặc trả về old[0] thay vì old[n-1] trong phương thức Pop() của heap.Interface"
+  ],
+  "visualizer": {
+    "engine": "stack_queue",
+    "title": "Min-Heap kích thước k = 3 — Giữ 3 phần tử lớn nhất trên [3, 2, 1, 5, 6, 4]",
+    "steps": [
+      {
+        "label": "Bước 1: Nạp 3 phần tử đầu [3, 2, 1] vào Min-Heap",
+        "description": "Đẩy lần lượt 3, 2, 1 vào Min-Heap đến khi đủ kích thước k = 3. Phần tử nhỏ nhất là 1 nổi lên vị trí gốc h[0], đóng vai trò ngưỡng sàn cho nhóm top 3.",
+        "state": {
+          "kind": "heap",
+          "items": ["1", "3", "2"],
+          "active_indices": [0],
+          "auxiliary": ["5", "6", "4"],
+          "auxiliary_label": "Phần tử chưa xét",
+          "note": "nums = [3, 2, 1, 5, 6, 4], k = 3 | Đủ k phần tử: root = 1 là ngưỡng thấp nhất trong top 3"
+        }
+      },
+      {
+        "label": "Bước 2: Xét 5 > root (1) -> thay gốc và sift-down",
+        "description": "Vì 5 lớn hơn gốc 1, ta loại 1 bằng cách gán h[0] = 5 rồi gọi heap.Fix(&h, 0). Con nhỏ hơn là 2 (chỉ số 2) đổi chỗ lên gốc, khôi phục Min-Heap [2, 3, 5].",
+        "state": {
+          "kind": "heap",
+          "items": ["2", "3", "5"],
+          "active_indices": [0, 2],
+          "auxiliary": ["6", "4"],
+          "auxiliary_label": "Phần tử chưa xét",
+          "note": "x = 5 > h[0] = 1 -> thay gốc thành 5, sift-down đưa 2 lên root | top 3: {2, 3, 5}"
+        }
+      },
+      {
+        "label": "Bước 3: Xét 6 > root (2) -> thay gốc và sift-down",
+        "description": "Tiếp tục gặp 6 > 2, ghi đè gốc thành 6 rồi sift-down đổi chỗ với con nhỏ hơn là 3 (chỉ số 1). Heap mới là [3, 6, 5] với gốc h[0] = 3.",
+        "state": {
+          "kind": "heap",
+          "items": ["3", "6", "5"],
+          "active_indices": [0, 1],
+          "auxiliary": ["4"],
+          "auxiliary_label": "Phần tử chưa xét",
+          "note": "x = 6 > h[0] = 2 -> thay gốc thành 6, sift-down đưa 3 lên root | top 3: {3, 5, 6}"
+        }
+      },
+      {
+        "label": "Bước 4: Xét 4 > root (3) -> chốt phần tử lớn thứ 3",
+        "description": "Phần tử cuối là 4 lớn hơn gốc 3, thay gốc thành 4. Vì 4 nhỏ hơn cả hai con 6 và 5 nên bất biến Min-Heap thỏa mãn ngay. Gốc h[0] = 4 chính là phần tử lớn thứ 3.",
+        "state": {
+          "kind": "heap",
+          "items": ["4", "6", "5"],
+          "active_indices": [0],
+          "auxiliary": ["4"],
+          "auxiliary_label": "Kết quả lớn thứ k (root)",
+          "note": "x = 4 > h[0] = 3 -> h[0] = 4, đã thỏa Min-Heap | Kết thúc duyệt, đáp án là h[0] = 4"
+        }
+      }
+    ]
+  }
+}

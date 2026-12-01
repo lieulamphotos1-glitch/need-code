@@ -1,0 +1,56 @@
+{
+  "slug": "find-median-from-data-stream",
+  "track_id": "dsa",
+  "group": "heap-priority-queue",
+  "order": 4,
+  "title": "Find Median from Data Stream — Tìm trung vị từ luồng dữ liệu",
+  "frequency": "high",
+  "difficulty": "hard",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["thiết kế cấu trúc dữ liệu (design)", "truy vấn trung vị động trên luồng số", "Hai Heap cân bằng (Max-Heap và Min-Heap)"],
+  "compare": "exact",
+  "io_style": "design",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "**Trung vị (Median)** là giá trị nằm ở chính giữa của một danh sách số nguyên đã sắp xếp. Nếu số lượng phần tử là chẵn, trung vị là trung bình cộng của hai phần tử chính giữa.\n- Ví dụ với `[2, 3, 4]`, trung vị là `3.0`.\n- Ví dụ với `[2, 3]`, trung vị là `(2 + 3) / 2 = 2.5`.\n\nHãy thiết kế kiểu dữ liệu `MedianFinder` hỗ trợ nhận số nguyên liên tục từ luồng dữ liệu và trả về trung vị hiện tại:\n- `Constructor() MedianFinder`: khởi tạo cấu trúc dữ liệu rỗng.\n- `AddNum(num int)`: thêm số nguyên `num` từ luồng vào cấu trúc dữ liệu.\n- `FindMedian() float64`: trả về trung vị của tất cả phần tử đã thêm đến thời điểm hiện tại.\n\nĐảm bảo luôn có ít nhất một phần tử trước khi gọi `FindMedian()`. Hãy tối ưu để xử lý mượt mà hàng chục nghìn thao tác xen kẽ `AddNum` và `FindMedian`.",
+  "examples": [
+    {
+      "input": "ops = [\"MedianFinder\", \"addNum\", \"addNum\", \"findMedian\", \"addNum\", \"findMedian\"], args = [[], [1], [2], [], [3], []]",
+      "output": "[null, null, null, 1.5, null, 2]",
+      "explanation": "Sau khi thêm 1 và 2, trung vị là (1 + 2) / 2 = 1.5. Sau khi thêm 3, dãy là [1, 2, 3] nên trung vị là 2.0."
+    }
+  ],
+  "constraints": [
+    "-10^5 <= num <= 10^5",
+    "Luôn có ít nhất một phần tử trước khi gọi FindMedian()",
+    "Tổng số lệnh gọi mỗi kịch bản tối đa 5 * 10^4"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Ta cần **truy vấn trung vị liên tục** trên một tập số tăng dần theo thời gian. Lưu ý để tính trung vị, ta **không cần** biết thứ tự đầy đủ của tất cả phần tử — ta chỉ cần biết **phần tử lớn nhất của nửa nhỏ** và **phần tử nhỏ nhất của nửa lớn**."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu lưu vào một mảng và sắp xếp lại mỗi lần gọi `FindMedian` (`O(n log n)` mỗi truy vấn) hoặc chèn dịch mảng giữ thứ tự (`O(n)` mỗi lần `AddNum`), thì với `25,000` thao tác xen kẽ chi phí lên tới `O(n^2)` hoặc `O(n^2 log n)` và chắc chắn TLE. Nút thắt là ta đang duy trì thứ tự toàn phần thay vì chỉ quản lý đúng ranh giới giữa hai nửa."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng **Hai Heap cân bằng**: một **Max-Heap** `low` lưu nửa nhỏ và một **Min-Heap** `high` lưu nửa lớn. Bất biến luôn được bảo toàn sau mỗi `AddNum`: (1) mọi phần tử trong `low` nhỏ hơn hoặc bằng mọi phần tử trong `high` (`low[0] <= high[0]`), và (2) `len(low)` bằng `len(high)` hoặc nhiều hơn đúng 1 phần tử (`len(low) == len(high) + 1`). Khi đó trung vị luôn đọc trực tiếp từ `low[0]` và `high[0]` trong `O(1)`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Lưu hai Heap trong `MedianFinder`: `low` (Max-Heap cho nửa nhỏ) và `high` (Min-Heap cho nửa lớn).\n2. Khi `AddNum(num)`:\n   - Nếu `low` rỗng hoặc `num <= low[0]`, đẩy `num` vào `low`; ngược lại đẩy `num` vào `high`.\n   - Cân bằng kích thước: nếu `len(low) > len(high) + 1`, rút gốc `low` đẩy sang `high`; ngược lại nếu `len(high) > len(low)`, rút gốc `high` đẩy sang `low`.\n3. Khi `FindMedian()`:\n   - Nếu `len(low) > len(high)`, trả về `float64(low[0])`.\n   - Ngược lại trả về `(float64(low[0]) + float64(high[0])) / 2.0`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nKỹ thuật **Hai Heap cân bằng (Two Heaps)** giải quyết triệt để bài toán trung vị động trên luồng dữ liệu:\n- **Hai bất biến vàng:**\n  1. *Bất biến thứ tự:* `max(low) <= min(high)`, tức mọi phần tử ở nửa nhỏ không bao giờ lớn hơn bất kỳ phần tử nào ở nửa lớn.\n  2. *Bất biến kích thước:* `len(low) == len(high)` (khi tổng số phần tử chẵn) hoặc `len(low) == len(high) + 1` (khi tổng số phần tử lẻ).\n- **Tối ưu thao tác `AddNum`:** So sánh trực tiếp `num <= low[0]` để đẩy thẳng vào đúng nửa trước rồi mới chuyển tối đa 1 phần tử khi lệch kích thước, giảm gần một nửa số thao tác vun đống. Trong Go, bạn có thể dùng `container/heap` hoặc tự cài đặt `push`/`pop` trực tiếp trên kiểu `[]int` (như lời giải chuẩn) để tránh hoàn toàn chi phí boxing `any` cho từng số nguyên trên luồng lớn.\n- **Tính trung vị chính xác không tràn số:** Ép từng gốc sang `float64` trước khi cộng `(float64(m.low[0]) + float64(m.high[0])) / 2.0` giúp tránh tràn số nguyên ngay cả với giá trị biên cực đại.\n- **Độ phức tạp:** `AddNum` đạt `O(log n)`, `FindMedian` đạt `O(1)`, bộ nhớ phụ `O(n)`.",
+  "time_complexity": "O(log n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"ops\": [\"MedianFinder\", \"addNum\", \"addNum\", \"findMedian\", \"addNum\", \"findMedian\"], \"args\": [[], [1], [2], [], [3], []]}"
+}

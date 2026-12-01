@@ -1,0 +1,60 @@
+{
+  "slug": "kth-largest-element-in-array",
+  "track_id": "dsa",
+  "group": "heap-priority-queue",
+  "order": 2,
+  "title": "Kth Largest Element in an Array — Phần tử lớn thứ K trong mảng",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["neetcode-150"],
+  "signals": ["phần tử lớn thứ k theo thứ tự sắp xếp", "giữ top k phần tử lớn nhất", "Min-Heap kích thước k"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên `nums` và số nguyên dương `k`, hãy trả về **phần tử lớn thứ `k`** trong mảng.\n\nLưu ý rằng đây là phần tử lớn thứ `k` theo **thứ tự đã sắp xếp** (tính cả các phần tử trùng giá trị), không phải phần tử phân biệt lớn thứ `k`.\n\nHãy cố gắng cài đặt lời giải hiệu quả không lặp tuyến tính `O(k * n)` (ví dụ bằng Min-Heap kích thước `k` đạt `O(n log k)` hoặc Quickselect).",
+  "examples": [
+    {
+      "input": "nums = [3, 2, 1, 5, 6, 4], k = 2",
+      "output": "5",
+      "explanation": "Sắp xếp giảm dần được [6, 5, 4, 3, 2, 1]; phần tử lớn thứ 2 là 5."
+    },
+    {
+      "input": "nums = [3, 2, 3, 1, 2, 4, 5, 5, 6], k = 4",
+      "output": "4",
+      "explanation": "Sắp xếp giảm dần được [6, 5, 5, 4, 3, 3, 2, 2, 1]; phần tử lớn thứ 4 là 4."
+    }
+  ],
+  "constraints": [
+    "1 <= k <= len(nums) <= 10^5",
+    "-10^9 <= nums[i] <= 10^9"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề bài hỏi trực tiếp **phần tử lớn thứ `k`** mà không yêu cầu sắp xếp toàn bộ `n` phần tử. Hãy nghĩ tới cấu trúc dữ liệu chỉ cần lưu đúng **nhóm `k` ứng viên lớn nhất** tính đến thời điểm hiện tại."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô lặp `k` lần việc quét toàn mảng để chọn rồi loại bỏ phần tử lớn nhất tốn `O(k * n)`. Với `n = 100,000` và `k = 50,000`, số phép so sánh lên tới hàng tỷ và chắc chắn TLE. Nút thắt là mỗi lượt lại quét lại từ đầu thay vì duy trì sẵn ranh giới của nhóm `k` phần tử lớn nhất."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng một **Min-Heap** có kích thước cố định `k`. Bất biến sau khi duyệt đến phần tử thứ `i`: Min-Heap chứa đúng `k` phần tử lớn nhất của đoạn `nums[0..i]`, và nút gốc `h[0]` là phần tử **nhỏ nhất trong nhóm top `k`** đó. Mọi phần tử mới `x <= h[0]` đều bị loại ngay trong `O(1)`; chỉ khi `x > h[0]` ta mới thay gốc và `sift-down` trong `O(log k)`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Sao chép `k` phần tử đầu tiên của `nums` vào một slice dùng làm Min-Heap `h`.\n2. Gọi khởi tạo vun đống (`heap.Init`) trên `h` để dựng Min-Heap trong `O(k)`.\n3. Duyệt từng phần tử `x` còn lại từ vị trí `k` đến `n - 1`:\n   - Nếu `x > h[0]`, ghi đè `h[0] = x` và gọi `heap.Fix(&h, 0)` để khôi phục bất biến Min-Heap.\n4. Sau khi duyệt xong toàn bộ mảng, trả về nút gốc `h[0]`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nDuy trì một **Min-Heap kích thước `k`** cho phép tìm phần tử lớn thứ `k` một cách ổn định trong mọi trường hợp dữ liệu (kể cả mảng đã sắp xếp hay nhiều phần tử trùng lặp):\n- **Vì sao là Min-Heap chứ không phải Max-Heap?** Để quyết định xem phần tử mới `x` có xứng đáng lọt vào top `k` hay không, ta cần so sánh `x` với **người yếu nhất** đang đứng trong top `k`. Phần tử yếu nhất đó chính là gốc của Min-Heap (`h[0]`).\n- **Tối ưu trong Go:** Bạn có thể dùng `container/heap` (`heap.Init` trên `k` phần tử đầu kết hợp `h[0] = x; heap.Fix(&h, 0)`), hoặc viết trực tiếp hàm `siftDownMin` trên `[]int` như trong lời giải chuẩn để loại bỏ hoàn toàn chi phí gọi phương thức qua interface và boxing `any` khi `k` lớn.\n- **Độ phức tạp:** Thời gian `O(n log k)` ở trường hợp xấu nhất (với `k` nhỏ gần như tuyến tính `O(n)`), bộ nhớ phụ `O(k)`.",
+  "time_complexity": "O(n log k)",
+  "space_complexity": "O(k)",
+  "complexity_options": ["O(k)", "O(n)", "O(n log k)", "O(n log n)", "O(k * n)"],
+  "sample_custom_input": "{\"nums\": [3, 2, 1, 5, 6, 4], \"k\": 2}"
+}
