@@ -1,0 +1,11 @@
+.git
+bin
+web/node_modules
+web/dist
+.needcode
+docs
+*.db
+*.db-wal
+*.db-shm
+*.bak.*
+.DS_Store

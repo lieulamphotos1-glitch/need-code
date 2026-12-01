@@ -1,0 +1,25 @@
+services:
+  needcode:
+    build: .
+    init: true
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:3333:3333"
+    volumes:
+      - needcode_data:/data
+    environment:
+      BIND_ADDR: "0.0.0.0:3333"
+      ALLOWED_HOSTS: "${NEEDCODE_ALLOWED_HOSTS:-localhost:3333,127.0.0.1:3333}"
+      ACCESS_TOKEN: "${NEEDCODE_TOKEN:?set NEEDCODE_TOKEN before starting Docker}"
+      TZ: "Asia/Ho_Chi_Minh"
+    mem_limit: 1g
+    pids_limit: 256
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3333/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  needcode_data:
