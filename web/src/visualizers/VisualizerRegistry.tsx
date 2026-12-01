@@ -1,19 +1,25 @@
 import { useState } from "react";
 import type { VisualizerSpec } from "../api/types";
 import { ArrayPointerVisualizer } from "./ArrayPointerVisualizer";
+import { BTreePageVisualizer } from "./BTreePageVisualizer";
 import { DPTableVisualizer } from "./DPTableVisualizer";
 import { GridGraphVisualizer } from "./GridGraphVisualizer";
 import { IntervalTimelineVisualizer } from "./IntervalTimelineVisualizer";
+import { KVVarsInspector } from "./KVVarsInspector";
 import { LinkedListVisualizer } from "./LinkedListVisualizer";
+import { MVCCSnapshotVisualizer } from "./MVCCSnapshotVisualizer";
 import { StackQueueVisualizer } from "./StackQueueVisualizer";
 import { StepperControls } from "./StepperControls";
 import { TreeVisualizer } from "./TreeVisualizer";
 import type {
   ArrayPointerState,
+  BTreePageLayoutState,
   DPTableState,
   GridGraphState,
   IntervalTimelineState,
+  KVVarsState,
   LinkedListState,
+  MVCCTimelineState,
   StackQueueState,
   TreeState,
 } from "./types";
@@ -34,6 +40,12 @@ export function renderEngineVisual(engine: string, state: unknown) {
       return <DPTableVisualizer state={state as DPTableState} />;
     case "interval_timeline":
       return <IntervalTimelineVisualizer state={state as IntervalTimelineState} />;
+    case "btree_page_layout":
+      return <BTreePageVisualizer state={state as BTreePageLayoutState} />;
+    case "mvcc_timeline":
+      return <MVCCSnapshotVisualizer state={state as MVCCTimelineState} />;
+    case "kv_vars":
+      return <KVVarsInspector state={state as KVVarsState} />;
     default:
       return (
         <pre

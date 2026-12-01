@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Play } from "lucide-react";
 import type { RunResultDTO, SubmissionSummaryDTO } from "../api/types";
+import { LiveTraceTab } from "../visualizers/LiveTraceTab";
 import { StructurePreview } from "../visualizers/StructurePreview";
 
 interface TestConsoleProps {
@@ -355,13 +356,7 @@ export function TestConsole({
 
         {tab === "trace" && (
           <div>
-            {liveTraceSlot ?? (
-              <div style={{ color: "var(--text-muted)", fontSize: "13px" }}>
-                {traceCount > 0
-                  ? `Đã ghi nhận ${traceCount} frame trực quan sống.`
-                  : "Chưa có frame trace từ lượt chạy gần nhất."}
-              </div>
-            )}
+            {liveTraceSlot ?? <LiveTraceTab frames={result?.trace_frames ?? []} />}
           </div>
         )}
 
