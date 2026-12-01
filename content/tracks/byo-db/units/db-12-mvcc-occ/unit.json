@@ -1,0 +1,44 @@
+{
+  "slug": "db-12-mvcc-occ",
+  "track_id": "byo-db",
+  "group": "byodb-phase-06",
+  "order": 12,
+  "title": "MVCC Snapshot Isolation, FreeList 16 byte, CombinedIter & OCC (-race) (Chương 12)",
+  "priority": "core",
+  "workspace_group": "byo-db",
+  "previous_unit": "db-11-atomic-tx",
+  "touched_files": ["freelist.go", "kv.go", "tx.go"],
+  "race": true,
+  "signals": [
+    "FreeList 16 byte {ptr, ver} hoãn thu hồi trang theo min(ongoing)",
+    "CombinedIter hợp nhất tx.pending lên tx.snapshot (Read-Your-Own-Writes)",
+    "KeyRange, CommittedTX, detectConflicts và ErrTxConflict",
+    "độc giả không khóa chạy song song kiểm chứng dưới go test -race"
+  ],
+  "statement_md": "## Bối cảnh (Chương 12)\n\nMốc quan trọng nhất về đồng thời (Concurrency Control — chạy bắt buộc dưới `go test -race`): cho phép nhiều độc giả chạy song song không cần giữ khóa bằng **MVCC Snapshot Isolation**, hoãn tái sử dụng trang cũ bằng **FreeList 16 byte có gắn phiên bản**, đọc lại dữ liệu vừa ghi của chính mình bằng **`CombinedIter`**, và chặn xung đột giữa các writer đồng thời bằng **OCC (`detectConflicts`)**.\n\n### Nâng cấp tệp hiện có (`freelist.go`, `kv.go`, `tx.go` — `package byodb`)\n1. **`freelist.go` (FreeList 16 byte mỗi mục):**\n   - Nâng mục FreeList từ 8 byte lên **16 byte `{ptr uint64, ver uint64}`**: `FREE_LIST_CAP = (BTREE_PAGE_SIZE - FREE_LIST_HEADER) / 16` (`255` mục/trang).\n   - `LNode` có thêm `getVer(idx int) uint64` và `setItem(idx int, ptr uint64, ver uint64)`.\n   - `FreeList` bổ sung `maxVer uint64` (phiên bản độc giả cũ nhất đang mở) và `curVer uint64` (phiên bản commit hiện tại).\n   - `flPop` kiểm tra cả `headSeq == maxSeq` lẫn `versionBefore(fl.maxVer, ver)` để tuyệt đối không cấp phát lại trang mà độc giả cũ vẫn đang đọc!\n2. **`kv.go`:**\n   - Đổi `const DB_SIG = \"BuildYourOwnDB12\"` và nâng Meta Page 0 lên 72 byte (lưu thêm `kv.version` ở byte `[64:72]`).\n   - Bổ sung `var ErrTxConflict = errors.New(\"transaction conflict\")`, `type KeyRange struct { start, stop []byte }`, `type CommittedTX struct { version uint64; writes []KeyRange }`.\n   - Mở rộng `KV` thêm `version uint64`, `ongoing []uint64`, `history []CommittedTX`, `mutex sync.Mutex`.\n3. **`tx.go`:**\n   - Hằng cờ 1 byte `FLAG_DELETED = byte(1)`, `FLAG_UPDATED = byte(2)`.\n   - `KVTX` nâng cấp gồm `db *KV`, `snapshot BTree`, `pending BTree`, `version uint64`, `reads []KeyRange`, `done bool`.\n   - `Begin`: giữ `kv.mutex`, sao chép nông `chunks := slices.Clone(kv.mmap.chunks)` cho `tx.snapshot.get` (đọc không khóa, không data race!), ghi `tx.version = kv.version` vào `kv.ongoing` và khởi tạo `tx.pending` trên bộ nhớ.\n   - `CombinedIter{top *BIter, bot *BIter, dir int, tx *KVTX, readIdx int}` hợp nhất `tx.pending` lên trên `tx.snapshot` cho cả `Next()` lẫn `Prev()`, tự động bỏ qua các khóa có cờ `FLAG_DELETED`.\n   - `detectConflicts(kv *KV, tx *KVTX) bool`: kiểm tra giao nhau giữa `tx.reads` và `writes` của các `CommittedTX` có `version > tx.version`; nếu xung đột trả về `ErrTxConflict`.\n   - `Commit` & `Abort`: giữ `kv.mutex`, cập nhật `kv.ongoing`, `kv.free.maxVer` và cắt tỉa `kv.history` sạch sẽ.\n\n### Khác với sách\n- Sách mô tả `KV.version` lưu bền vững trong Meta Page và giữ tên `DB_SIG` cũ; mốc này dùng `DB_SIG = \"BuildYourOwnDB12\"` (Meta Page 72 byte) để phân biệt rõ định dạng FreeList 16 byte của Chương 12 với định dạng 8 byte của Chương 07.\n- Sách trả về `bool` từ `detectConflicts(kv, tx)` và nhắc tới việc hủy giao dịch khi xung đột; mốc này định nghĩa thêm biến lỗi chuẩn `var ErrTxConflict = errors.New(\"transaction conflict\")` trả về từ `KV.Commit(tx)` để ứng dụng và bài test dễ dàng kiểm tra bằng `errors.Is(err, ErrTxConflict)` và thử lại (retry).",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu thiết kế",
+      "body_md": "Mọi trường dùng chung của `KV` (`tree`, `free`, `page`, `mmap`, `version`, `ongoing`, `history`) chỉ được chạm khi giữ `kv.mutex` trong `Begin`, `Commit`, `Abort`. Các hàm `tx.Get`/`Seek`/`Update`/`Del` chỉ thao tác trên `tx.snapshot` bất biến và `tx.pending` cục bộ nên không cần khóa."
+    },
+    {
+      "level": 2,
+      "title": "Lỗi hay gặp khi chạy dưới go test -race và giá trị snapshot",
+      "body_md": "Hai lỗi kín đáo nhất: (1) dùng thẳng slice `kv.mmap.chunks` trong `tx.snapshot.get` thay vì sao chép slice riêng lúc `Begin` sẽ gây data race khi writer gọi `append` mở rộng `mmap`; (2) quên chặn `versionBefore(fl.maxVer, ver)` trong `flPop` sẽ làm độc giả cũ đọc phải trang đã bị ghi đè dù `-race` không báo lỗi!"
+    },
+    {
+      "level": 3,
+      "title": "Bất biến CombinedIter và điều kiện hoãn thu hồi FreeList",
+      "body_md": "Trang bị giải phóng ở commit tạo phiên bản `v+1` mang nhãn `ver = v+1`: nó vẫn thuộc snapshot của độc giả ở phiên bản `v`, nên chỉ được thu hồi khi `maxVer >= v+1` (tức mọi độc giả đang mở đều có phiên bản `>= v+1`). Trong `CombinedIter`, khi `top` và `bot` cùng trỏ tới một khóa, `top` luôn thắng (nếu `FLAG_DELETED` thì bỏ qua cả hai)."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước",
+      "body_md": "1. Trong `freelist.go`: đổi kích thước mỗi phần tử sang 16 byte (`ptr` + `ver`), kiểm tra `versionBefore(fl.maxVer, ver)` trong `flPop`, ghi `fl.curVer` trong `PushTail`.\n2. Trong `kv.go`: nâng Meta Page lên 72 byte lưu `kv.version`; viết helper `mmapRead(ptr, chunks)` không chạm trực tiếp vào `kv.mmap`.\n3. Trong `tx.go`: `Get`/`Update`/`Del` ghi `KeyRange` vào `tx.reads` và đọc/ghi trên `tx.pending` có tiền tố 1 byte (`FLAG_UPDATED`/`FLAG_DELETED`); `CombinedIter` đồng bộ `top`/`bot` kèm helper `skipDeleted`; `Commit` kiểm tra `detectConflicts`, trộn `tx.pending` vào `kv.tree`, tăng `kv.version`, gọi `updateOrRevert`, ghi `CommittedTX` vào `kv.history`, gỡ `tx.version` khỏi `kv.ongoing` và cập nhật `kv.free.maxVer`."
+    }
+  ],
+  "explanation_md": "## Bài học cốt lõi của Chương 12\n\n- **Độc giả không bao giờ chặn người ghi và ngược lại:** Copy-on-Write kết hợp `slices.Clone(kv.mmap.chunks)` và nhãn phiên bản 16 byte trong FreeList cho phép đọc snapshot song song hoàn toàn không khóa.\n- **Serializable Snapshot Isolation (OCC):** Lưu tập đọc `tx.reads` và tập ghi `CommittedTX.writes` giúp phát hiện chính xác các trường hợp lost update / write skew rồi trả về `ErrTxConflict` để tầng ứng dụng retry mà không bao giờ gặp deadlock.\n- **Tại sao cần cả `-race` lẫn kiểm định giá trị snapshot:** Bộ phát hiện race của Go bắt lỗi đồng bộ bộ nhớ trong Go heap (`kv.mmap.chunks`, `kv.ongoing`, `kv.history`), còn kiểm định giá trị `v1` sau 80 commit bắt lỗi ghi đè trang đĩa sớm qua `WriteAt` trên `mmap`.",
+  "time_complexity": "O(R log W) kiểm tra xung đột OCC, O(log n) đọc không khóa",
+  "space_complexity": "O(kích thước tx.pending + lịch sử giao dịch đang mở)"
+}

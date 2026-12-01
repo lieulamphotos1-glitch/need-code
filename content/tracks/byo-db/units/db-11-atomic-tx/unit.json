@@ -1,0 +1,43 @@
+{
+  "slug": "db-11-atomic-tx",
+  "track_id": "byo-db",
+  "group": "byodb-phase-05",
+  "order": 11,
+  "title": "Transaction Nguyên tử (KVTX & DBTX): Commit & Rollback bằng Copy-on-Write (Chương 11)",
+  "priority": "core",
+  "workspace_group": "byo-db",
+  "previous_unit": "db-10-secondary-index",
+  "touched_files": ["btree.go", "kv.go", "table.go", "scan.go", "tx.go"],
+  "race": false,
+  "signals": [
+    "DeleteReq trả về giá trị cũ để xóa chỉ mục phụ nguyên tử",
+    "KVTX chụp Meta Page khi Begin, ghi đĩa khi Commit và khôi phục khi Abort",
+    "DBTX bọc KVTX cho TableNew, Get, Set, Delete, Scan nguyên tử"
+  ],
+  "statement_md": "## Bối cảnh (Chương 11)\n\nỞ `db-10`, việc cập nhật bảng chính cùng nhiều chỉ mục phụ vẫn gọi nhiều thao tác `KV` rời rạc, nên nếu gặp lỗi giữa chừng dữ liệu sẽ không đồng nhất. Chương 11 giải quyết dứt điểm bằng giao diện **Transaction nguyên tử (`KVTX` và `DBTX`)**: mọi thay đổi trong giao dịch chỉ tồn tại trong bộ nhớ cho tới khi `Commit()` gọi `updateOrRevert` một lần duy nhất; nếu `Abort()` hoặc lỗi IO xảy ra, toàn bộ trạng thái quay về đúng ảnh chụp `meta` lúc `Begin()`.\n\n### Nâng cấp tệp hiện có & Tạo mới (`btree.go`, `kv.go`, `table.go`, `scan.go`, `tx.go` — `package byodb`)\n1. **`btree.go`:** Bổ sung `type DeleteReq struct { tree *BTree; Key []byte; Old []byte }` và nâng cấp `(tree *BTree) Delete(req *DeleteReq) bool` để trả về giá trị cũ trong `req.Old`.\n2. **`kv.go`:** Giữ các thành phần lưu trữ nền và đẩy thao tác `Begin`/`Commit`/`Abort` cùng đọc/ghi giao dịch sang `tx.go`.\n3. **`tx.go`:**\n   - `type KVTX struct { db *KV; meta []byte; done bool }`.\n   - `(kv *KV) Begin(tx *KVTX)`, `(kv *KV) Commit(tx *KVTX) error`, `(kv *KV) Abort(tx *KVTX)` (an toàn khi gọi `defer kv.Abort(&tx)` sau `Commit`).\n   - `(tx *KVTX) Get(key []byte) ([]byte, bool)`, `Seek(key []byte, cmp int) *BIter`, `Update(req *UpdateReq) bool`, `Del(req *DeleteReq) bool`.\n4. **`table.go` & `scan.go`:**\n   - `type DBTX struct { kv KVTX; db *DB }` cùng `(db *DB) Begin(tx *DBTX)`, `Commit(tx *DBTX) error`, `Abort(tx *DBTX)`.\n   - Các thao tác bảng chuyển lên `DBTX`: `TableNew`, `Get`, `Set(table, rec, mode)`, `Insert`, `Update`, `Upsert`, `Delete`, `Scan` — tất cả chạy nguyên tử trên `tx.kv` và không còn phải dùng cache `db.tables` gây lệch khi `Abort()`.\n   - `Scanner` dùng giao diện nội bộ `kvIter` (thỏa bởi `*BIter` ở Chương 11 và `*CombinedIter` ở Chương 12).\n\n### Khác với sách\n- Bổ sung cờ `done bool` trên `KVTX` để mẫu `defer db.Abort(&tx)` chuẩn Go luôn an toàn ngay cả sau khi `Commit` đã thành công.\n- `Scanner` lưu iterator qua giao diện nội bộ `kvIter` thay vì khóa cứng `*BIter` để mốc `db-12` có thể cắm `CombinedIter` vào mà không phải viết lại `scan.go`.",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu thiết kế",
+      "body_md": "Bởi vì mọi trang mới của B+Tree và FreeList đều nằm tạm trong `kv.page.updates`, việc hủy giao dịch (`Abort`) chỉ cần gọi `loadMeta(kv, tx.meta)`, đặt `kv.page.nappend = 0` và xóa sạch `kv.page.updates`."
+    },
+    {
+      "level": 2,
+      "title": "Lỗi hay gặp khi Defer Abort sau Commit",
+      "body_md": "Nếu người dùng viết `db.Begin(&tx); defer db.Abort(&tx)` rồi sau đó gọi `db.Commit(&tx)` mà `Abort` không kiểm tra cờ `tx.done`, lệnh `Abort` chạy lúc thoát hàm sẽ nạp lại `tx.meta` cũ và ghi đè mất trạng thái vừa commit!"
+    },
+    {
+      "level": 3,
+      "title": "Bất biến nguyên tử cho TableNew và Secondary Index",
+      "body_md": "Trong `DBTX.TableNew`, cả cập nhật `next_prefix` ở `@meta` lẫn chèn lược đồ ở `@table` cùng chạy trên `tx.kv` và chỉ xuống đĩa khi `db.Commit(&tx)`. Nếu `Abort` xảy ra, bảng không hề tồn tại vì `getTableDef` đọc thẳng từ `@table` qua `tx.kv.Get`."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước",
+      "body_md": "1. Trong `btree.go`: định nghĩa `DeleteReq{tree, Key, Old}` và sao chép `node.getVal(idx)` vào `req.Old` trong nhánh lá của `treeDelete`.\n2. Trong `tx.go`: `Begin` chụp `tx.meta = saveMeta(kv)`; `Commit` đánh dấu `tx.done = true` và gọi `updateOrRevert(kv, tx.meta)`; `Abort` nếu `!tx.done` thì đánh dấu `done = true`, gọi `loadMeta`, đặt `nappend = 0`, `updates = map[uint64][]byte{}`.\n3. Trong `table.go` & `scan.go`: chuyển toàn bộ `dbGet`, `dbUpdate`, `dbDelete`, `dbScan` nhận `tx *DBTX` và thao tác qua `tx.kv.Get`/`Update`/`Del`/`Seek`."
+    }
+  ],
+  "explanation_md": "## Bài học cốt lõi của Chương 11\n\n- **Tính nguyên tử đa khóa miễn phí nhờ Copy-on-Write:** Dù một giao dịch sửa 2 tài khoản hay tạo bảng kèm 3 chỉ mục phụ, tất cả thay đổi chỉ trở nên hữu hình trong đúng một lần ghi Meta Page 0 ở `Commit()`.\n- **Xóa bỏ nỗi lo lệch chỉ mục phụ:** Nhờ `DeleteReq.Old` và `UpdateReq.Old` chạy cùng một `KVTX`, hoặc cả hàng chính lẫn mọi khóa chỉ mục phụ cùng cập nhật, hoặc không có gì thay đổi khi `Abort()`.",
+  "time_complexity": "O(k * log n) cho giao dịch k thao tác, O(1) rollback",
+  "space_complexity": "O(số trang sửa trong giao dịch)"
+}
