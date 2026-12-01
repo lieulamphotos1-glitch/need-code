@@ -1,0 +1,106 @@
+{
+  "slug": "tries",
+  "track_id": "dsa",
+  "title": "Tries — Prefix Tree (Cây tiền tố)",
+  "summary": "Tổ chức tập từ điển thành cây phân nhánh theo từng ký tự để chèn, tra cứu từ trọn vẹn, kiểm tra tiền tố, tìm kiếm ký tự đại diện và cắt tỉa bài toán tìm nhiều từ trên lưới trong thời gian tỉ lệ với độ dài từ.",
+  "invariant": "Đường đi từ nút gốc đến mỗi nút u trong Trie đại diện duy nhất cho đúng một tiền tố chung; cờ isEnd (hoặc chuỗi từ lưu tại u) phân định rạch ròi tiền tố đó có kết thúc một từ trọn vẹn hay chỉ là phần đầu của từ dài hơn.",
+  "mental_model_md": "## Bản chất của Tries — Prefix Tree (Cây tiền tố)\n\nKhi làm việc với tập hợp nhiều chuỗi có chung phần đầu (như `\"app\"`, `\"apple\"`, `\"apt\"`), bảng băm `map[string]bool` chỉ trả lời nhanh câu hỏi khớp toàn bộ chuỗi, còn mọi truy vấn kiểu **\"có từ nào bắt đầu bằng tiền tố `p` hay không\"** hoặc **\"khớp mẫu có ký tự đại diện `'.'`\"** đều buộc phải duyệt tuyến tính toàn bộ từ điển.\n\n**Trie (Prefix Tree)** giải quyết tận gốc nút thắt đó bằng cách gộp mọi tiền tố giống nhau thành **một đường đi duy nhất từ gốc**:\n\n### 1. Cấu trúc nút và hai thao tác nền tảng\n- Mỗi nút `trieNode` giữ mảng cố định `children [26]*trieNode` (ứng với `'a'` đến `'z'`) và cờ đánh dấu `isEnd bool`.\n- Cả `Search(word)` lẫn `StartsWith(prefix)` đều đi cùng một hàm trượt con trỏ `findNode(s)`: tại mỗi ký tự `ch`, tính chỉ số `idx := ch - 'a'` và nhảy sang `cur.children[idx]`. Nếu gặp `nil` ở bất kỳ bước nào, trả về không tìm thấy ngay lập tức.\n- Điểm khác biệt duy nhất: `StartsWith` trả về `node != nil`, còn `Search` đòi hỏi `node != nil && node.isEnd`.\n\n### 2. Mở rộng sang Wildcard DFS và Ma trận 2D\n- **Ký tự đại diện `'.'` (Design Add and Search Words):** Khi gặp ký tự thường, ta đi thẳng một nhánh `O(1)`. Khi gặp `'.'`, ta dùng đệ quy DFS thử lần lượt mọi con khác `nil` trong `children[0..25]` và dừng ngay khi có nhánh khớp.\n- **Tìm đồng thời hàng nghìn từ trên lưới 2D (Word Search II):** Thay vì chạy DFS riêng lẻ cho từng từ (lặp lại vô ích các tiền tố chung như `\"aaaaaa\"`), ta dựng một Trie duy nhất rồi chạy DFS trên bảng ký tự **song hành với con trỏ nút Trie**. Nhánh lưới không khớp bất kỳ con nào của nút Trie hiện tại sẽ bị cắt bỏ ngay tại chỗ.\n\n### 3. Kỹ thuật cắt tỉa lá (Leaf Pruning) và tối ưu trong Go\n- Trong Word Search II, lưu trực tiếp `word string` tại nút kết thúc thay vì ghép lại chuỗi trong lúc DFS. Ngay khi tìm thấy từ, gán `node.word = \"\"` để tránh trùng kết quả nếu từ xuất hiện theo nhiều đường đi khác nhau.\n- Theo dõi số con hiện hữu `childCnt` (hoặc kiểm tra mảng con rỗng): khi quay lui từ một nút không còn từ và không còn con nào (`word == \"\" && childCnt == 0`), gỡ bỏ liên kết từ cha (`parent.children[idx] = nil`). Nhờ cắt tỉa nhánh chết, thời gian chạy giảm mạnh trên lưới dày đặc.\n- Với bảng chữ cái thường `'a'` đến `'z'`, mảng cố định `[26]*trieNode` nhanh hơn hẳn `map[byte]*trieNode` vì truy cập chỉ số `O(1)` không tốn băm và thân thiện bộ nhớ đệm.",
+  "go_template": "type trieNode struct {\n\tchildren [26]*trieNode\n\tisEnd    bool\n}\n\ntype Trie struct {\n\troot *trieNode\n}\n\nfunc NewTrie() *Trie {\n\treturn &Trie{root: &trieNode{}}\n}\n\nfunc (t *Trie) Insert(word string) {\n\tcur := t.root\n\tfor i := 0; i < len(word); i++ {\n\t\tidx := word[i] - 'a'\n\t\tif cur.children[idx] == nil {\n\t\t\tcur.children[idx] = &trieNode{}\n\t\t}\n\t\tcur = cur.children[idx]\n\t}\n\tcur.isEnd = true\n}\n\nfunc (t *Trie) findNode(s string) *trieNode {\n\tcur := t.root\n\tfor i := 0; i < len(s); i++ {\n\t\tidx := s[i] - 'a'\n\t\tif cur.children[idx] == nil {\n\t\t\treturn nil\n\t\t}\n\t\tcur = cur.children[idx]\n\t}\n\treturn cur\n}\n\nfunc (t *Trie) Search(word string) bool {\n\tnode := t.findNode(word)\n\treturn node != nil && node.isEnd\n}\n\nfunc (t *Trie) StartsWith(prefix string) bool {\n\treturn t.findNode(prefix) != nil\n}",
+  "priority": "core",
+  "stage": 3,
+  "order": 11,
+  "depends_on": ["trees"],
+  "when_to_use": [
+    "Cần chèn và truy vấn tập từ vựng kèm kiểm tra tiền tố (StartsWith) hoặc gợi ý tự động hoàn thành trong O(L)",
+    "Cần tìm kiếm chuỗi có ký tự đại diện (wildcard '.') bằng cách rẽ nhánh có kiểm soát trên các nhánh tồn tại",
+    "Cần dò đồng thời hàng trăm đến hàng nghìn từ trên bảng ký tự 2D mà nhiều từ dùng chung tiền tố dài",
+    "Cần chia sẻ bộ nhớ phần đầu giống nhau giữa nhiều chuỗi hoặc cắt tỉa sớm ngay khi tiền tố không tồn tại"
+  ],
+  "signals": [
+    "kiểm tra tiền tố (prefix), tự động hoàn thành (autocomplete), từ điển chuỗi",
+    "ký tự đại diện '.' khớp với bất kỳ chữ cái nào",
+    "tìm nhiều từ cùng lúc trên bảng ký tự 2D",
+    "tập từ lớn chỉ gồm chữ cái thường 'a' đến 'z' có nhiều tiền tố chung",
+    "thiết kế cấu trúc dữ liệu (design) hỗ trợ Insert, Search, StartsWith"
+  ],
+  "pitfalls": [
+    "Nhầm lẫn Search với StartsWith khi quên kiểm tra cờ isEnd tại nút dừng, khiến tiền tố chưa chèn bị báo là từ tồn tại",
+    "Trong Word Search II quên xóa node.word = \"\" sau khi ghi nhận kết quả, làm cùng một từ xuất hiện lặp lại khi đi qua hai đường khác nhau",
+    "Trong Word Search II dừng DFS ngay khi thấy node.word != \"\" khiến bỏ sót các từ dài hơn có chung tiền tố nằm sâu hơn cùng nhánh (ví dụ tìm thấy \"app\" rồi bỏ qua \"apple\")",
+    "Dùng map[byte]*trieNode thay vì mảng cố định [26]*trieNode cho chữ cái thường 'a'..'z', làm tăng cấp phát heap và chậm đáng kể trong đệ quy sâu"
+  ],
+  "visualizer": {
+    "engine": "tree",
+    "title": "Trie — Chèn \"app\", \"apple\", \"apt\" và phân biệt StartsWith với Search",
+    "steps": [
+      {
+        "label": "Bước 1: Chèn từ \"app\"",
+        "description": "Từ nút gốc, cấp phát lần lượt các nút 'a' -> 'p' -> 'p' và bật cờ isEnd = true ở nút 'p' cuối cùng.",
+        "state": {
+          "nodes": [
+            {"id": "root", "label": "root", "side": "root", "highlight": "done", "meta": "gốc"},
+            {"id": "a", "label": "a", "parent_id": "root", "side": "child", "highlight": "done"},
+            {"id": "ap", "label": "p", "parent_id": "a", "side": "child", "highlight": "done"},
+            {"id": "app", "label": "p", "parent_id": "ap", "side": "child", "highlight": "accent", "meta": "isEnd=true"}
+          ],
+          "active_id": "app",
+          "queue_or_stack": ["a", "p", "p"],
+          "note": "Insert(\"app\"): tạo mới 3 nút dọc đường đi và đánh dấu kết thúc từ tại nút \"app\""
+        }
+      },
+      {
+        "label": "Bước 2: Chèn từ \"apple\" (dùng chung tiền tố \"app\")",
+        "description": "Đi lại trọn vẹn 3 nút có sẵn của tiền tố \"app\", chỉ cấp phát thêm hai nút 'l' và 'e' rồi bật isEnd = true tại 'e'.",
+        "state": {
+          "nodes": [
+            {"id": "root", "label": "root", "side": "root", "highlight": "done", "meta": "gốc"},
+            {"id": "a", "label": "a", "parent_id": "root", "side": "child", "highlight": "done"},
+            {"id": "ap", "label": "p", "parent_id": "a", "side": "child", "highlight": "done"},
+            {"id": "app", "label": "p", "parent_id": "ap", "side": "child", "highlight": "ok", "meta": "isEnd=true"},
+            {"id": "appl", "label": "l", "parent_id": "app", "side": "child", "highlight": "queued"},
+            {"id": "apple", "label": "e", "parent_id": "appl", "side": "child", "highlight": "accent", "meta": "isEnd=true"}
+          ],
+          "active_id": "apple",
+          "queue_or_stack": ["a", "p", "p", "l", "e"],
+          "note": "Insert(\"apple\"): tái sử dụng nhánh \"app\" (vẫn giữ isEnd=true), nối thêm 'l' -> 'e'"
+        }
+      },
+      {
+        "label": "Bước 3: Chèn từ \"apt\" (rẽ nhánh tại tiền tố \"ap\")",
+        "description": "Đi qua 'a' và 'p', gặp ký tự 't' chưa tồn tại dưới nút \"ap\" nên mở nhánh con mới 't' song song với nhánh 'p'.",
+        "state": {
+          "nodes": [
+            {"id": "root", "label": "root", "side": "root", "highlight": "done", "meta": "gốc"},
+            {"id": "a", "label": "a", "parent_id": "root", "side": "child", "highlight": "done"},
+            {"id": "ap", "label": "p", "parent_id": "a", "side": "child", "highlight": "warn", "meta": "rẽ nhánh"},
+            {"id": "app", "label": "p", "parent_id": "ap", "side": "child", "highlight": "ok", "meta": "isEnd=true"},
+            {"id": "appl", "label": "l", "parent_id": "app", "side": "child"},
+            {"id": "apple", "label": "e", "parent_id": "appl", "side": "child", "highlight": "ok", "meta": "isEnd=true"},
+            {"id": "apt", "label": "t", "parent_id": "ap", "side": "child", "highlight": "accent", "meta": "isEnd=true"}
+          ],
+          "active_id": "apt",
+          "queue_or_stack": ["a", "p", "t"],
+          "note": "Insert(\"apt\"): chia sẻ tiền tố \"ap\", chỉ tạo đúng 1 nút mới 't' với isEnd=true"
+        }
+      },
+      {
+        "label": "Bước 4: Tra cứu tiền tố \"ap\" — StartsWith so với Search",
+        "description": "Đi từ gốc qua 'a' đến 'p': đường đi tồn tại nên StartsWith(\"ap\") = true, nhưng cờ isEnd tại nút này là false nên Search(\"ap\") = false.",
+        "state": {
+          "nodes": [
+            {"id": "root", "label": "root", "side": "root", "highlight": "ok", "meta": "gốc"},
+            {"id": "a", "label": "a", "parent_id": "root", "side": "child", "highlight": "ok"},
+            {"id": "ap", "label": "p", "parent_id": "a", "side": "child", "highlight": "accent", "meta": "isEnd=false"},
+            {"id": "app", "label": "p", "parent_id": "ap", "side": "child", "highlight": "ok", "meta": "isEnd=true"},
+            {"id": "appl", "label": "l", "parent_id": "app", "side": "child"},
+            {"id": "apple", "label": "e", "parent_id": "appl", "side": "child", "highlight": "ok", "meta": "isEnd=true"},
+            {"id": "apt", "label": "t", "parent_id": "ap", "side": "child", "highlight": "ok", "meta": "isEnd=true"}
+          ],
+          "active_id": "ap",
+          "queue_or_stack": ["a", "p"],
+          "note": "Kết quả với \"ap\": StartsWith(\"ap\") = true | Search(\"ap\") = false (vì isEnd = false)"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "slug": "word-search-ii",
+  "track_id": "dsa",
+  "group": "tries",
+  "order": 3,
+  "title": "Word Search II — Tìm tất cả từ trên bảng ký tự",
+  "frequency": "medium",
+  "difficulty": "hard",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": [
+    "tìm đồng thời nhiều từ trong từ điển trên lưới 2D",
+    "nhiều từ dùng chung tiền tố dài nên cần gom vào Trie",
+    "DFS quay lui trên bảng kết hợp cắt tỉa lá (leaf pruning)"
+  ],
+  "compare": "unordered",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho bảng ký tự 2D `board` kích thước `m x n` gồm các chữ cái tiếng Anh viết thường và danh sách các chuỗi phân biệt `words`. Hãy trả về **tất cả các từ trong `words` xuất hiện trên `board`**.\n\nMỗi từ phải được tạo thành từ các ô liền kề theo chiều **ngang hoặc dọc** (trên, dưới, trái, phải). **Một ô không được sử dụng quá một lần** trong cùng một từ.\n\nKết quả trả về có thể theo bất kỳ thứ tự nào, nhưng **mỗi từ tìm thấy chỉ được xuất hiện đúng một lần** (kể cả khi từ đó có thể đi qua nhiều đường khác nhau trên bảng).",
+  "examples": [
+    {
+      "input": "board = [[\"o\",\"a\",\"a\",\"n\"],[\"e\",\"t\",\"a\",\"e\"],[\"i\",\"h\",\"k\",\"r\"],[\"i\",\"f\",\"l\",\"v\"]], words = [\"oath\",\"pea\",\"eat\",\"rain\"]",
+      "output": "[\"eat\",\"oath\"]",
+      "explanation": "Từ \"oath\" đi qua (0,0)->(0,1)->(1,1)->(2,1) và từ \"eat\" đi qua (1,3)->(1,2)->(1,1). Hai từ \"pea\" và \"rain\" không tồn tại trên bảng."
+    },
+    {
+      "input": "board = [[\"a\",\"b\"],[\"c\",\"d\"]], words = [\"abcb\"]",
+      "output": "[]",
+      "explanation": "Không được quay lại ô 'b' đã sử dụng trên cùng đường đi nên không tạo được \"abcb\"."
+    }
+  ],
+  "constraints": [
+    "m == len(board), n == len(board[i])",
+    "1 <= m, n <= 12",
+    "board[i][j] là chữ cái thường tiếng Anh 'a' đến 'z'",
+    "1 <= len(words) <= 3 * 10^4",
+    "1 <= len(words[i]) <= 10",
+    "Mọi chuỗi trong words chỉ gồm chữ cái thường 'a' đến 'z' và đôi một phân biệt"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Thay vì tìm **một từ duy nhất** như bài Word Search, đề cho danh sách lên tới hàng nghìn từ có thể dùng chung tiền tố dài trên cùng một bảng `12 x 12`. Tìm từng từ tách rời sẽ lặp lại vô ích đúng các đường đi đầu giống hệt nhau."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô chạy DFS quay lui độc lập cho từng từ trong `words` từ mọi ô trên bảng có độ phức tạp `O(W * M * N * 3^L)`. Khi bảng dày đặc chữ `'a'` và hàng nghìn từ cùng bắt đầu bằng tiền tố `\"aaaaaa\"`, thuật toán thô phải đi lại hàng chục nghìn đường `'a'` cho từng từ một, nhân lên hàng trăm triệu lời gọi đệ quy và chắc chắn bị TLE."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Gom toàn bộ `words` vào một **Trie** rồi chạy DFS trên `board` đồng bộ với con trỏ nút Trie. **Bất biến:** mỗi bước DFS `(r, c, parent)` chỉ đi tiếp nếu `parent.children[board[r][c] - 'a']` khác rỗng, nhờ đó toàn bộ các từ chung tiền tố được quét cùng một lượt duy nhất. Lưu sẵn chuỗi `word` tại nút đích, xóa `node.word = \"\"` ngay khi tìm thấy để chống trùng, và cắt bỏ nút lá không còn con (`childCnt == 0`) khỏi cha để không bao giờ quay lại nhánh đã tìm xong."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Định nghĩa nút Trie gồm mảng `children [26]*wsNode`, bộ đếm số con đang tồn tại `childCnt`, và chuỗi `word` lưu từ hoàn chỉnh tại nút kết thúc.\n2. Chèn toàn bộ `words` vào Trie (khi cấp phát nút con mới thì tăng `childCnt` của nút cha, tại nút cuối gán `cur.word = w`).\n3. Duyệt mọi ô `(r, c)` trên bảng và gọi `dfs(r, c, root)`:\n   - Lấy `ch = board[r][c]` và `node = parent.children[ch - 'a']`; nếu `node` rỗng thì dừng ngay.\n   - Nếu `node.word != \"\"`, thêm `node.word` vào danh sách kết quả và đặt `node.word = \"\"` (vẫn tiếp tục đi sâu vì có thể còn từ dài hơn chung tiền tố).\n   - Nếu `node.childCnt > 0`: đánh dấu tạm `board[r][c] = '#'`, gọi `dfs` tới 4 ô kề hợp lệ chưa bị đánh dấu `'#'`, rồi khôi phục `board[r][c] = ch`.\n   - Sau khi quay lui, nếu `node.word == \"\"` và `node.childCnt == 0`, xóa `parent.children[ch - 'a'] = nil` và giảm `parent.childCnt` đi 1.\n4. Trả về danh sách kết quả."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nKết hợp **Trie + DFS quay lui trên lưới + Cắt tỉa lá (Leaf Pruning)** biến chi phí nhân theo tổng số từ `W` thành một lượt quét chia sẻ tiền tố duy nhất:\n- **Chia sẻ tiền tố chung:** Dù từ điển chứa 4,096 từ cùng bắt đầu bằng `\"aaaaaa\"`, DFS chỉ đi qua các đường 6 chữ `'a'` đúng một lần duy nhất thay vì 4,096 lần độc lập.\n- **Chống trùng kết quả mà không cần Hash Set phụ:** Khi chạm nút có `node.word != \"\"`, ta ghi vào kết quả và gán ngay `node.word = \"\"`. Nếu sau đó một đường đi khác trên bảng chạm lại đúng nút này, từ đó sẽ không bị thêm lần thứ hai.\n- **Không dừng sớm khi tìm thấy từ ngắn:** Một nhánh có thể chứa cả `\"app\"` lẫn `\"apple\"`, nên sau khi ghi nhận `node.word` ta vẫn tiếp tục mở rộng sang 4 ô lân cận miễn là `node.childCnt > 0`.\n- **Cắt tỉa nhánh chết trong `O(1)`:** Nhờ biến đếm `childCnt`, ngay khi một nhánh con không còn từ nào chưa tìm (`node.word == \"\" && node.childCnt == 0`), ta ngắt liên kết `parent.children[idx] = nil` và giảm `parent.childCnt`. Những ô bảng duyệt sau sẽ thấy nhánh này đã rỗng và bỏ qua tức thì.\n- **Độ phức tạp:** Dựng Trie tốn `O(W * L)` thời gian và bộ nhớ; DFS trên bảng tốn tối đa `O(M * N * 3^L)` (mỗi bước sau bước đầu có tối đa 3 hướng mới chưa đi qua), trong thực tế nhanh hơn nhiều nhờ cắt tỉa tiền tố và cắt tỉa lá.",
+  "time_complexity": "O(M * N * 3^L)",
+  "space_complexity": "O(W * L)",
+  "complexity_options": ["O(M * N)", "O(W * L)", "O(M * N * 3^L)", "O(W * M * N * 3^L)", "O(M^2 * N^2)"],
+  "sample_custom_input": "{\"board\": [[\"o\",\"a\",\"a\",\"n\"],[\"e\",\"t\",\"a\",\"e\"],[\"i\",\"h\",\"k\",\"r\"],[\"i\",\"f\",\"l\",\"v\"]], \"words\": [\"oath\",\"pea\",\"eat\",\"rain\"]}"
+}

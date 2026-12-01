@@ -1,0 +1,60 @@
+{
+  "slug": "implement-trie",
+  "track_id": "dsa",
+  "group": "tries",
+  "order": 1,
+  "title": "Implement Trie (Prefix Tree) — Cài đặt cây tiền tố",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["foundation", "blind-75", "grind-75", "neetcode-150"],
+  "signals": [
+    "tra cứu tiền tố StartsWith trong O(L)",
+    "chèn và tìm kiếm chuỗi chỉ gồm chữ cái thường a đến z",
+    "thiết kế cấu trúc cây tiền tố (design)"
+  ],
+  "compare": "exact",
+  "io_style": "design",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "**Trie** (hay **Prefix Tree — Cây tiền tố**) là cấu trúc dữ liệu dạng cây dùng để lưu trữ và tra cứu khóa chuỗi hiệu quả, đặc biệt mạnh trong bài toán tự động hoàn thành (autocomplete) và kiểm tra chính tả.\n\nHãy cài đặt kiểu dữ liệu `Trie` gồm các hàm và phương thức sau:\n- `Constructor() Trie`: khởi tạo một cây tiền tố rỗng.\n- `Insert(word string)`: chèn chuỗi `word` vào Trie.\n- `Search(word string) bool`: trả về `true` nếu chuỗi `word` đã được chèn nguyên vẹn vào Trie, ngược lại trả về `false`.\n- `StartsWith(prefix string) bool`: trả về `true` nếu tồn tại ít nhất một từ đã chèn trước đó bắt đầu bằng tiền tố `prefix`, ngược lại trả về `false`.\n\nTất cả các chuỗi `word` và `prefix` chỉ gồm chữ cái tiếng Anh viết thường (`'a'` đến `'z'`).",
+  "examples": [
+    {
+      "input": "ops = [\"Trie\", \"insert\", \"search\", \"search\", \"startsWith\", \"insert\", \"search\"], args = [[], [\"apple\"], [\"apple\"], [\"app\"], [\"app\"], [\"app\"], [\"app\"]]",
+      "output": "[null, null, true, false, true, null, true]",
+      "explanation": "Sau khi chèn \"apple\", search(\"apple\") là true, search(\"app\") là false vì \"app\" chưa được chèn trọn vẹn, nhưng startsWith(\"app\") là true. Sau khi chèn thêm \"app\", search(\"app\") chuyển thành true."
+    }
+  ],
+  "constraints": [
+    "1 <= len(word), len(prefix) <= 2000",
+    "word và prefix chỉ chứa các chữ cái thường tiếng Anh 'a' đến 'z'",
+    "Tổng số lời gọi Insert, Search và StartsWith trong một kịch bản tối đa 3 * 10^4"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Bài toán không chỉ kiểm tra sự tồn tại của cả từ (`Search`) mà còn liên tục truy vấn **tiền tố (`StartsWith`)** trên bảng chữ cái cố định 26 chữ thường `'a'` đến `'z'`. Đây là tín hiệu điển hình để lưu chuỗi theo từng ký tự dùng chung tiền tố."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu lưu danh sách từ trong một slice, mỗi lần `Search` hoặc `StartsWith` phải quét toàn bộ `N` từ tốn `O(N * L)`. Nếu dùng bảng băm `map[string]bool`, `Search` nhanh nhưng `StartsWith` vẫn buộc phải duyệt hết các khóa (hoặc phải chèn toàn bộ `L` tiền tố của mỗi từ vào bảng băm phụ gây tốn bộ nhớ và băm chuỗi lặp lại)."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dựng cây phân nhánh `trieNode` gồm mảng cố định 26 con trỏ `children [26]*trieNode` và cờ `isEnd bool`. **Bất biến:** đường đi từ nút gốc đến một nút bất kỳ đại diện duy nhất cho đúng một tiền tố; cờ `isEnd` tại nút đó phân biệt tiền tố có kết thúc một từ trọn vẹn hay chỉ là phần đầu của từ dài hơn."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo nút gốc rỗng `root` cho `Trie`.\n2. Với `Insert(word)`:\n   - Bắt đầu con trỏ `cur` tại `root`.\n   - Với từng ký tự `ch` trong `word`, tính `idx = ch - 'a'`. Nếu `cur.children[idx]` đang rỗng thì tạo nút mới, sau đó gán `cur = cur.children[idx]`.\n   - Kết thúc vòng lặp, đặt `cur.isEnd = true`.\n3. Viết bước dò tiền tố chung `findNode(s)`:\n   - Xuất phát từ `root`, duyệt từng ký tự `ch` với `idx = ch - 'a'`.\n   - Nếu `cur.children[idx]` rỗng thì trả về rỗng ngay; ngược lại tiến `cur` xuống con đó.\n   - Trả về `cur` khi hết chuỗi.\n4. `Search(word)` gọi `findNode(word)` và trả về `true` khi nút tồn tại đồng thời `isEnd == true`.\n5. `StartsWith(prefix)` gọi `findNode(prefix)` và trả về `true` khi nút khác rỗng."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nCấu trúc **Trie với mảng con cố định `[26]*trieNode`** tách biệt gọn gàng logic đi dọc tiền tố khỏi điều kiện kết thúc từ:\n- **Tái sử dụng đường đi:** Mọi từ có chung phần đầu (ví dụ `\"apple\"` và `\"app\"`) đi qua cùng chuỗi nút, vừa tiết kiệm bộ nhớ vừa giúp `StartsWith` không phụ thuộc vào tổng số từ `N` trong từ điển.\n- **Phân biệt `Search` và `StartsWith`:** Cả hai dùng chung hàm phụ `findNode(s)`. `StartsWith` chỉ kiểm tra `node != nil`, trong khi `Search` đòi hỏi thêm `node.isEnd == true`.\n- **Tối ưu trong Go:** Dùng mảng cố định `[26]*trieNode` thay vì `map[byte]*trieNode` cho truy cập trực tiếp bằng chỉ số `word[i] - 'a'` trong `O(1)` thực thụ, không tốn chi phí băm hay cấp phát bucket của map. Bảo vệ thêm kiểm tra `t.root == nil` giúp an toàn kể cả khi giá trị rỗng `Trie{}` được dùng trực tiếp.\n- **Độ phức tạp:** Mọi thao tác `Insert`, `Search`, `StartsWith` chạy trong `O(L)` với `L` là độ dài chuỗi đầu vào. Bộ nhớ xấu nhất là `O(N * L)` khi các từ hoàn toàn không chung tiền tố.",
+  "time_complexity": "O(L)",
+  "space_complexity": "O(N * L)",
+  "complexity_options": ["O(1)", "O(log N)", "O(L)", "O(N * L)", "O(N^2)"],
+  "sample_custom_input": "{\"ops\": [\"Trie\", \"insert\", \"search\", \"search\", \"startsWith\", \"insert\", \"search\"], \"args\": [[], [\"apple\"], [\"apple\"], [\"app\"], [\"app\"], [\"app\"], [\"app\"]]}"
+}

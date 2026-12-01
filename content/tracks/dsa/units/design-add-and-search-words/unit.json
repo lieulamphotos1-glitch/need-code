@@ -1,0 +1,61 @@
+{
+  "slug": "design-add-and-search-words",
+  "track_id": "dsa",
+  "group": "tries",
+  "order": 2,
+  "title": "Design Add and Search Words — Từ điển hỗ trợ ký tự đại diện",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": [
+    "tìm kiếm chuỗi chứa ký tự đại diện '.' (wildcard)",
+    "kết hợp Trie với DFS quay lui trên các nhánh con",
+    "thiết kế cấu trúc dữ liệu (design)"
+  ],
+  "compare": "exact",
+  "io_style": "design",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Hãy thiết kế cấu trúc dữ liệu từ điển `WordDictionary` cho phép thêm từ mới và kiểm tra xem có từ nào khớp với chuỗi tìm kiếm (có thể chứa ký tự đại diện `'.'`) hay không.\n\nCài đặt các hàm và phương thức sau:\n- `Constructor() WordDictionary`: khởi tạo từ điển rỗng.\n- `AddWord(word string)`: thêm chuỗi `word` (chỉ gồm chữ cái thường `'a'` đến `'z'`) vào từ điển.\n- `Search(word string) bool`: trả về `true` nếu tồn tại ít nhất một từ trong từ điển khớp với `word`, ngược lại trả về `false`. Chuỗi `word` có thể chứa dấu chấm `'.'`, và **mỗi dấu `'.'` khớp với đúng một chữ cái thường bất kỳ**.",
+  "examples": [
+    {
+      "input": "ops = [\"WordDictionary\", \"addWord\", \"addWord\", \"addWord\", \"search\", \"search\", \"search\", \"search\"], args = [[], [\"bad\"], [\"dad\"], [\"mad\"], [\"pad\"], [\"bad\"], [\".ad\"], [\"b..\"]]",
+      "output": "[null, null, null, null, false, true, true, true]",
+      "explanation": "\"pad\" không có trong từ điển; \"bad\" khớp chính xác; \".ad\" khớp với \"bad\", \"dad\" hoặc \"mad\"; \"b..\" khớp với \"bad\"."
+    }
+  ],
+  "constraints": [
+    "1 <= len(word) <= 25",
+    "Trong AddWord, word chỉ chứa các chữ cái thường tiếng Anh 'a' đến 'z'",
+    "Trong Search, word chỉ chứa ký tự '.' hoặc chữ cái thường 'a' đến 'z', với tối đa 2 dấu '.' trong các bài chuẩn (giải pháp DFS tổng quát vẫn xử lý tốt nhiều dấu '.')",
+    "Tổng số lệnh gọi AddWord và Search tối đa 10^4"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Ta cần lưu một từ điển chuỗi chữ thường `'a'` đến `'z'` và hỗ trợ truy vấn khớp mẫu có ký tự đại diện `'.'`. Khi đọc từng ký tự từ trái sang phải, ký tự thường ấn định đúng một bước chuyển, còn dấu `'.'` mở ra tối đa 26 nhánh khả dĩ tại đúng độ sâu hiện tại."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu chỉ lưu các từ trong một slice (hoặc gom theo độ dài), mỗi lần `Search` phải so sánh tuyến tính với từng từ `O(N * L)`. Khi có hàng nghìn từ chung tiền tố dài hoặc truy vấn không có dấu `'.'`, cách duyệt từng từ phải lặp lại phép so sánh tiền tố giống nhau hết lần này đến lần khác."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng **Trie** để lưu toàn bộ từ và chạy **DFS đệ quy theo cặp trạng thái `(node, idx)`**. **Bất biến:** khi lời gọi đệ quy đang ở `(node, idx)`, phần tiền tố `word[0..idx-1]` đã khớp thành công với đường đi từ gốc tới `node`, và ta chỉ cần khớp phần hậu tố `word[idx..len-1]` trong cây con gốc `node`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Định nghĩa nút Trie gồm `children [26]*dictNode` và `isEnd bool`; `AddWord` chèn chuỗi giống hệt bài Trie chuẩn.\n2. Xây dựng bước đệ quy `match(node, word, idx)`:\n   - Nếu `node` rỗng, trả về `false`.\n   - Nếu `idx == len(word)`, trả về `node.isEnd` (chỉ khớp khi kết thúc đúng một từ trọn vẹn).\n   - Nếu `word[idx]` là chữ cái thường `ch`: trả về kết quả gọi tiếp `match(node.children[ch - 'a'], word, idx + 1)`.\n   - Nếu `word[idx]` là dấu `'.'`: duyệt toàn bộ 26 con trong `node.children`; với mỗi con khác rỗng, nếu `match(child, word, idx + 1)` trả về `true` thì lập tức trả về `true`.\n   - Nếu không có con nào khớp, trả về `false`.\n3. `Search(word)` gọi `match(root, word, 0)`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nKết hợp **Trie** với **DFS có cắt nhánh theo tồn tại của con** xử lý đồng đều cả truy vấn chính xác lẫn truy vấn wildcard:\n- **Không lãng phí khi không có wildcard:** Nếu `word` không chứa `'.'`, hàm `match` đi đúng một đường thẳng trong `O(L)` như `Trie.Search` thông thường.\n- **Tự động cắt tỉa nhánh trống khi gặp `'.'`:** Thay vì thử mù 26 chữ cái, vòng lặp chỉ đệ quy vào những `child != nil` thực sự tồn tại trong từ điển, đồng thời dừng ngay lập tức (short-circuit) khi tìm thấy một nhánh trả về `true`.\n- **Không nhầm độ dài:** Điều kiện dừng `idx == len(word)` kiểm tra `node.isEnd` giúp bảo đảm truy vấn `\".a\"` không bị khớp nhầm với từ dài hơn như `\"cat\"`, và truy vấn `\"b..\"` không khớp với từ ngắn hơn như `\"ba\"`.\n- **Độ phức tạp:** `AddWord` chạy trong `O(L)`. Với `d` dấu `'.'`, `Search` có độ phức tạp xấu nhất `O(26^d * L)` (khi `d <= 2`, số nhánh thực tế rất nhỏ và chạy gần như tức thì). Bộ nhớ phụ `O(N * L)` cho tổng độ dài các từ đã chèn.",
+  "time_complexity": "O(26^d * L)",
+  "space_complexity": "O(N * L)",
+  "complexity_options": ["O(1)", "O(L)", "O(26^d * L)", "O(N * L)", "O(26^L)"],
+  "sample_custom_input": "{\"ops\": [\"WordDictionary\", \"addWord\", \"addWord\", \"addWord\", \"search\", \"search\", \"search\", \"search\"], \"args\": [[], [\"bad\"], [\"dad\"], [\"mad\"], [\"pad\"], [\"bad\"], [\".ad\"], [\"b..\"]]}"
+}
