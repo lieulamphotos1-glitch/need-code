@@ -1,0 +1,62 @@
+{
+  "slug": "flood-fill",
+  "track_id": "dsa",
+  "group": "graphs",
+  "order": 1,
+  "title": "Flood Fill — Tô màu loang trên ảnh lưới 2D",
+  "frequency": "high",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation", "grind-75"],
+  "signals": ["lưới 2D kết nối 4 hướng", "tô màu vùng liên thông cùng giá trị", "duyệt loang DFS hoặc BFS"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Một bức ảnh được biểu diễn bằng ma trận số nguyên `image` kích thước `m x n`, trong đó `image[i][j]` là mã màu của điểm ảnh tại hàng `i`, cột `j`.\n\nCho ba số nguyên `sr`, `sc` và `color`, hãy thực hiện thao tác **tô màu loang (Flood Fill)** bắt đầu từ điểm ảnh `image[sr][sc]`:\n- Đổi màu của `image[sr][sc]` sang `color`.\n- Lặp lại tương tự với mọi điểm ảnh kề **4 hướng** (trên, dưới, trái, phải) có **cùng màu ban đầu** với `image[sr][sc]`, và tiếp tục lan sang các điểm ảnh kề 4 hướng của chúng.\n\nTrả về ma trận ảnh sau khi đã tô màu.",
+  "examples": [
+    {
+      "input": "image = [[1,1,1],[1,1,0],[1,0,1]], sr = 1, sc = 1, color = 2",
+      "output": "[[2,2,2],[2,2,0],[2,0,1]]",
+      "explanation": "Bắt đầu từ (1,1) có màu 1, mọi ô màu 1 nối 4 hướng với (1,1) đổi sang 2. Góc (2,2) cũng có màu 1 nhưng chỉ chạm chéo nên giữ nguyên."
+    },
+    {
+      "input": "image = [[0,0,0],[0,0,0]], sr = 0, sc = 0, color = 0",
+      "output": "[[0,0,0],[0,0,0]]",
+      "explanation": "Ô xuất phát đã mang sẵn màu mới 0 nên bức ảnh không thay đổi và thuật toán dừng ngay."
+    }
+  ],
+  "constraints": [
+    "1 <= len(image), len(image[i]) <= 50",
+    "0 <= image[i][j], color < 65536",
+    "0 <= sr < len(image)",
+    "0 <= sc < len(image[0])"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Bức ảnh là một **đồ thị lưới 2D ẩn** nơi hai ô có cạnh nối khi chúng kề nhau theo 4 hướng và có cùng màu gốc `orig = image[sr][sc]`. Bài toán yêu cầu thăm đúng toàn bộ thành phần liên thông chứa `(sr, sc)`."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu ta không kiểm tra biên hoặc quên xử lý trường hợp `orig == color`, DFS/BFS sẽ quay lại các ô đã tô vô hạn lần và gây tràn stack hoặc treo chương trình. Ngoài ra, nếu quét lại toàn bộ ảnh sau mỗi ô đổi màu sẽ tốn `O((m * n)^2)` không cần thiết."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Nếu `orig == color`, trả về ngay `image`. Ngược lại, **bản thân việc đổi `image[r][c] = color` đóng vai trò đánh dấu đã thăm**: vì `color != orig`, bất kỳ ô nào đã tô sẽ không bao giờ thỏa điều kiện `image[nr][nc] == orig` một lần nữa, bảo đảm mỗi ô được thăm tối đa một lần."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Lưu `orig = image[sr][sc]`. Nếu `orig == color`, trả về `image` ngay lập tức.\n2. Khởi tạo hàng đợi BFS chứa `(sr, sc)` và gán ngay `image[sr][sc] = color`.\n3. Khi hàng đợi chưa rỗng:\n   - Lấy ô `(r, c)` ở đầu hàng đợi.\n   - Duyệt 4 ô lân cận `(nr, nc)` theo 4 hướng trên, dưới, trái, phải.\n   - Nếu `(nr, nc)` nằm trong biên ma trận và `image[nr][nc] == orig`, gán `image[nr][nc] = color` rồi đẩy `(nr, nc)` vào hàng đợi.\n4. Trả về `image`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nBài toán Flood Fill là bước nhập môn kinh điển cho duyệt đồ thị trên lưới 2D bằng **BFS** hoặc **DFS**:\n\n- **Điều kiện dừng sớm bắt buộc (`orig == color`):** Khi màu mới trùng màu gốc, nếu không thoát ngay trước khi duyệt, việc gán `image[r][c] = color` không làm thay đổi giá trị ô nên bộ lọc `image[nr][nc] == orig` vẫn luôn đúng và gây lặp vô hạn.\n- **Đánh dấu ngay tại chỗ (In-place Visited):** Khi `orig != color`, việc tô ngay `image[nr][nc] = color` ngay lúc đẩy vào hàng đợi (trước khi pop) giúp loại bỏ hoàn toàn mảng `visited` phụ và ngăn cùng một ô bị đẩy trùng vào hàng đợi.\n- **Độ phức tạp:** Thời gian `O(m * n)` vì mỗi điểm ảnh được duyệt và đổi màu tối đa một lần. Bộ nhớ phụ `O(m * n)` cho hàng đợi BFS (hoặc ngăn xếp DFS) trong trường hợp toàn ảnh cùng màu.",
+  "time_complexity": "O(m * n)",
+  "space_complexity": "O(m * n)",
+  "complexity_options": ["O(1)", "O(m + n)", "O(m * n)", "O((m * n)^2)"],
+  "sample_custom_input": "{\"image\": [[1, 1, 1], [1, 1, 0], [1, 0, 1]], \"sr\": 1, \"sc\": 1, \"color\": 2}"
+}

@@ -1,0 +1,61 @@
+{
+  "slug": "number-of-connected-components",
+  "track_id": "dsa",
+  "group": "graphs",
+  "order": 7,
+  "title": "Number of Connected Components — Đếm số thành phần liên thông",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": ["đồ thị vô hướng cho dưới dạng danh sách cạnh", "đếm số thành phần liên thông", "Union-Find (Disjoint Set Union) hoặc DFS/BFS"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho một đồ thị vô hướng gồm `n` đỉnh được đánh số từ `0` đến `n - 1` và mảng các cạnh vô hướng `edges`, trong đó `edges[i] = [u, v]` biểu thị một cạnh nối giữa đỉnh `u` và đỉnh `v`.\n\nHãy trả về **tổng số thành phần liên thông (connected components)** của đồ thị. (Một đỉnh cô lập không nối cạnh nào cũng được tính là một thành phần liên thông riêng.)",
+  "examples": [
+    {
+      "input": "n = 5, edges = [[0,1],[1,2],[3,4]]",
+      "output": "2",
+      "explanation": "Có 2 thành phần liên thông: {0, 1, 2} và {3, 4}."
+    },
+    {
+      "input": "n = 5, edges = [[0,1],[1,2],[2,3],[3,4]]",
+      "output": "1",
+      "explanation": "Cả 5 đỉnh đều liên thông với nhau thành 1 cụm duy nhất."
+    }
+  ],
+  "constraints": [
+    "0 <= n <= 2000",
+    "0 <= len(edges) <= 5000",
+    "edges[i] = [u, v] với 0 <= u, v < n và u != v"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề bài cho trực tiếp **số đỉnh `n` và danh sách cạnh vô hướng `edges`**, yêu cầu đếm số cụm liên thông. Đây là bài toán chuẩn mực để áp dụng **Union-Find (Disjoint Set Union)** hoặc dựng danh sách kề rồi duyệt DFS/BFS."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu chỉ trừ thẳng `n - len(edges)` sẽ sai hoàn toàn khi đồ thị có chu trình (cạnh dư nối hai đỉnh đã cùng cụm) hoặc có cạnh lặp. Còn nếu dùng Union-Find sơ khai không nén đường đi (Path Compression) và không gộp theo kích thước/hạng (Union by Size/Rank), cây cha có thể suy biến thành danh sách liên kết tốn `O(V)` mỗi lần tìm gốc."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Ban đầu xem mỗi đỉnh là một thành phần riêng (`components = n`). Khi xử lý từng cạnh `[u, v]`, ta tìm đại diện gốc `rootU` và `rootV` bằng **Path Compression**. Bất biến: **chỉ khi `rootU != rootV`**, phép gộp **Union by Size** mới hợp nhất hai thành phần rời nhau thành một và giảm `components` đi đúng `1`; các cạnh nội bộ trong chu trình bị bỏ qua an toàn."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo `parent[i] = i`, `size[i] = 1` cho mọi `i` từ `0` đến `n - 1`, và đặt `components = n`.\n2. Định nghĩa thao tác tìm gốc `find(x)` có nén đường đi (gán `parent[x]` trỏ thẳng lên gốc).\n3. Với mỗi cạnh `[u, v]` trong `edges`:\n   - Tìm `ru = find(u)` và `rv = find(v)`.\n   - Nếu `ru == rv`, bỏ qua vì hai đỉnh đã thuộc cùng thành phần.\n   - Gộp cụm nhỏ hơn vào cụm lớn hơn (cập nhật `parent` và cộng dồn `size`), rồi giảm `components` đi `1`.\n4. Trả về `components`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nCấu trúc **Union-Find (Disjoint Set Union — DSU)** giải quyết bài toán đếm thành phần liên thông trực tiếp ngay trên danh sách cạnh mà không cần cấp phát danh sách kề `adj`:\n\n- **Path Compression + Union by Size:** Nén đường đi khi tìm gốc giúp làm phẳng cây liên tục, còn gộp gốc có kích thước nhỏ hơn vào gốc có kích thước lớn hơn giữ chiều cao cây luôn rất thấp. Tổng thời gian mỗi thao tác đạt gần hằng số `O(alpha(V))` (hàm Ackermann ngược).\n- **Chống trừ lặp khi có chu trình:** Nhờ kiểm tra `ru == rv` trước khi gộp, các cạnh tạo chu trình hoặc cạnh lặp không làm giảm sai biến `components`.\n- **Độ phức tạp:** Thời gian `O(V + E)` (chính xác hơn là `O(V + E * alpha(V))`). Bộ nhớ phụ `O(V)` cho hai mảng `parent` và `size`.",
+  "time_complexity": "O(V + E)",
+  "space_complexity": "O(V)",
+  "complexity_options": ["O(V)", "O(E)", "O(V + E)", "O(V * E)", "O(V^2)"],
+  "sample_custom_input": "{\"n\": 5, \"edges\": [[0, 1], [1, 2], [3, 4]]}"
+}

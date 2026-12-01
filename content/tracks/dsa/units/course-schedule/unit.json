@@ -1,0 +1,61 @@
+{
+  "slug": "course-schedule",
+  "track_id": "dsa",
+  "group": "graphs",
+  "order": 6,
+  "title": "Course Schedule — Kiểm tra hoàn thành lịch học (Chu trình đồ thị có hướng)",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["đồ thị có hướng phụ thuộc môn tiên quyết", "phát hiện chu trình trên đồ thị có hướng", "Topological Sort (Kahn's BFS hoặc 3-color DFS)"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Có tổng cộng `numCourses` môn học được đánh số từ `0` đến `numCourses - 1`. Bạn được cho danh sách các ràng buộc tiên quyết `prerequisites`, trong đó mỗi cặp `[a, b]` có nghĩa là **bạn phải hoàn thành môn `b` trước khi được học môn `a`**.\n\nHãy trả về `true` nếu tồn tại một thứ tự hợp lệ giúp bạn hoàn thành **tất cả các môn học**, ngược lại trả về `false`.",
+  "examples": [
+    {
+      "input": "numCourses = 2, prerequisites = [[1,0]]",
+      "output": "true",
+      "explanation": "Học môn 0 trước rồi học môn 1 là hoàn thành đủ 2 môn."
+    },
+    {
+      "input": "numCourses = 2, prerequisites = [[1,0],[0,1]]",
+      "output": "false",
+      "explanation": "Môn 1 cần môn 0 và môn 0 lại cần môn 1, tạo thành chu trình phụ thuộc vòng nên không thể hoàn thành."
+    }
+  ],
+  "constraints": [
+    "1 <= numCourses <= 50000",
+    "0 <= len(prerequisites) <= 100000",
+    "prerequisites[i] = [a, b] với 0 <= a, b < numCourses"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Mỗi ràng buộc `[a, b]` tương ứng với một cạnh có hướng `b -> a`. Ta có thể học hết tất cả các môn khi và chỉ khi đồ thị có hướng này là một **DAG** (không tồn tại chu trình có hướng)."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô duyệt DFS riêng từ từng đỉnh `s` để kiểm tra xem có quay lại được `s` hay không mà **không ghi nhớ trạng thái an toàn toàn cục** sẽ duyệt lại cùng một chuỗi dài tới `V` lần, tốn `O(V * (V + E))`. Với chuỗi `50,000` môn nối tiếp nhau, thuật toán thô tốn hơn `1.25` tỷ bước và bị TLE ngay."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng **thuật toán Kahn (Topological Sort bằng BFS)**: tính bậc vào `indegree[v]` (số môn tiên quyết còn lại của môn `v`). Bất biến: mọi môn trong hàng đợi đều đã có `indegree == 0` nên có thể học ngay; mỗi khi hoàn thành một môn, giảm `indegree` của các môn phụ thuộc nó. Nếu tổng số môn đã học bằng đúng `numCourses` thì không có chu trình."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Dựng danh sách kề `adj` (cạnh `b -> a`) và mảng `indegree` kích thước `numCourses`.\n2. Đưa tất cả các môn `v` có `indegree[v] == 0` vào hàng đợi BFS.\n3. Đặt `taken = 0`. Khi hàng đợi chưa rỗng:\n   - Lấy môn `u` ra khỏi hàng đợi và tăng `taken` thêm `1`.\n   - Với mỗi môn `v` kề trong `adj[u]`, giảm `indegree[v]` đi `1`; nếu `indegree[v]` về `0` thì đẩy `v` vào hàng đợi.\n4. Trả về `taken == numCourses`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nBài toán kiểm tra tính khả thi của lịch học tương đương trực tiếp với kiểm tra sự tồn tại của **thứ tự topo (Topological Order)** trên đồ thị có hướng:\n\n- **Kahn's BFS rõ ràng và tránh tràn stack:** So với DFS đệ quy trên chuỗi `50,000` môn, Kahn's BFS dùng vòng lặp thuần túy với mảng `indegree` nên hoàn toàn không lo tràn ngăn xếp và tự nhiên xử lý đúng đồ thị hình thoi (DAG) cũng như cạnh trùng.\n- **Tại sao không dùng `visited` 2 trạng thái?** Trên đồ thị có hướng, đồ thị hình thoi `0 -> 1 -> 3` và `0 -> 2 -> 3` có đỉnh `3` được đi tới hai lần nhưng **không hề có chu trình**. Kahn's BFS đếm chính xác `indegree[3] = 2`, còn DFS phải dùng đủ 3 màu (`0 = chưa thăm`, `1 = đang trên đường đệ quy`, `2 = đã xong an toàn`).\n- **Tối ưu cấp phát trong Go:** Gom các cạnh vào một mảng phẳng `buf` rồi cắt lát theo bậc ra `outdeg` giúp tránh hàng chục nghìn lần cấp phát slice nhỏ lẻ trên đồ thị lớn.\n- **Độ phức tạp:** Thời gian `O(V + E)` vì mỗi đỉnh vào hàng đợi tối đa một lần và mỗi cạnh được duyệt đúng một lần. Bộ nhớ phụ `O(V + E)` để lưu danh sách kề, mảng `indegree` và hàng đợi.",
+  "time_complexity": "O(V + E)",
+  "space_complexity": "O(V + E)",
+  "complexity_options": ["O(V)", "O(V + E)", "O(V * log E)", "O(V * (V + E))", "O(V^2)"],
+  "sample_custom_input": "{\"numCourses\": 4, \"prerequisites\": [[1, 0], [2, 0], [3, 1], [3, 2]]}"
+}

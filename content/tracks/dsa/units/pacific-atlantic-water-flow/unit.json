@@ -1,0 +1,60 @@
+{
+  "slug": "pacific-atlantic-water-flow",
+  "track_id": "dsa",
+  "group": "graphs",
+  "order": 5,
+  "title": "Pacific Atlantic Water Flow — Ô chảy được ra cả hai đại dương",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": ["đảo ngược chiều duyệt từ biên đại dương vào trong", "Multi-Source BFS/DFS hai tập visited riêng", "giao của hai tập ô đạt tới được"],
+  "compare": "unordered",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho ma trận số nguyên `heights` kích thước `m x n` biểu diễn độ cao của một hòn đảo hình chữ nhật. **Thái Bình Dương (Pacific)** tiếp giáp với **cạnh trên và cạnh trái** của hòn đảo, còn **Đại Tây Dương (Atlantic)** tiếp giáp với **cạnh dưới và cạnh phải**.\n\nNước mưa có thể chảy từ một ô sang ô kề **4 hướng** (trên, dưới, trái, phải) nếu độ cao của ô kế tiếp **nhỏ hơn hoặc bằng** độ cao ô hiện tại. Nước ở các ô giáp biên đại dương sẽ chảy thẳng ra đại dương tương ứng.\n\nHãy trả về danh sách tọa độ `[r, c]` của **tất cả các ô** mà nước mưa có thể chảy tới **cả hai đại dương** (thứ tự danh sách các ô không quan trọng, nhưng từng tọa độ phải giữ đúng thứ tự `[hàng, cột]`).",
+  "examples": [
+    {
+      "input": "heights = [[1,2,2,3,5],[3,2,3,4,4],[2,4,5,3,1],[6,7,1,4,5],[5,1,1,2,4]]",
+      "output": "[[0,4],[1,3],[1,4],[2,2],[3,0],[3,1],[4,0]]",
+      "explanation": "7 ô nằm trên sống núi chia nước đều có đường giảm (hoặc giữ nguyên) độ cao tới biên Pacific và biên Atlantic."
+    },
+    {
+      "input": "heights = [[1]]",
+      "output": "[[0,0]]",
+      "explanation": "Hòn đảo 1x1 tiếp giáp đồng thời cả hai đại dương nên ô (0,0) luôn thỏa mãn."
+    }
+  ],
+  "constraints": [
+    "1 <= len(heights), len(heights[i]) <= 200",
+    "0 <= heights[i][j] <= 10^5"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Thay vì hỏi *từ mỗi ô `(r, c)` có chảy xuôi ra được cả hai đại dương hay không*, hãy lật ngược góc nhìn: *những ô nào có thể đi tới khi ta xuất phát ngược từ bờ đại dương leo lên các ô có độ cao lớn hơn hoặc bằng*?"
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô chạy DFS/BFS riêng từ từng ô trong `m * n` ô để kiểm tra xem có chạm cả hai biên không tốn `O((m * n)^2)` vì lặp đi lặp lại cùng các đường chảy qua những vùng núi giống nhau."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Thực hiện **hai lượt Multi-Source BFS/DFS ngược dòng độc lập**: một lượt bắt đầu từ toàn bộ biên trên và biên trái (Pacific), một lượt bắt đầu từ toàn bộ biên dưới và biên phải (Atlantic). Ở bước ngược dòng, ta chỉ đi từ `(r, c)` sang `(nr, nc)` khi `heights[nr][nc] >= heights[r][c]`. Giao của hai bảng đánh dấu `pac[r][c] && atl[r][c]` chính là đáp án chính xác."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo hai ma trận boolean `pac` và `atl` kích thước `m x n`.\n2. Đưa tất cả các ô hàng `0` và cột `0` vào hàng đợi Pacific, đánh dấu `pac = true`, rồi chạy BFS ngược dòng theo điều kiện `heights[nr][nc] >= heights[r][c]`.\n3. Tương tự, đưa tất cả các ô hàng `m - 1` và cột `n - 1` vào hàng đợi Atlantic, đánh dấu `atl = true`, rồi chạy BFS ngược dòng.\n4. Duyệt toàn bộ lưới, gom mọi cặp `[r, c]` có cả `pac[r][c]` và `atl[r][c]` đều bằng `true` vào kết quả."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nTư duy **đảo ngược chiều cạnh (Reverse Graph Traversal)** biến bài toán từ `m * n` lần duyệt độc lập thành đúng **2 lần duyệt tuyến tính**:\n\n- **Điều kiện ngược dòng `>=`:** Nước chảy xuôi từ ô cao sang ô thấp hơn hoặc bằng, do đó đi ngược từ bờ biển vào đất liền ta đi sang ô kề có độ cao **lớn hơn hoặc bằng** (`heights[nr][nc] >= heights[r][c]`). Nhờ dấu bằng, các vùng cao nguyên bằng phẳng vẫn truyền thông suốt.\n- **Chú ý thứ tự tọa độ `[r, c]`:** Danh sách các ô có thể trả về theo thứ tự bất kỳ, nhưng từng phần tử bắt buộc là `[hàng, cột]` (ví dụ `[4, 0]` khác hoàn toàn `[0, 4]`).\n- **Độ phức tạp:** Thời gian `O(m * n)` vì mỗi ô được thăm tối đa 1 lần trong lượt Pacific và tối đa 1 lần trong lượt Atlantic. Bộ nhớ phụ `O(m * n)` cho hai bảng đánh dấu và hàng đợi BFS.",
+  "time_complexity": "O(m * n)",
+  "space_complexity": "O(m * n)",
+  "complexity_options": ["O(m + n)", "O(m * n)", "O(m * n * log(m * n))", "O((m * n)^2)"],
+  "sample_custom_input": "{\"heights\": [[1, 2, 2, 3, 5], [3, 2, 3, 4, 4], [2, 4, 5, 3, 1], [6, 7, 1, 4, 5], [5, 1, 1, 2, 4]]}"
+}

@@ -1,0 +1,65 @@
+{
+  "slug": "rotting-oranges",
+  "track_id": "dsa",
+  "group": "graphs",
+  "order": 4,
+  "title": "Rotting Oranges — Thời gian tối thiểu để toàn bộ cam bị hỏng",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["grind-75", "neetcode-150"],
+  "signals": ["Multi-Source BFS loang đồng thời", "thời gian tối thiểu theo từng phút trên lưới 2D", "đếm số ô tươi còn lại để trả về -1"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho ma trận `grid` kích thước `m x n`, trong đó mỗi ô mang một trong ba giá trị:\n- `0`: ô trống;\n- `1`: một quả cam tươi;\n- `2`: một quả cam bị hỏng.\n\nCứ sau mỗi phút, **mọi quả cam tươi** nằm kề theo **4 hướng** (trên, dưới, trái, phải) với một quả cam bị hỏng sẽ bị lây hỏng cùng lúc.\n\nHãy trả về **số phút tối thiểu** cho đến khi không còn quả cam tươi nào. Nếu tồn tại quả cam tươi không bao giờ bị lây hỏng, trả về `-1`.",
+  "examples": [
+    {
+      "input": "grid = [[2,1,1],[1,1,0],[0,1,1]]",
+      "output": "4",
+      "explanation": "Sóng hỏng lan từ (0,0) qua 4 lớp lần lượt vào phút 1, 2, 3 và 4."
+    },
+    {
+      "input": "grid = [[2,1,1],[0,1,1],[1,0,1]]",
+      "output": "-1",
+      "explanation": "Quả cam tươi ở góc dưới trái (2,0) bị chắn bởi hai ô trống nên không bao giờ bị hỏng."
+    },
+    {
+      "input": "grid = [[0,2]]",
+      "output": "0",
+      "explanation": "Ngay từ phút 0 đã không có quả cam tươi nào nên kết quả là 0."
+    }
+  ],
+  "constraints": [
+    "1 <= len(grid), len(grid[i]) <= 300",
+    "grid[i][j] thuộc tập {0, 1, 2}"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Bài toán hỏi **số phút tối thiểu** khi sự lây lan diễn ra **đồng thời từ nhiều quả cam hỏng ban đầu** trên lưới 2D không trọng số. Đây là tín hiệu kinh điển của **Multi-Source BFS**."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách mô phỏng thô mỗi phút lại quét toàn bộ ma trận `m x n` để tìm các ô mới hỏng sẽ tốn `O(T * m * n)`, với `T` là số phút tối đa có thể lên tới `O(m * n)` trong hành lang ngoằn ngoèo. Trên lưới `300 x 300`, `45,000` phút nhân `90,000` ô sẽ lên tới hàng tỷ phép duyệt và chắc chắn bị TLE."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Nạp **tất cả các ô mang giá trị `2`** vào cùng một hàng đợi BFS ngay từ đầu và đếm sẵn tổng số cam tươi `fresh`. Bất biến theo tầng: ở đầu mỗi bước lặp ngoài, hàng đợi chỉ chứa đúng các ô vừa hỏng ở phút `t`; xử lý trọn vẹn `size` ô của lớp này sẽ làm hỏng toàn bộ lớp ở phút `t + 1` và cập nhật `fresh` ngay khi đánh dấu `grid[nr][nc] = 2`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Duyệt lưới một lượt: đếm `fresh` (số ô `1`) và đẩy mọi ô `2` vào hàng đợi BFS.\n2. Nếu `fresh == 0`, trả về `0` ngay.\n3. Đặt `minutes = 0`. Khi hàng đợi chưa rỗng và `fresh > 0`:\n   - Chốt số phần tử lớp hiện tại `size`.\n   - Lặp `size` lần: lấy ô `(r, c)`, xét 4 ô kề `(nr, nc)`. Nếu `grid[nr][nc] == 1`, gán thành `2`, giảm `fresh`, và đẩy `(nr, nc)` vào hàng đợi.\n   - Tăng `minutes` thêm `1`.\n4. Nếu sau vòng lặp `fresh == 0`, trả về `minutes`; ngược lại trả về `-1`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nThay vì quét lại cả lưới sau từng phút (bị nút thắt `O((m * n)^2)` khi lưới có đường đi dài dạng zíc-zắc), **Multi-Source BFS** chỉ duy trì biên sóng (frontier) các quả cam vừa hỏng ở phút hiện tại:\n\n- **Tránh đếm dư 1 phút cuối:** Điều kiện lặp `head < len(queue) && fresh > 0` giúp vòng lặp dừng ngay khi quả cam tươi cuối cùng vừa bị lây hỏng, không cần chạy thêm một lớp rỗng.\n- **Tối ưu bộ nhớ trong Go:** Dùng chỉ số đọc `head` tăng dần trên slice được cấp phát trước thay vì cắt lặp nhiều lần giúp giảm cấp phát bộ nhớ trên lưới `300 x 300`.\n- **Độ phức tạp:** Thời gian `O(m * n)` vì mỗi ô được quét một lần lúc khởi tạo và đi vào hàng đợi tối đa một lần. Bộ nhớ phụ `O(m * n)` cho hàng đợi BFS.",
+  "time_complexity": "O(m * n)",
+  "space_complexity": "O(m * n)",
+  "complexity_options": ["O(m + n)", "O(m * n)", "O(m * n * log(m * n))", "O((m * n)^2)"],
+  "sample_custom_input": "{\"grid\": [[2, 1, 1], [1, 1, 0], [0, 1, 1]]}"
+}

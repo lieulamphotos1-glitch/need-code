@@ -1,0 +1,60 @@
+{
+  "slug": "number-of-islands",
+  "track_id": "dsa",
+  "group": "graphs",
+  "order": 2,
+  "title": "Number of Islands — Đếm số hòn đảo trên lưới 2D",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["đếm số thành phần liên thông trên lưới 2D", "ô đất liền '1' và nước '0'", "duyệt loang DFS hoặc BFS 4 hướng"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho ma trận ký tự `grid` kích thước `m x n` chỉ gồm hai giá trị `'1'` (đất liền) và `'0'` (nước), hãy trả về **tổng số hòn đảo** có trên bản đồ.\n\nMột **hòn đảo** được bao quanh bởi nước và tạo thành từ các ô đất liền nối với nhau theo **4 hướng** (ngang và dọc; không tính đường chéo). Có thể giả định cả 4 cạnh ngoài của lưới đều là nước.",
+  "examples": [
+    {
+      "input": "grid = [[\"1\",\"1\",\"1\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"0\",\"0\",\"0\"]]",
+      "output": "1",
+      "explanation": "Tất cả các ô '1' đều nối liền nhau theo 4 hướng tạo thành đúng 1 hòn đảo."
+    },
+    {
+      "input": "grid = [[\"1\",\"1\",\"0\",\"0\",\"0\"],[\"1\",\"1\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"1\",\"0\",\"0\"],[\"0\",\"0\",\"0\",\"1\",\"1\"]]",
+      "output": "3",
+      "explanation": "Có 3 cụm đất liền rời rạc: góc trên trái, ô giữa (2,2), và góc dưới phải."
+    }
+  ],
+  "constraints": [
+    "1 <= len(grid), len(grid[i]) <= 300",
+    "grid[i][j] chỉ là ký tự byte '0' hoặc '1'"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Mỗi hòn đảo chính là một **thành phần liên thông** trên đồ thị lưới 2D gồm các đỉnh `'1'` nối nhau theo 4 hướng. Ta cần đếm xem có bao nhiêu cụm liên thông tách biệt như vậy."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu chỉ kiểm tra cục bộ từng ô `'1'` xem ô bên trái và phía trên có phải `'0'` không thì sẽ đếm sai ngay với đảo hình chữ U hoặc chữ L. Ta bắt buộc phải thăm hết toàn bộ các ô thuộc cùng một đảo mỗi khi phát hiện đảo mới."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duyệt qua mọi tọa độ `(r, c)`. Hễ gặp `grid[r][c] == '1'`, ta chắc chắn đã phát hiện một hòn đảo mới: tăng `count` lên 1 rồi dùng **BFS hoặc DFS** đánh chìm toàn bộ đảo đó thành `'0'` (hoặc ghi vào mảng `visited`). Bất biến: mọi ô `'1'` đã từng thuộc một đảo được đếm đều đã bị đổi thành `'0'`, nên không hòn đảo nào bị đếm lặp."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo `count = 0`.\n2. Lặp `r` từ `0` đến `m - 1`, `c` từ `0` đến `n - 1`:\n   - Nếu `grid[r][c] != '1'`, bỏ qua.\n   - Tăng `count` thêm `1`.\n   - Đổi ngay `grid[r][c] = '0'` và đẩy `(r, c)` vào hàng đợi BFS.\n   - Khi hàng đợi chưa rỗng: lấy `(cr, cc)` ra, xét 4 hướng lân cận `(nr, nc)`. Nếu hợp lệ và `grid[nr][nc] == '1'`, đổi ngay thành `'0'` rồi đẩy vào hàng đợi.\n3. Trả về `count`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nMỗi khi vòng lặp ngoài chạm phải một ô `'1'` chưa thăm, toàn bộ các ô nối 4 hướng với nó thuộc cùng đúng một hòn đảo:\n\n- **Đánh dấu ngay lúc đẩy vào hàng đợi:** Đặt `grid[nr][nc] = '0'` trước khi `append` vào `queue` bảo đảm không có ô nào bị đưa vào hàng đợi hai lần. Với BFS lặp, ta cũng tránh hoàn toàn rủi ro tràn ngăn xếp đệ quy trên lưới lớn toàn đất liền.\n- **Lưu ý kiểu `byte` trong Go:** Phần tử của `grid` là `byte`, nên so sánh với hằng ký tự `'1'` và `'0'` (dấu nháy đơn), không phải số nguyên `1` hay chuỗi `\"1\"`.\n- **Độ phức tạp:** Thời gian `O(m * n)` vì mỗi ô được quét một lần bởi vòng lặp chính và vào hàng đợi tối đa một lần. Bộ nhớ phụ `O(min(m, n))` cho hàng đợi BFS (tối đa `O(m * n)` trong trường hợp tổng quát).",
+  "time_complexity": "O(m * n)",
+  "space_complexity": "O(m * n)",
+  "complexity_options": ["O(1)", "O(m + n)", "O(m * n)", "O((m * n)^2)"],
+  "sample_custom_input": "{\"grid\": [[\"1\", \"1\", \"0\", \"0\", \"0\"], [\"1\", \"1\", \"0\", \"0\", \"0\"], [\"0\", \"0\", \"1\", \"0\", \"0\"], [\"0\", \"0\", \"0\", \"1\", \"1\"]]}"
+}

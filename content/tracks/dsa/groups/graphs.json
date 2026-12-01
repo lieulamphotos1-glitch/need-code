@@ -1,0 +1,150 @@
+{
+  "slug": "graphs",
+  "track_id": "dsa",
+  "title": "Graphs — BFS, DFS, Topo & Union-Find (Đồ thị)",
+  "summary": "Mô hình hóa lưới 2D và quan hệ kết nối thành đồ thị; dùng BFS loang theo lớp (đặc biệt Multi-Source BFS), DFS đệ quy/lặp, Topological Sort (Kahn's BFS / 3 màu) và Union-Find để giải bài toán đường đi ngắn nhất không trọng số, chu trình và thành phần liên thông trong O(V + E).",
+  "invariant": "Mỗi đỉnh hoặc ô lưới được đánh dấu đã thăm ngay tại thời điểm phát hiện (hoặc ngay khi đẩy vào hàng đợi BFS), bảo đảm mỗi đỉnh và mỗi cạnh được xử lý tối đa một lần bất chấp đồ thị có chu trình.",
+  "mental_model_md": "## Bản chất của Graphs — BFS, DFS, Topo & Union-Find\n\nKhác với cây (luôn có gốc duy nhất và không có chu trình), đồ thị cho phép **nhiều đường đi tới cùng một đỉnh** và có thể chứa **chu trình** hoặc **nhiều thành phần rời rạc**. Toàn bộ bài toán đồ thị phỏng vấn cốt lõi quy về 4 công cụ chính:\n\n### 1. Lưới 2D là đồ thị ẩn (Implicit Grid Graph)\n- Mỗi ô `(r, c)` là một đỉnh có tối đa 4 cạnh kề theo mảng hướng `dirs = [(-1,0), (1,0), (0,-1), (0,1)]`.\n- Có thể dùng DFS hoặc BFS để tô loang (`Flood Fill`), đếm thành phần liên thông (`Number of Islands`), hoặc **đảo ngược chiều duyệt từ biên đại dương vào trong** (`Pacific Atlantic Water Flow`) để giảm từ `O((m*n)^2)` xuống `O(m*n)`.\n\n### 2. Multi-Source BFS (BFS đa nguồn loang đồng thời)\n- Khi bài toán hỏi *thời gian tối thiểu để lan truyền đồng thời từ nhiều nguồn* (`Rotting Oranges`), ta đẩy **tất cả các nguồn ban đầu vào cùng một hàng đợi ngay từ phút 0**.\n- Bất biến theo tầng: ở phút thứ `t`, mọi ô đang nằm trong hàng đợi đều có khoảng cách ngắn nhất tới nguồn gần nhất đúng bằng `t`.\n\n### 3. Đồ thị có hướng & Topological Sort (Phát hiện chu trình)\n- Khi có quan hệ phụ thuộc `b -> a` (`Course Schedule`), thứ tự hợp lệ chỉ tồn tại khi đồ thị là DAG (không có chu trình).\n- **Kahn's BFS:** Theo dõi bậc vào `indegree[v]`; bắt đầu từ các đỉnh có `indegree == 0`, xóa dần cạnh đi ra và kiểm tra cuối cùng có thăm đủ `V` đỉnh hay không.\n- **3-color DFS:** Phân biệt 3 trạng thái `0 = chưa thăm`, `1 = đang trên đường đệ quy hiện tại`, `2 = đã kiểm chứng an toàn`.\n\n### 4. Union-Find / Disjoint Set Union (DSU)\n- Khi cần gộp các đỉnh nối với nhau theo danh sách cạnh vô hướng và đếm số thành phần liên thông (`Number of Connected Components`), Union-Find kết hợp **Path Compression** và **Union by Size/Rank** đạt gần `O(1)` cho mỗi thao tác gộp và truy vấn.",
+  "go_template": "// Mau: Multi-Source BFS tren luoi 2D voi 4 huong va danh dau ngay khi day vao hang doi\ndirs := [4][2]int{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}\nqueue := make([][2]int, 0)\nvisited := make([][]bool, rows)\nfor r := range rows {\n\tvisited[r] = make([]bool, cols)\n}\n// Nap tat ca nguon ban dau va danh dau visited ngay lap tuc\nfor _, src := range sources {\n\tvisited[src[0]][src[1]] = true\n\tqueue = append(queue, src)\n}\nsteps := 0\nfor len(queue) > 0 {\n\tsize := len(queue)\n\tfor i := 0; i < size; i++ {\n\t\tcur := queue[0]\n\t\tqueue = queue[1:]\n\t\tfor _, d := range dirs {\n\t\t\tnr, nc := cur[0]+d[0], cur[1]+d[1]\n\t\t\tif nr >= 0 && nr < rows && nc >= 0 && nc < cols && !visited[nr][nc] {\n\t\t\t\tvisited[nr][nc] = true\n\t\t\t\tqueue = append(queue, [2]int{nr, nc})\n\t\t\t}\n\t\t}\n\t}\n\tsteps++\n}",
+  "priority": "core",
+  "stage": 2,
+  "order": 10,
+  "depends_on": ["trees", "backtracking"],
+  "when_to_use": [
+    "Lưới 2D cần tô loang, đếm đảo, hoặc tìm thời gian lan truyền ngắn nhất từ nhiều nguồn cùng lúc",
+    "Đồ thị tổng quát dạng con trỏ hoặc danh sách kề có thể chứa chu trình cần duyệt hoặc sao chép sâu",
+    "Bài toán ràng buộc thứ tự trước - sau trên đồ thị có hướng cần kiểm tra khả thi hoặc sắp xếp topo",
+    "Bài toán danh sách cạnh vô hướng cần gộp nhóm động hoặc đếm số thành phần liên thông"
+  ],
+  "signals": [
+    "lưới 2D di chuyển 4 hướng lên/xuống/trái/phải",
+    "thời gian tối thiểu lan truyền đồng thời (Multi-Source BFS)",
+    "đếm số vùng liên thông hoặc đảo tách biệt",
+    "điều kiện tiên quyết, thứ tự hoàn thành, phát hiện chu trình có hướng",
+    "sao chép sâu cấu trúc đồ thị có chu trình"
+  ],
+  "pitfalls": [
+    "Đánh dấu visited lúc lấy ra khỏi hàng đợi (pop) thay vì lúc đẩy vào (push) khiến cùng một ô bị nạp vào hàng đợi nhiều lần gây TLE/MLE",
+    "Trong Flood Fill quên kiểm tra màu gốc bằng màu mới (orig == color) dẫn tới đệ quy hoặc lặp vô hạn",
+    "Dùng mảng visited 2 trạng thái cho phát hiện chu trình trên đồ thị có hướng thay vì 3 trạng thái (hoặc Kahn's BFS), dễ nhận nhầm cấu trúc hình thoi DAG là chu trình",
+    "Trong Go sửa trực tiếp slice 2D đầu vào mà không kiểm soát hoặc truyền nhầm chiều (r, c) thành (c, r) khi trả tọa độ"
+  ],
+  "visualizer": {
+    "engine": "grid_graph",
+    "title": "Multi-Source BFS — Sóng lan truyền cam hỏng trên lưới 3x4",
+    "steps": [
+      {
+        "label": "Phút 0: Khởi tạo hàng đợi với 2 nguồn cam hỏng",
+        "description": "Đẩy đồng thời cả hai ô cam hỏng ban đầu (0,0) và (2,3) vào hàng đợi BFS. Còn lại 7 ô cam tươi (giá trị 1) và 3 ô trống (giá trị 0).",
+        "state": {
+          "mode": "grid",
+          "grid": [
+            [
+              {"value": "2", "state": "accent"},
+              {"value": "1", "state": "ok"},
+              {"value": "1", "state": "ok"},
+              {"value": "1", "state": "ok"}
+            ],
+            [
+              {"value": "0"},
+              {"value": "0"},
+              {"value": "1", "state": "ok"},
+              {"value": "0"}
+            ],
+            [
+              {"value": "1", "state": "ok"},
+              {"value": "1", "state": "ok"},
+              {"value": "1", "state": "ok"},
+              {"value": "2", "state": "accent"}
+            ]
+          ],
+          "note": "queue = [(0,0), (2,3)] | fresh = 7 | phút = 0"
+        }
+      },
+      {
+        "label": "Phút 1: Sóng BFS lan từ 2 nguồn sang tầng 1",
+        "description": "Xử lý hết lớp đầu gồm (0,0) và (2,3): chúng làm hỏng đồng thời hai ô kề (0,1) và (2,2), rồi đẩy 2 ô mới vào hàng đợi cho phút tiếp theo.",
+        "state": {
+          "mode": "grid",
+          "grid": [
+            [
+              {"value": "2", "state": "err"},
+              {"value": "2", "state": "accent"},
+              {"value": "1", "state": "ok"},
+              {"value": "1", "state": "ok"}
+            ],
+            [
+              {"value": "0"},
+              {"value": "0"},
+              {"value": "1", "state": "ok"},
+              {"value": "0"}
+            ],
+            [
+              {"value": "1", "state": "ok"},
+              {"value": "1", "state": "ok"},
+              {"value": "2", "state": "accent"},
+              {"value": "2", "state": "err"}
+            ]
+          ],
+          "note": "queue = [(0,1), (2,2)] | fresh = 5 | phút = 1"
+        }
+      },
+      {
+        "label": "Phút 2: Hai sóng gặp nhau ở cột 2",
+        "description": "(0,1) lan sang (0,2); đồng thời (2,2) lan lên (1,2) và sang trái (2,1). Mọi ô vừa đổi sang 2 được đánh dấu ngay để hai sóng không lấn lặp nhau.",
+        "state": {
+          "mode": "grid",
+          "grid": [
+            [
+              {"value": "2", "state": "err"},
+              {"value": "2", "state": "err"},
+              {"value": "2", "state": "accent"},
+              {"value": "1", "state": "ok"}
+            ],
+            [
+              {"value": "0"},
+              {"value": "0"},
+              {"value": "2", "state": "accent"},
+              {"value": "0"}
+            ],
+            [
+              {"value": "1", "state": "ok"},
+              {"value": "2", "state": "accent"},
+              {"value": "2", "state": "err"},
+              {"value": "2", "state": "err"}
+            ]
+          ],
+          "note": "queue = [(0,2), (1,2), (2,1)] | fresh = 2 | phút = 2"
+        }
+      },
+      {
+        "label": "Phút 3: Lan tới 2 ô cuối (0,3) và (2,0) — Hoàn tất",
+        "description": "(0,2) làm hỏng (0,3) và (2,1) làm hỏng (2,0), trong khi (1,2) không còn ô tươi kề. Số cam tươi về 0 nên thuật toán dừng với kết quả 3 phút.",
+        "state": {
+          "mode": "grid",
+          "grid": [
+            [
+              {"value": "2", "state": "err"},
+              {"value": "2", "state": "err"},
+              {"value": "2", "state": "err"},
+              {"value": "2", "state": "accent"}
+            ],
+            [
+              {"value": "0"},
+              {"value": "0"},
+              {"value": "2", "state": "err"},
+              {"value": "0"}
+            ],
+            [
+              {"value": "2", "state": "accent"},
+              {"value": "2", "state": "err"},
+              {"value": "2", "state": "err"},
+              {"value": "2", "state": "err"}
+            ]
+          ],
+          "note": "fresh = 0 | hoàn tất ở phút = 3"
+        }
+      }
+    ]
+  }
+}

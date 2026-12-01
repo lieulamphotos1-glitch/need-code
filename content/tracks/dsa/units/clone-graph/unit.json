@@ -1,0 +1,67 @@
+{
+  "slug": "clone-graph",
+  "track_id": "dsa",
+  "group": "graphs",
+  "order": 3,
+  "title": "Clone Graph — Sao chép sâu đồ thị vô hướng",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["sao chép sâu (deep copy) đồ thị có chu trình", "ánh xạ con trỏ nút gốc sang nút bản sao", "duyệt đồ thị BFS hoặc DFS kèm hash map"],
+  "compare": "custom",
+  "io_style": "function",
+  "render_hint": "graph",
+  "no_perf": true,
+  "statement_md": "Cho tham chiếu `node` (`*ds.GraphNode`) tới một đỉnh trong một **đồ thị vô hướng liên thông**, hãy trả về một **bản sao sâu (deep copy)** hoàn chỉnh của đồ thị đó.\n\nMỗi đỉnh trong đồ thị có giá trị nguyên dương duy nhất `Val` (từ `1` đến `N`) và danh sách các đỉnh kề `Neighbors []*ds.GraphNode`. Bản sao sâu không được chia sẻ bất kỳ con trỏ `*ds.GraphNode` nào với đồ thị gốc, đồng thời phải giữ nguyên cấu trúc các cạnh và giá trị đỉnh. Nếu `node` là `nil`, trả về `nil`.",
+  "examples": [
+    {
+      "input": "adjList = [[2,4],[1,3],[2,4],[1,3]]",
+      "output": "[[2,4],[1,3],[2,4],[1,3]]",
+      "explanation": "Đồ thị gồm 4 đỉnh tạo thành một chu trình vuông 1-2-3-4-1. Bản sao phải tạo 4 struct GraphNode mới hoàn toàn."
+    },
+    {
+      "input": "adjList = [[]]",
+      "output": "[[]]",
+      "explanation": "Đồ thị chỉ có 1 đỉnh mang giá trị 1 và không có cạnh nào; vẫn phải cấp phát một GraphNode mới."
+    },
+    {
+      "input": "adjList = []",
+      "output": "[]",
+      "explanation": "Đồ thị rỗng (node == nil) trả về nil."
+    }
+  ],
+  "constraints": [
+    "Số lượng đỉnh N nằm trong khoảng [0, 100]",
+    "1 <= Node.Val <= 100 và mỗi đỉnh có Val phân biệt",
+    "Không có cạnh khuyên (self-loop) hay cạnh song song",
+    "Đồ thị là vô hướng và liên thông"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu **sao chép sâu (deep copy)** một đồ thị có thể chứa **chu trình**. Nếu chỉ tạo bản sao mới mỗi khi gặp một đỉnh kề mà không ghi nhớ đỉnh gốc đã từng được sao chép hay chưa, thuật toán sẽ rơi vào vòng lặp vô hạn."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu chỉ dùng một tập `visited` kiểu `bool` để tránh lặp, khi gặp lại một đỉnh đã thăm qua cạnh ngược trong chu trình, ta không biết con trỏ tới **nút bản sao tương ứng** của nó nằm ở đâu để nối vào danh sách `Neighbors`."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng một bảng băm `cloned` ánh xạ trực tiếp **`con trỏ nút gốc -> con trỏ nút bản sao`**. Bất biến quan trọng: **tạo nút bản sao và lưu ngay `cloned[u] = copyU` trước khi duyệt các đỉnh kề của `u`**. Khi gặp lại bất kỳ đỉnh nào đã có trong `cloned`, ta lấy ngay con trỏ bản sao trong `O(1)` để nối cạnh mà không duyệt lại."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `node` là `nil`, trả về `nil`.\n2. Khởi tạo bảng băm `cloned` ánh xạ `*GraphNode -> *GraphNode`.\n3. Tạo bản sao cho `node`, lưu `cloned[node] = bản sao mới` và đưa `node` vào hàng đợi BFS.\n4. Khi hàng đợi chưa rỗng:\n   - Lấy đỉnh `cur` ở đầu hàng đợi.\n   - Với mỗi đỉnh kề `nb` trong `cur.Neighbors`:\n     - Nếu `nb` chưa có trong `cloned`: tạo bản sao mới cho `nb`, lưu `cloned[nb]` và đẩy `nb` vào hàng đợi.\n     - Thêm `cloned[nb]` vào `cloned[cur].Neighbors`.\n5. Trả về `cloned[node]`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nĐiểm mấu chốt khi sao chép sâu đồ thị có chu trình là bảng băm `cloned := make(map[*ds.GraphNode]*ds.GraphNode)` vừa đóng vai trò tập `visited`, vừa cung cấp ngay tham chiếu bản sao trong `O(1)`:\n\n- **Tránh lặp vô hạn khi có chu trình:** Luôn đăng ký `cloned[nb] = &ds.GraphNode{Val: nb.Val}` **trước** khi đẩy `nb` vào hàng đợi (hoặc trước khi đệ quy sang `nb`). Nhờ vậy, cạnh ngược quay về đỉnh đang duyệt tìm thấy ngay bản sao trong bảng băm.\n- **Kiểm chứng bản sao sâu thực sự:** Trả về trực tiếp `node` hoặc gán `copy.Neighbors = node.Neighbors` sẽ chia sẻ con trỏ với đồ thị gốc và bị hàm kiểm tra `ds.GraphsEqualDeep` từ chối ngay.\n- **Độ phức tạp:** Thời gian `O(V + E)` vì mỗi đỉnh được tạo một lần và mỗi cạnh được nối đúng một lần theo từng chiều. Bộ nhớ phụ `O(V)` cho bảng băm `cloned` và hàng đợi BFS.",
+  "time_complexity": "O(V + E)",
+  "space_complexity": "O(V)",
+  "complexity_options": ["O(V)", "O(E)", "O(V + E)", "O(V * E)", "O(V^2)"],
+  "sample_custom_input": "{\"adjList\": [[2, 4], [1, 3], [2, 4], [1, 3]]}"
+}
