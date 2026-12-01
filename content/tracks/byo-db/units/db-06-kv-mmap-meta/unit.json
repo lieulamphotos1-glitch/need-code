@@ -1,0 +1,44 @@
+{
+  "slug": "db-06-kv-mmap-meta",
+  "track_id": "byo-db",
+  "group": "byodb-phase-03",
+  "order": 6,
+  "title": "Kho KV bền vững: mmap, Meta Page 0 & Trình tự fsync chống crash (Chương 06)",
+  "priority": "core",
+  "workspace_group": "byo-db",
+  "previous_unit": "db-05-btree-delete-merge",
+  "touched_files": ["kv.go"],
+  "race": false,
+  "signals": [
+    "DB_SIG = BuildYourOwnDB06 và Meta Page 32 byte tại trang 0",
+    "mmap.chunks mở rộng gấp đôi không vô hiệu con trỏ cũ",
+    "trình tự writeData -> fsync -> writeMeta -> fsync",
+    "updateOrRevert khôi phục bộ nhớ khi lỗi IO"
+  ],
+  "statement_md": "## Bối cảnh (Chương 06)\n\nMốc này nối trực tiếp `BTree` của Giai đoạn 2 xuống đĩa bằng tệp ánh xạ bộ nhớ (`mmap`) và trang siêu dữ liệu cố định (Meta Page 0).\n\n### Bố cục Meta Page 0 (32 byte)\n```text\n| DB_SIG (16B: \"BuildYourOwnDB06\") | root (8B LE) | flushed (8B LE) |\n```\n\n- Trang `0` luôn dành cho Meta Page; tệp rỗng khởi tạo `page.flushed = 1`, `tree.root = 0`.\n- `mmap` tăng dung lượng theo lũy thừa hai bắt đầu từ `mmapInitSize` (`64 << 20`) và nối thêm phân đoạn vào `mmap.chunks` mà **không** `munmap` các phân đoạn cũ.\n- Mỗi lần `Set` hoặc `Del` phải tuân thủ tuyệt đối trình tự 2 pha: ghi toàn bộ trang dữ liệu mới (`offset >= 4096`) -> `fsync` -> ghi Meta Page (`offset == 0`) -> `fsync`.\n\n### Yêu cầu cài đặt (`kv.go` — `package byodb`)\n1. Khai báo `const DB_SIG = \"BuildYourOwnDB06\"` và `var mmapInitSize = 64 << 20`.\n2. Định nghĩa `type KV struct` chứa `Path string`, `file *os.File`, `tree BTree`, `mmap struct{ total int; chunks [][]byte }`, `page struct{ flushed uint64; temp [][]byte }`, `failed bool`, cùng hai hook kiểm thử `writeAtFn func([]byte, int64) (int, error)` và `fsyncFn func(*os.File) error`.\n3. Cài đặt `Open() error`, `Close() error`, `Get(key []byte) ([]byte, bool)`, `Set(key []byte, val []byte) error`, `Del(key []byte) (bool, error)` cùng các hàm nội bộ `extendMmap`, `saveMeta`, `loadMeta`, `readRoot`, `pageRead`, `pageAppend`, `writePages`, `updateRoot`, `updateFile`, `updateOrRevert`.\n\n### Khác với sách\n- Sách gọi trực tiếp `syscall.Open` / `syscall.Pwrite` / `syscall.Fsync` với trường `fd int`. Mốc này chuẩn hóa bằng `os.OpenFile`, `(*os.File).WriteAt`, `(*os.File).Sync` và chỉ giữ duy nhất một trường `file *os.File` (tránh lặp `fd int`), đồng thời đồng bộ thư mục cha khi tạo tệp mới.\n- Bổ sung biến gói `var mmapInitSize = 64 << 20` (mặc định đúng 64MB như sách, bài kiểm thử hạ xuống `64 << 10` để kiểm chứng mở rộng `>= 3` chunk trên đĩa nhỏ) và hai hook tùy chọn `writeAtFn`, `fsyncFn` để kiểm định chính xác thứ tự `writeData -> fsync -> writeMeta -> fsync` cũng như nhánh phục hồi lỗi `updateOrRevert`.\n\n### Trực quan hóa sống (Live Trace)\nBộ kiểm thử phát snapshot `trace.BTree` đọc trực tiếp từ các trang `mmap` sau khi đóng và mở lại tệp DB.",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu thiết kế",
+      "body_md": "Tách riêng helper `writeAt(p, off)` và `syncFile()` gọi `writeAtFn`/`fsyncFn` nếu khác `nil`, ngược lại rơi về `db.file.WriteAt`/`db.file.Sync`. Mọi thao tác ghi trang và ghi Meta Page đều đi qua đúng hai helper này."
+    },
+    {
+      "level": 2,
+      "title": "Nút thắt khi mở rộng mmap",
+      "body_md": "Không bao giờ `munmap` chunk cũ khi mở rộng kích thước tệp. Tính `alloc := max(db.mmap.total, mmapInitSize)` rồi nhân đôi tới khi `db.mmap.total + alloc >= size`, sau đó `syscall.Mmap` một chunk mới từ offset `db.mmap.total`."
+    },
+    {
+      "level": 3,
+      "title": "Bất biến hai pha fsync & phục hồi updateOrRevert",
+      "body_md": "Trước khi gọi `tree.Insert`/`tree.Delete`, chụp `meta := saveMeta(db)`. Nếu `updateFile` trả lỗi, đặt `db.failed = true`, gọi `loadMeta(db, meta)` và xóa sạch `db.page.temp`. Ở lần ghi kế tiếp khi `db.failed == true`, phải ghi lại `meta` cũ và `fsync` trước khi tiếp tục."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước",
+      "body_md": "1. `Open`: kiểm tra tệp đã tồn tại chưa, mở bằng `os.OpenFile(db.Path, os.O_RDWR|os.O_CREATE, 0o644)`; nếu mới tạo thì `Sync()` thư mục cha; đọc kích thước bằng `Stat()`, gọi `extendMmap` nếu `size > 0`, gọi `readRoot`, gắn `db.tree.get = db.pageRead`, `db.tree.new = db.pageAppend`, `db.tree.del` rỗng.\n2. `readRoot`: nếu `fileSize == 0` đặt `flushed = 1`, `root = 0`; ngược lại kiểm tra bội số `4096`, chữ ký `DB_SIG`, nạp `root` và `flushed`, kiểm tra biên hợp lệ.\n3. `pageRead(ptr)`: nếu `ptr >= db.page.flushed` đọc từ `db.page.temp[ptr - db.page.flushed]`, ngược lại dò qua `db.mmap.chunks` trừ dần kích thước từng chunk.\n4. `updateFile`: `writePages` -> `syncFile` -> `updateRoot` -> `syncFile`.\n5. `Close`: duyệt `db.mmap.chunks` gọi `syscall.Munmap`, đặt lại slice về `nil`, rồi đóng `db.file`."
+    }
+  ],
+  "explanation_md": "## Bài học cốt lõi của Lưu trữ bền vững (Chương 06)\n\n- **Tại sao cần hai lần `fsync`?** Lần `fsync` thứ nhất đảm bảo toàn bộ trang dữ liệu mới nằm chắc trên đĩa trước khi trang Meta Page 0 chuyển con trỏ `root` sang cây mới; nếu mất điện giữa chừng, `root` cũ vẫn nguyên vẹn. Lần `fsync` thứ hai đảm bảo Meta Page mới đã bền vững trước khi trả thành công cho ứng dụng.\n- **Chiến lược `mmap.chunks`:** Nối thêm vùng ánh xạ mới với kích thước gấp đôi giúp số lần gọi `mmap` chỉ là `O(log FileSize)` mà không bao giờ làm hỏng con trỏ đang đọc từ các chunk cũ.",
+  "time_complexity": "O(log n) mỗi truy vấn, O(log FileSize) lần mở rộng mmap",
+  "space_complexity": "O(số trang đã ghi)"
+}

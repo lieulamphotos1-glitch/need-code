@@ -1,0 +1,44 @@
+{
+  "slug": "db-07-freelist-reuse",
+  "track_id": "byo-db",
+  "group": "byodb-phase-03",
+  "order": 7,
+  "title": "Free List: Thu hồi & Tái sử dụng trang 4KB trên đĩa (Chương 07)",
+  "priority": "core",
+  "workspace_group": "byo-db",
+  "previous_unit": "db-06-kv-mmap-meta",
+  "touched_files": ["freelist.go", "kv.go"],
+  "race": false,
+  "signals": [
+    "danh sách liên kết 4KB LNode trên đĩa (mỗi mục 8B)",
+    "DB_SIG = BuildYourOwnDB07 và Meta Page 64 byte",
+    "SetMaxSeq ngăn tái sử dụng trang thuộc root cũ trước khi commit",
+    "KV.page.updates map + pageAlloc + pageWrite + onPageWrite"
+  ],
+  "statement_md": "## Bối cảnh (Chương 07)\n\nỞ `db-06`, kho KV chỉ nối thêm trang vào cuối tệp (`pageAppend`) nên tệp phình to mãi ngay cả khi bạn liên tục cập nhật hoặc xóa cùng một tập khóa. Chương 07 khắc phục điều này bằng một **Free List lưu ngay trên đĩa** dạng danh sách liên kết các trang 4KB (`LNode`) tự quản lý chính mình.\n\n### Bố cục trang `LNode` & Meta Page 64 byte\n- `LNode []byte`: `| next (8B) | pointers (n * 8B) | unused |`, với `FREE_LIST_HEADER = 8`, `FREE_LIST_CAP = (BTREE_PAGE_SIZE - FREE_LIST_HEADER) / 8` (`511` con trỏ/trang).\n- Meta Page 0 nâng lên **64 byte** với chữ ký `DB_SIG = \"BuildYourOwnDB07\"`: `sig(16) | root(8) | flushed(8) | headPage(8) | headSeq(8) | tailPage(8) | tailSeq(8)`.\n- Danh sách luôn có ít nhất 1 nút (khi tệp rỗng, đặt `page.flushed = 2`, `headPage = tailPage = 1`).\n\n### Yêu cầu cài đặt & Nâng cấp tệp hiện có (`freelist.go`, `kv.go` — `package byodb`)\nMốc này thêm mới `freelist.go` và nâng cấp tệp `kv.go` sẵn có trong workspace (trong lúc đang nâng cấp `kv.go`, lỗi biên dịch tạm thời là bình thường; hãy đối chiếu chi tiết tại tab chỉ đọc **\"Khung chương này\"**):\n1. **`freelist.go`:**\n   - `type LNode []byte`, `FREE_LIST_HEADER = 8`, `FREE_LIST_CAP = (BTREE_PAGE_SIZE - FREE_LIST_HEADER) / 8`.\n   - `getNext`, `setNext`, `getPtr`, `setPtr`, `seq2idx(seq uint64) int`.\n   - `type FreeList struct` gồm các callback `get`, `new`, `set` và trạng thái `headPage`, `headSeq`, `tailPage`, `tailSeq`, `maxSeq`.\n   - `SetMaxSeq()`, `flPop(fl *FreeList) (ptr uint64, head uint64)`, `PopHead() uint64`, `PushTail(ptr uint64)`.\n2. **`kv.go` (các trường và phương thức cần nâng cấp):**\n   - Đổi `const DB_SIG = \"BuildYourOwnDB07\"` và nâng `saveMeta`/`loadMeta`/`readRoot` lên 64 byte (gồm 4 trường FreeList; `loadMeta`/`readRoot` đồng bộ `db.free.SetMaxSeq()`).\n   - Thêm trường `free FreeList` và hook `onPageWrite func(ptr uint64)` vào `KV`.\n   - Nâng cấp `KV.page` từ `{flushed, temp}` sang `{flushed uint64; nappend uint64; updates map[uint64][]byte}`.\n   - Cài đặt `pageRead`, `pageReadFile`, `pageAppend`, `pageAlloc` (ưu tiên `db.free.PopHead()`), `pageWrite` (cho cập nhật in-place nút `LNode`).\n   - Trong `Open()`: gắn `db.tree.new = db.pageAlloc`, `db.tree.del = db.free.PushTail`, `db.free.get = db.pageRead`, `db.free.new = db.pageAppend`, `db.free.set = db.pageWrite`.\n   - Trong `writePages`: gọi `db.onPageWrite(ptr)` (nếu khác `nil`) trước khi ghi từng trang trong `db.page.updates`.\n   - Trong `updateFile`: gọi `db.free.SetMaxSeq()` **sau khi** `updateRoot` và `fsync` hoàn tất.\n\n### Khác với sách\n- Sách giữ nguyên chuỗi chữ ký `DB_SIG` qua các chương nhưng mở rộng Meta Page từ 32 byte lên 64 byte. Mốc này dùng rõ `DB_SIG = \"BuildYourOwnDB07\"` để phân biệt định dạng Meta Page 64 byte của Chương 07 với định dạng 32 byte của Chương 06.\n- Bổ sung hook tùy chọn `onPageWrite func(ptr uint64)` trên `KV` để bài kiểm thử xác minh không có bất kỳ trang B+Tree nào thuộc `root` cũ bị ghi đè tại chỗ trước khi cập nhật Meta Page (riêng các trang `LNode` của FreeList được cập nhật in-place nối đuôi theo đúng thiết kế Chương 07).",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu thiết kế",
+      "body_md": "Số thứ tự `headSeq` và `tailSeq` tăng đơn điệu mãi không quay vòng, còn chỉ số thực trong nút 4KB là `seq % FREE_LIST_CAP`. Nhờ đó `headSeq == maxSeq` kiểm tra ngay lập tức xem còn phần tử an toàn nào để lấy ra hay không."
+    },
+    {
+      "level": 2,
+      "title": "Vì sao không được lấy ngay trang vừa giải phóng?",
+      "body_md": "Trong cùng một lần `Set`/`Del`, các trang cũ vừa bị `BTree.del` đẩy vào `PushTail` vẫn đang thuộc về `root` cũ trên đĩa. Nếu lấy lại chúng ghi đè ngay trước khi `updateRoot` + `fsync`, crash giữa chừng sẽ phá hủy cả cây cũ!"
+    },
+    {
+      "level": 3,
+      "title": "Bất biến danh sách không bao giờ rỗng & SetMaxSeq",
+      "body_md": "Khi `PushTail` lấp đầy nút đuôi (`seq2idx(fl.tailSeq) == 0`), lập tức gắn một nút đuôi mới (ưu tiên lấy bằng `flPop` trước khi gọi `fl.new`) để `fl.headPage` không bao giờ trở thành `0`. Gọi `db.free.SetMaxSeq()` ở cuối `updateFile` sau lần `fsync` thứ hai."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước",
+      "body_md": "1. Trong `flPop`: nếu `headSeq == maxSeq` trả `(0, 0)`; đọc `ptr = LNode(fl.get(headPage)).getPtr(seq2idx(headSeq))`; tăng `headSeq`; nếu `seq2idx(headSeq) == 0`, lưu `head = headPage`, dời `headPage = node.getNext()`.\n2. Trong `PopHead`: gọi `ptr, head := flPop(fl)`; nếu `head != 0` gọi `fl.PushTail(head)` để tái chế chính nút đầu vừa cạn.\n3. Trong `PushTail`: ghi `ptr` vào `LNode(fl.set(tailPage))` tại `seq2idx(tailSeq)`, tăng `tailSeq`; nếu đầy nút đuôi thì lấy/cấp nút `next`, nối `setNext(next)`, cập nhật `tailPage = next`, và nếu `head != 0` thì ghi `head` vào vị trí `0` của nút đuôi mới.\n4. Trong `KV`: nâng cấp `page.updates` map, `pageAlloc` thử `PopHead()` trước `pageAppend`, `pageWrite` sao chép trang hiện có vào `page.updates`, và gọi `onPageWrite(ptr)` khi `writePages` ghi từng trang xuống đĩa."
+    }
+  ],
+  "explanation_md": "## Bài học cốt lõi của Free List trên đĩa (Chương 07)\n\n- **Dung lượng tệp hội tụ ổn định:** Nhờ `PopHead` tái sử dụng trang giải phóng từ các giao dịch trước, các chu kỳ thêm/xóa lặp lại sẽ tái tuần hoàn đúng nhóm trang cũ thay vì làm tệp phình vô hạn.\n- **An toàn Copy-on-Write kết hợp in-place append trên `LNode`:** Các trang B+Tree thuộc `root` cũ hoàn toàn bất biến nhờ chốt chặn `maxSeq`; chỉ phần vùng trống phía sau `tailSeq` của trang `LNode` được ghi nối tiếp in-place nên không ảnh hưởng tới ảnh chụp hợp lệ trước đó.",
+  "time_complexity": "O(1) cho PopHead / PushTail",
+  "space_complexity": "O(số trang đang sử dụng)"
+}
