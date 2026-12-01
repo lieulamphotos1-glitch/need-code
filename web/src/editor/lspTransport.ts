@@ -71,6 +71,10 @@ export function createWebSocketLspSession(
     rootUri,
     timeout: 8000,
     extensions: languageServerExtensions(),
+    notificationHandlers: {
+      "window/showMessage": () => true,
+      "window/logMessage": () => true,
+    },
   });
   client.connect(transport);
 
