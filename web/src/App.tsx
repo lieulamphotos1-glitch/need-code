@@ -7,6 +7,10 @@ import { UnlockGate } from "./components/UnlockGate";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { usePreferences } from "./hooks/usePreferences";
 import { useTheme } from "./hooks/useTheme";
+import { GroupPage } from "./pages/GroupPage";
+import { RoadmapPage } from "./pages/RoadmapPage";
+import { TodayPage } from "./pages/TodayPage";
+import { WorkspacePage } from "./pages/WorkspacePage";
 
 function ShellContent() {
   const [authChecked, setAuthChecked] = useState(false);
@@ -65,22 +69,29 @@ function ShellContent() {
       <Routes>
         <Route
           path="/"
+          element={<TodayPage prefs={prefs} onUpdatePrefs={updatePrefs} />}
+        />
+        <Route
+          path="/roadmap"
+          element={<RoadmapPage onTrackLoaded={setActiveTrack} />}
+        />
+        <Route
+          path="/groups/:slug"
+          element={<GroupPage onTrackLoaded={setActiveTrack} />}
+        />
+        <Route
+          path="/units/:slug"
           element={
-            <main style={{ maxWidth: "960px", margin: "0 auto", padding: "32px 20px", width: "100%" }}>
-              <h1 style={{ fontSize: "20px", fontWeight: 600, marginBottom: "8px" }}>Hôm nay</h1>
-              <p style={{ color: "var(--text-secondary)" }}>
-                Sẵn sàng tải hàng đợi ôn tập và bài kế tiếp.
-              </p>
-            </main>
+            <WorkspacePage
+              prefs={prefs}
+              onUpdatePrefs={updatePrefs}
+              onTrackLoaded={setActiveTrack}
+            />
           }
         />
         <Route
           path="*"
-          element={
-            <main style={{ maxWidth: "960px", margin: "0 auto", padding: "32px 20px", width: "100%" }}>
-              <p style={{ color: "var(--text-secondary)" }}>Đang tải trang...</p>
-            </main>
-          }
+          element={<TodayPage prefs={prefs} onUpdatePrefs={updatePrefs} />}
         />
       </Routes>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
