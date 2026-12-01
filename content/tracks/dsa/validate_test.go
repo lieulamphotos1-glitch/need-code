@@ -540,13 +540,12 @@ func TestPerfCalibration(t *testing.T) {
 }
 
 func TestDSACountTarget(t *testing.T) {
-	if os.Getenv("NEEDCODE_VERIFY_COMPLETE") != "1" {
-		t.Skip("bật NEEDCODE_VERIFY_COMPLETE=1 (khóa vô điều kiện ở Task 17)")
-	}
 	groups, units, _ := loadDSAGroupsAndUnits(t)
 
+	groupStage := make(map[string]int, len(groups))
 	patternCount := 0
 	for _, g := range groups {
+		groupStage[g.Slug] = g.Stage
 		if g.Slug != "go-toolkit" {
 			patternCount++
 		}
@@ -559,12 +558,14 @@ func TestDSACountTarget(t *testing.T) {
 	dsaCount := 0
 	perfCount := 0
 	noPerfCount := 0
+	stageCount := map[int]int{}
 	for _, u := range units {
 		if u.Group == "go-toolkit" {
 			toolkitCount++
 			continue
 		}
 		dsaCount++
+		stageCount[groupStage[u.Group]]++
 		if u.NoPerf {
 			noPerfCount++
 		} else {
@@ -576,6 +577,9 @@ func TestDSACountTarget(t *testing.T) {
 	}
 	if dsaCount != 81 {
 		t.Errorf("cần đúng 81 DSA units, nhận %d", dsaCount)
+	}
+	if stageCount[1] != 29 || stageCount[2] != 32 || stageCount[3] != 20 {
+		t.Errorf("cần đúng phân bổ chặng 29/32/20, nhận %d/%d/%d", stageCount[1], stageCount[2], stageCount[3])
 	}
 	if perfCount != 42 || noPerfCount != 39 {
 		t.Errorf("cần đúng 42 perf + 39 no_perf, nhận %d perf + %d no_perf", perfCount, noPerfCount)
