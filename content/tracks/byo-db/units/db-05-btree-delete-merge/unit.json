@@ -1,0 +1,44 @@
+{
+  "slug": "db-05-btree-delete-merge",
+  "track_id": "byo-db",
+  "group": "byodb-phase-02",
+  "order": 5,
+  "title": "B+Tree Copy-on-Write: Xóa khóa, Gộp trang & Cân bằng (Chương 05)",
+  "priority": "core",
+  "workspace_group": "byo-db",
+  "previous_unit": "db-04-btree-insert-split",
+  "touched_files": ["btree.go"],
+  "race": false,
+  "signals": [
+    "leafDelete xóa khóa theo mô hình Copy-on-Write",
+    "shouldMerge ngưỡng BTREE_PAGE_SIZE / 4 và nodeMerge",
+    "rút gọn chiều cao gốc khi nút nội chỉ còn 1 con",
+    "kiểm thử đối chiếu map oracle 1,500 thao tác"
+  ],
+  "statement_md": "## Bối cảnh (Chương 05)\n\nMốc này mở rộng trực tiếp tệp `btree.go` bạn đã viết ở `db-04` bằng toàn bộ cơ chế xóa khóa và gộp trang của Chương 05. Khi xóa một khóa làm trang con tụt xuống dưới ngưỡng `BTREE_PAGE_SIZE / 4`, nút cha kiểm tra anh em trái hoặc phải; nếu gộp hai trang vừa khít `4096` byte, ta gộp lại thành một trang duy nhất và giải phóng cả hai trang cũ qua `tree.del`.\n\n### Nâng cấp tệp hiện có (`btree.go` — `package byodb`)\nMốc này bổ sung các hàm mới vào tệp `btree.go` sẵn có trong workspace (trong lúc bạn đang gõ dở các chữ ký mới, lỗi biên dịch tạm thời là hoàn toàn bình thường; bạn luôn có thể xem đối chiếu ở tab chỉ đọc **\"Khung chương này\"**):\n1. `leafDelete(new BNode, old BNode, idx uint16)`: sao chép nút lá bỏ qua phần tử tại `idx`.\n2. `nodeMerge(new BNode, left BNode, right BNode)`: gộp toàn bộ khóa của `left` và `right` vào `new`.\n3. `nodeReplace2Kid(new BNode, old BNode, idx uint16, ptr uint64, key []byte)`: thay hai nhánh liên tiếp `[idx, idx+1]` trong nút nội bằng một nhánh duy nhất `(ptr, key)`.\n4. `shouldMerge(tree *BTree, node BNode, idx uint16, updated BNode) (int, BNode)`: nếu `updated.nbytes() > BTREE_PAGE_SIZE/4` trả `(0, nil)`; ngược lại thử anh em trái (`idx > 0`, trả `-1`) hoặc anh em phải (`idx+1 < node.nkeys()`, trả `+1`) khi `sibling.nbytes() + updated.nbytes() - HEADER <= BTREE_PAGE_SIZE`.\n5. `treeDelete(tree *BTree, node BNode, key []byte) BNode` (và trợ giúp `nodeDelete`): trả `BNode{}` nếu khóa không tồn tại (không cấp phát hay giải phóng trang nào!).\n6. `(tree *BTree) Delete(key []byte) bool`: gọi `treeDelete`; nếu gốc nội sau khi xóa chỉ còn 1 con (`btype == BNODE_NODE && nkeys == 1`), hạ `tree.root = updated.getPtr(0)` để giảm chiều cao cây!\n\n### Trực quan hóa sống (Live Trace)\nBộ kiểm thử phát ảnh chụp `trace.BTree` trước và sau làn sóng xóa/gộp trang để bạn quan sát cây co chiều cao trực tiếp.",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu thiết kế",
+      "body_md": "Nếu khóa cần xóa không tồn tại trong cây, `treeDelete` phải trả về lát cắt rỗng `BNode{}` để các tầng cha biết mà dừng sớm, không gọi `tree.del` hay sao chép trang dư thừa."
+    },
+    {
+      "level": 2,
+      "title": "Lỗi hay gặp khi tính kích thước gộp",
+      "body_md": "Khi gộp hai nút `left` và `right`, phần `HEADER` (4 byte) chỉ xuất hiện một lần ở nút kết quả, nên tổng kích thước sau gộp đúng bằng `left.nbytes() + right.nbytes() - HEADER`."
+    },
+    {
+      "level": 3,
+      "title": "Bất biến giữ khóa Sentinel & hạ tầng gốc",
+      "body_md": "Vì khóa đầu tiên ở nút lá ngoài cùng bên trái luôn là sentinel `\"\"` và `Delete` từ chối khóa rỗng (`len(key) == 0`), nhánh `idx == 0` không bao giờ bị xóa sạch. Nếu một nút con khác trở nên rỗng (`updated.nkeys() == 0`), `updated.nbytes() == HEADER` nên `shouldMerge` với anh em trái luôn thành công (trừ trường hợp nút cha chỉ còn 1 con ở mức gốc)."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước",
+      "body_md": "1. `leafDelete`: đặt header `old.nkeys()-1`, copy `[0..idx]` và `[idx+1..nkeys-1]` sang `idx`.\n2. `nodeMerge`: đặt header `left.btype(), left.nkeys()+right.nkeys()`, copy toàn bộ `left` vào `0` và toàn bộ `right` vào `left.nkeys()`.\n3. `nodeReplace2Kid`: đặt header `old.nkeys()-1`, copy `[0..idx]`, ghi `(ptr, key)` tại `idx`, copy `[idx+2..nkeys-1]` sang `idx+1`.\n4. `nodeDelete`: gọi đệ quy `treeDelete` trên con `idx`; nếu rỗng trả rỗng; gọi `tree.del(kptr)`; xét kết quả `shouldMerge`: `-1` gộp `sibling + updated` (và `tree.del` anh em trái), `+1` gộp `updated + sibling` (và `tree.del` anh em phải), `0` thay 1 con bình thường bằng `nodeReplaceKidN`.\n5. `Delete`: nếu `updated` rỗng trả `false`; gọi `tree.del(tree.root)`; nếu `updated.btype() == BNODE_NODE && updated.nkeys() == 1` gán `tree.root = updated.getPtr(0)`, ngược lại `tree.root = tree.new(updated)`."
+    }
+  ],
+  "explanation_md": "## Bài học cốt lõi của Xóa & Gộp trang B+Tree (Chương 05)\n\n- **Ngưỡng `BTREE_PAGE_SIZE / 4` chống dao động tách-gộp (thrashing):** Nếu gộp ngay tại 50%, việc xen kẽ 1 lệnh chèn và 1 lệnh xóa quanh ranh giới sẽ khiến trang tách rồi gộp liên tục. Hạ ngưỡng gộp xuống 25% tạo vùng đệm trễ (hysteresis) ổn định.\n- **Kiểm chứng bất biến toàn diện bằng Oracle:** Chạy 1,500 thao tác chèn/cập nhật/xóa ngẫu nhiên có seed cố định đối chiếu với `map[string]string` chuẩn và kiểm tra chiều cao đồng đều, thứ tự khóa tăng ngặt và tổng số trang sống bằng đúng số trang reachable giúp bắt sạch mọi lỗi rò rỉ trang hay gãy con trỏ.",
+  "time_complexity": "O(log n)",
+  "space_complexity": "O(log n) trang mới mỗi lần xóa"
+}

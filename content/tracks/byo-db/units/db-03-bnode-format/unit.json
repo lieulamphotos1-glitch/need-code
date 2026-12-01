@@ -1,0 +1,43 @@
+{
+  "slug": "db-03-bnode-format",
+  "track_id": "byo-db",
+  "group": "byodb-phase-02",
+  "order": 3,
+  "title": "Định dạng trang nhị phân 4KB BNode (Chương 03–04)",
+  "priority": "core",
+  "workspace_group": "byo-db",
+  "previous_unit": "",
+  "touched_files": ["bnode.go"],
+  "race": false,
+  "signals": [
+    "BNode []byte kích thước 4096 byte",
+    "header 4 byte, pointers 8 byte, offsets 2 byte (1-indexed)",
+    "nodeAppendKV và nodeAppendRange sao chép bất biến"
+  ],
+  "statement_md": "## Bối cảnh (Chương 03–04)\n\nĐây là mốc đầu tiên thuộc workspace liên tục `byo-db` (`package byodb`). Toàn bộ các mốc từ `db-03` đến `db-15` sẽ tiến hóa trực tiếp trên cùng một gói Go.\n\nĐể đọc/ghi trang 4KB xuống đĩa không cần tuần tự hóa JSON hay cấp phát hàng nghìn con trỏ Go, sách biểu diễn mỗi nút của B+Tree là một mảng byte phẳng `type BNode []byte` theo bố cục nhị phân little-endian:\n\n```text\n| type (2B) | nkeys (2B) | pointers (nkeys * 8B) | offsets (nkeys * 2B) | key-values | unused |\n```\n\nMỗi mục key-value nằm nối tiếp nhau với định dạng:\n\n```text\n| klen (2B) | vlen (2B) | key (klen B) | val (vlen B) |\n```\n\n- `offsets` được đánh chỉ số 1-based: `getOffset(0) == 0`; với `1 <= idx <= nkeys`, `getOffset(idx)` lưu **vị trí kết thúc của mục KV thứ `idx-1`** tính tương đối từ đầu vùng `key-values` (cũng chính là vị trí bắt đầu của mục KV thứ `idx`). Do đó `kvPos(nkeys)` chính là tổng số byte đã dùng `nbytes()`.\n\n### Yêu cầu cài đặt (`bnode.go` — `package byodb`)\nGiữ nguyên các hằng số chuẩn sách (`HEADER = 4`, `BTREE_PAGE_SIZE = 4096`, `BTREE_MAX_KEY_SIZE = 1000`, `BTREE_MAX_VAL_SIZE = 3000`, `BNODE_NODE = 1`, `BNODE_LEAF = 2`) và cài đặt đầy đủ các phương thức/hàm trên `BNode`:\n1. Header: `btype() uint16`, `nkeys() uint16`, `setHeader(btype uint16, nkeys uint16)`.\n2. Con trỏ con: `getPtr(idx uint16) uint64`, `setPtr(idx uint16, val uint64)`.\n3. Bảng offset: `offsetPos(node BNode, idx uint16) uint16`, `getOffset(idx uint16) uint16`, `setOffset(idx uint16, offset uint16)`.\n4. Đọc KV & kích thước: `kvPos(idx uint16) uint16`, `getKey(idx uint16) []byte`, `getVal(idx uint16) []byte`, `nbytes() uint16`.\n5. Ghi KV bất biến sang nút mới: `nodeAppendKV(new BNode, idx uint16, ptr uint64, key []byte, val []byte)` và `nodeAppendRange(new BNode, old BNode, dstNew uint16, srcOld uint16, n uint16)`.\n\n### Trực quan hóa sống (Live Trace)\nMỗi lần chạy test (kể cả khi fail), bộ kiểm thử sẽ giải mã trực tiếp mảng byte `BNode` của bạn vào tab **Trực quan sống** để bạn soi từng vùng `Header`, `Pointers`, `Offsets`, `KV[i]` và mã hex thực tế.",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu thiết kế",
+      "body_md": "Mọi trường số nguyên 16-bit và 64-bit trong `BNode` đều mã hóa theo chuẩn `binary.LittleEndian`. Kích thước đầu trang trước vùng `key-values` luôn bằng `HEADER + 8*nkeys + 2*nkeys`."
+    },
+    {
+      "level": 2,
+      "title": "Lỗi hay gặp với mảng offsets",
+      "body_md": "Không lưu `offset` của khóa đầu tiên (vì nó luôn bằng `0`). Do đó chỉ số `idx` truyền vào `getOffset`/`setOffset` nằm trong `[1, nkeys]` và chiếm vị trí byte `HEADER + 8*nkeys + 2*(idx-1)`."
+    },
+    {
+      "level": 3,
+      "title": "Bất biến khi gọi nodeAppendKV",
+      "body_md": "`nodeAppendKV` phải được gọi theo thứ tự `idx` tăng dần từ `0`, vì nó dùng `new.kvPos(idx)` (phụ thuộc `new.getOffset(idx)`) để ghi KV rồi cập nhật `new.setOffset(idx+1, new.getOffset(idx) + 4 + uint16(len(key)+len(val)))`."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước",
+      "body_md": "1. `btype`/`nkeys`/`setHeader` đọc/ghi `uint16` tại `[0:2]` và `[2:4]`.\n2. `getPtr`/`setPtr` đọc/ghi `uint64` tại `HEADER + 8*idx`.\n3. `offsetPos(node, idx)` trả về `HEADER + 8*node.nkeys() + 2*(idx-1)` (chỉ gọi khi `1 <= idx <= nkeys`).\n4. `kvPos(idx)` = `HEADER + 8*nkeys + 2*nkeys + getOffset(idx)`.\n5. `getKey(idx)` đọc `klen` tại `pos` và trả về `node[pos+4 : pos+4+klen]`; `getVal(idx)` đọc tiếp `vlen` tại `pos+2` và trả về `node[pos+4+klen : pos+4+klen+vlen]`.\n6. `nodeAppendRange` sao chép đồng loạt `n` pointer, tính hiệu offset dịch chuyển để cập nhật `n` offset mới, và `copy` nguyên khối byte vùng KV từ `old.kvPos(srcOld)` đến `old.kvPos(srcOld+n)`."
+    }
+  ],
+  "explanation_md": "## Bài học cốt lõi của Bố cục Trang 4KB `BNode`\n\n- **Zero-copy deserialization:** Khi đọc một trang 4KB từ `mmap`, Go không cần parse hay cấp phát object mới — chỉ cần ép kiểu sang `BNode(pageBytes)` là có thể truy cập ngay mọi khóa trong `O(1)`.\n- **Vùng `offsets` cho phép tìm kiếm nhị phân:** Dù các khóa có độ dài thay đổi (tối đa `1000B`), mảng `offsets` cố định 2 byte/phần tử cho phép nhảy thẳng tới khóa thứ `i` trong `O(1)`.\n- **Tính tổng kích thước `nbytes()`:** Nhờ `offsets` lưu vị trí kết thúc của phần tử trước, `kvPos(nkeys)` trả về chính xác số byte đã sử dụng trong trang.",
+  "time_complexity": "O(1) truy cập, O(n) sao chép trang",
+  "space_complexity": "O(1) trên trang cố định 4KB"
+}

@@ -1,0 +1,44 @@
+{
+  "slug": "db-04-btree-insert-split",
+  "track_id": "byo-db",
+  "group": "byodb-phase-02",
+  "order": 4,
+  "title": "B+Tree Copy-on-Write: Tra cứu, Chèn & Tách trang (Chương 04)",
+  "priority": "core",
+  "workspace_group": "byo-db",
+  "previous_unit": "db-03-bnode-format",
+  "touched_files": ["btree.go"],
+  "race": false,
+  "signals": [
+    "BTree với 3 callback get/new/del tách biệt khỏi đĩa",
+    "khóa sentinel rỗng ở đầu cây",
+    "nodeLookupLE, leafInsert, leafUpdate",
+    "nodeSplit2 và nodeSplit3 tách tối đa 3 trang 4KB"
+  ],
+  "statement_md": "## Bối cảnh (Chương 04)\n\nTrên nền trang nhị phân `BNode` từ `db-03`, ta xây dựng lõi `BTree` bất biến (Copy-on-Write) độc lập hoàn toàn với tầng đĩa thông qua 3 callback trang: `get`, `new`, `del`.\n\n### Bất biến khóa Sentinel\nKhi cây còn rỗng (`tree.root == 0`), lần `Insert` đầu tiên tạo một nút lá gốc chứa **khóa sentinel rỗng `\"\"`** ở vị trí `0` đứng trước khóa đầu tiên. Nhờ sentinel nhỏ hơn mọi khóa hợp lệ (`len(key) > 0`), hàm `nodeLookupLE` luôn tìm được chỉ số `>= 0` ở mọi nút nội và nút lá mà không cần nhánh đặc biệt nào.\n\n### Yêu cầu cài đặt (`btree.go` — `package byodb`)\nTheo đúng API Chương 04 (chưa đưa `UpdateReq` — cấu trúc đó chỉ xuất hiện từ Chương 08):\n1. `type BTree struct { root uint64; get func(uint64) []byte; new func([]byte) uint64; del func(uint64) }`\n2. `nodeLookupLE(node BNode, key []byte) uint16`: trả về chỉ số lớn nhất `i` sao cho `node.getKey(i) <= key`.\n3. `leafInsert(new BNode, old BNode, idx uint16, key []byte, val []byte)` và `leafUpdate(new BNode, old BNode, idx uint16, key []byte, val []byte)`.\n4. `nodeReplaceKidN(tree *BTree, new BNode, old BNode, idx uint16, kids ...BNode)`.\n5. `nodeSplit2(left BNode, right BNode, old BNode)` và `nodeSplit3(old BNode) (uint16, [3]BNode)`: tách nút vượt `4096` byte thành 2 hoặc tối đa 3 trang đều `<= 4096` byte.\n6. `treeInsert(tree *BTree, node BNode, key []byte, val []byte) BNode`.\n7. `(tree *BTree) Insert(key []byte, val []byte)` và `(tree *BTree) Get(key []byte) ([]byte, bool)`.\n\n### Khác với sách\n- Sách trình bày hàm tìm kiếm cơ bản dưới tên `nodeLookupLE` và để phần `Get` làm bước mở rộng tự nhiên cùng giao diện KV ở Chương 06. Mốc này đưa `(tree *BTree) Get(key []byte) ([]byte, bool)` trực tiếp trên `BTree` để kiểm chứng độc lập toàn bộ đường đọc từ gốc tới lá ngay trong Giai đoạn 2.\n\n### Trực quan hóa sống (Live Trace)\nBộ kiểm thử phát snapshot `trace.BTree` đa tầng trực tiếp từ `tree.root` và `tree.get` của bạn sau khi cây tách nhiều tầng.",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu thiết kế",
+      "body_md": "Bởi vì một trang sau khi chèn thêm 1 khóa lớn tối đa (`1000B key + 3000B val`) có thể vượt `4096` byte nhưng luôn `<= 2 * BTREE_PAGE_SIZE`, hãy cấp phát buffer tạm `2 * BTREE_PAGE_SIZE` trong `treeInsert` rồi tách gọn lại bằng `nodeSplit3`."
+    },
+    {
+      "level": 2,
+      "title": "Vì sao cần nodeSplit3 thay vì chỉ nodeSplit2?",
+      "body_md": "Nếu một trang gần đầy chứa các khóa nhỏ ở hai đầu và một cặp KV nặng tới ~4000 byte chen vào giữa, chỉ chia đôi một lần không thể làm cả hai nửa cùng `<= 4096` byte — ta cần giữ `right <= 4096` trước, rồi nếu `left > 4096` thì tách tiếp `left` thành `leftleft` và `middle`."
+    },
+    {
+      "level": 3,
+      "title": "Bất biến Copy-on-Write & chống rò rỉ trang",
+      "body_md": "Mỗi lần `nodeInsert` thay thế một nút con hoặc `Insert` thay thế `tree.root`, nút cũ PHẢI được giải phóng qua `tree.del(oldPtr)` và các nút mới được cấp phát qua `tree.new(page)`."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước",
+      "body_md": "1. `nodeLookupLE`: duyệt từ `i = 1` đến `nkeys-1` (hoặc tìm kiếm nhị phân), dừng khi `bytes.Compare(node.getKey(i), key) > 0` và trả `i - 1`.\n2. `leafInsert`: đặt header `nkeys+1`, copy `[0..idx]`, ghi KV mới tại `idx`, copy `[idx..nkeys-1]` sang `idx+1`.\n3. `nodeSplit2`: tìm điểm cắt `nleft` sao cho `right` vừa `<= 4096` byte (và ưu tiên giảm `nleft` nếu `left > 4096` mà `right` vẫn vừa); sao chép hai dải sang `left` và `right`.\n4. `nodeSplit3`: nếu `old.nbytes() <= 4096` trả 1 trang 4KB; ngược lại gọi `nodeSplit2` ra `left (8KB)` và `right (4KB)`; nếu `left.nbytes() <= 4096` trả 2 trang, còn không thì gọi `nodeSplit2` lần nữa trên `left` để trả 3 trang 4KB.\n5. `Insert`: nếu `tree.root == 0`, tạo nút lá có sentinel `\"\"` và `(key, val)`; ngược lại gọi `treeInsert` -> `nodeSplit3` -> `tree.del(tree.root)`; nếu `nsplit > 1` dựng nút nội gốc mới trỏ tới các trang vừa tách."
+    }
+  ],
+  "explanation_md": "## Bài học cốt lõi của B+Tree Copy-on-Write (Chương 04)\n\n- **Chiều cao logarit ổn định:** Mỗi trang 4KB chứa hàng chục đến hàng trăm khóa, nên cây 3 tầng đã lưu được hàng trăm nghìn khóa mà chỉ mất 3 lần nhảy con trỏ.\n- **Tính bất biến (Immutability):** Đường đi từ gốc xuống lá được sao chép mới hoàn toàn ở mỗi lần `Insert`, giúp các độc giả ở phiên bản cũ (MVCC) và quá trình khôi phục crash sau này hoạt động tự nhiên mà không cần ghi đè trang cũ.",
+  "time_complexity": "O(log n)",
+  "space_complexity": "O(log n) trang mới mỗi lần chèn"
+}

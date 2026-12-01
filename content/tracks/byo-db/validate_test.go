@@ -44,16 +44,22 @@ func hasPlaceholderProse(s string) string {
 	if strings.Contains(s, "TODO") {
 		return "chứa TODO"
 	}
-	cleaned := strings.ReplaceAll(s, "extra ...", "")
-	cleaned = strings.ReplaceAll(cleaned, "...) ", "")
-	if strings.Contains(cleaned, "...") {
-		for _, tok := range strings.Fields(cleaned) {
-			trimmed := strings.Trim(tok, ".,;:!?()[]\"'`")
-			if trimmed == "" && strings.Contains(tok, "...") {
+	if strings.Contains(s, "...") {
+		for _, tok := range strings.Fields(s) {
+			if !strings.Contains(tok, "...") {
+				continue
+			}
+			t := strings.Trim(tok, ".,;:!?()[]\"'`")
+			if t == "" {
 				return "chứa placeholder ..."
 			}
-			if strings.HasPrefix(tok, "...") && !unicode.IsLetter(rune(tok[len(tok)-1])) {
-				return "chứa placeholder ..."
+			// Cho phép variadic Go dạng "...BNode" hoặc "args..."
+			core := strings.Trim(tok, "()[]\"'`,;:")
+			if strings.HasPrefix(core, "...") {
+				rest := strings.TrimPrefix(core, "...")
+				if rest == "" || !unicode.IsLetter(rune(rest[0])) {
+					return "chứa placeholder ..."
+				}
 			}
 		}
 	}
