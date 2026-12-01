@@ -1,0 +1,70 @@
+{
+  "slug": "permutations",
+  "track_id": "dsa",
+  "group": "backtracking",
+  "order": 3,
+  "title": "Permutations — Liệt kê tất cả hoán vị",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["grind-75", "neetcode-150"],
+  "signals": [
+    "liệt kê toàn bộ n! hoán vị của mảng phân biệt",
+    "thứ tự phần tử bên trong từng nghiệm có ý nghĩa",
+    "dùng mảng đánh dấu used và hoàn tác sau khi quay lui"
+  ],
+  "compare": "unordered",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho mảng số nguyên `nums` gồm các phần tử **đôi một phân biệt**. Hãy trả về **tất cả các hoán vị có thể có** của `nums`.\n\nBạn có thể trả về danh sách các hoán vị theo **bất kỳ thứ tự nào**, nhưng thứ tự các phần tử bên trong từng hoán vị phải chính xác và đủ cả `n!` hoán vị phân biệt.",
+  "examples": [
+    {
+      "input": "nums = [1, 2, 3]",
+      "output": "[[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]",
+      "explanation": "Có đúng 3! = 6 hoán vị phân biệt cho 3 phần tử."
+    },
+    {
+      "input": "nums = [0, 1]",
+      "output": "[[0, 1], [1, 0]]",
+      "explanation": "Có 2! = 2 hoán vị."
+    },
+    {
+      "input": "nums = [1]",
+      "output": "[[1]]",
+      "explanation": "Mảng 1 phần tử chỉ có đúng 1 hoán vị là chính nó."
+    }
+  ],
+  "constraints": [
+    "1 <= len(nums) <= 6",
+    "-10 <= nums[i] <= 10",
+    "Tất cả phần tử trong nums đều đôi một phân biệt"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu sinh toàn bộ `n!` hoán vị với `n <= 6`. Khác với `Subsets` hay `Combination Sum`, ở đây **thứ tự sắp xếp bên trong mỗi nghiệm tạo nên các kết quả khác nhau** (`[1, 2]` khác `[2, 1]`)."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu chỉ dùng chỉ số `start` tăng dần như bài tập con, ta không thể quay lại chọn phần tử đứng trước nên sẽ bỏ sót phần lớn hoán vị. Ngược lại, nếu mỗi tầng đều tạo một mảng con mới bằng cách cắt bỏ phần tử vừa chọn khỏi `nums`, chi phí cấp phát và sao chép mảng lặp đi lặp lại rất tốn kém."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duyệt mọi vị trí `i` từ `0` đến `n - 1` ở mỗi tầng đệ quy và dùng mảng đánh dấu `used []bool` kích thước `n` để kiểm tra trong `O(1)` xem `nums[i]` đã nằm trong `path` hiện tại hay chưa. Bất biến: tại mọi thời điểm, `used[i] == true` khi và chỉ khi `nums[i]` đang có mặt trong `path`, và `len(path)` bằng đúng số phần tử mang giá trị `true` trong `used`. Khi `len(path) == n`, sao chép độc lập `path` bằng `slices.Clone(path)` để chốt một hoán vị hoàn chỉnh."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo danh sách kết quả `res`, mảng tạm `path` rỗng và mảng đánh dấu `used` gồm `n` giá trị `false`.\n2. Định nghĩa thủ tục đệ quy không cần chỉ số `start`:\n   - Nếu `len(path) == len(nums)`: sao chép độc lập `path` bằng `slices.Clone(path)`, thêm vào `res` rồi quay về.\n   - Duyệt `i` từ `0` đến `len(nums) - 1`:\n     - Nếu `used[i]` đang là `true`: bỏ qua.\n     - Đánh dấu `used[i] = true` và thêm `nums[i]` vào cuối `path` (Chọn).\n     - Gọi đệ quy xuống tầng kế tiếp (Khám phá).\n     - Bỏ phần tử cuối khỏi `path` và đặt lại `used[i] = false` (Hoàn tác).\n3. Gọi thủ tục đệ quy và trả về `res`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nSo sánh trực tiếp với `Subsets`:\n\n- **Không dùng chỉ số `start`, thay bằng `used []bool`:** Tại vị trí đầu tiên của hoán vị có `n` lựa chọn, vị trí thứ hai có `n - 1` lựa chọn còn lại, tiếp tục đến `1`, tổng cộng đúng `n!` nhánh lá. Kiểm tra `used[i]` tốn `O(1)` và không phải cấp phát mảng trung gian sau mỗi bước.\n- **Tính đối xứng khi hoàn tác:** Cả hai thao tác thay đổi trạng thái (`used[i] = true` và `append` vào `path`) đều phải được hoàn tác tương ứng (`path = path[:len(path)-1]` và `used[i] = false`) ngay sau lời gọi đệ quy.\n- **Bắt buộc `slices.Clone(path)`:** Nếu không sao chép, cả `n!` phần tử trong `res` sẽ bị ghi đè thành cùng một hoán vị cuối cùng.\n- **Độ phức tạp:**\n  - Thời gian: `O(n * n!)` vì có `n!` hoán vị lá và mỗi lần sao chép `path` dài `n` tốn `O(n)`.\n  - Bộ nhớ phụ: `O(n)` cho `path`, `used` và ngăn xếp đệ quy (không tính đầu ra `n!` mảng).",
+  "time_complexity": "O(n * n!)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(n^2)", "O(2^n)", "O(n * 2^n)", "O(n!)", "O(n * n!)"],
+  "sample_custom_input": "{\"nums\": [1, 2, 3]}"
+}

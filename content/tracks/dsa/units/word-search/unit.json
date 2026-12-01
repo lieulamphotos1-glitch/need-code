@@ -1,0 +1,71 @@
+{
+  "slug": "word-search",
+  "track_id": "dsa",
+  "group": "backtracking",
+  "order": 5,
+  "title": "Word Search — Tìm từ trên lưới ký tự",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": [
+    "tìm đường đi khớp chuỗi trên lưới 2D theo 4 hướng kề",
+    "mỗi ô trên lưới chỉ được đi qua tối đa một lần trong một đường đi",
+    "đánh dấu tạm ô đang thăm và khôi phục lại ngay khi quay lui"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho ma trận ký tự `board` kích thước `m x n` và một chuỗi `word`. Hãy trả về `true` nếu `word` tồn tại trên lưới, ngược lại trả về `false`.\n\nTừ được tạo thành từ chuỗi các ô **liền kề nhau theo chiều ngang hoặc chiều dọc** (4 hướng: trên, dưới, trái, phải). **Cùng một ô ký tự không được sử dụng quá một lần** trong một đường đi. So khớp ký tự có phân biệt chữ hoa và chữ thường.",
+  "examples": [
+    {
+      "input": "board = [[\"A\",\"B\",\"C\",\"E\"],[\"S\",\"F\",\"C\",\"S\"],[\"A\",\"D\",\"E\",\"E\"]], word = \"ABCCED\"",
+      "output": "true",
+      "explanation": "Đường đi hợp lệ: (0,0)A -> (0,1)B -> (0,2)C -> (1,2)C -> (2,2)E -> (2,1)D."
+    },
+    {
+      "input": "board = [[\"A\",\"B\",\"C\",\"E\"],[\"S\",\"F\",\"C\",\"S\"],[\"A\",\"D\",\"E\",\"E\"]], word = \"SEE\"",
+      "output": "true",
+      "explanation": "Đường đi hợp lệ: (1,3)S -> (2,3)E -> (2,2)E."
+    },
+    {
+      "input": "board = [[\"A\",\"B\",\"C\",\"E\"],[\"S\",\"F\",\"C\",\"S\"],[\"A\",\"D\",\"E\",\"E\"]], word = \"ABCB\"",
+      "output": "false",
+      "explanation": "Không có đường đi nào tạo thành \"ABCB\" mà không quay lại dùng ô (0,1)B hai lần."
+    }
+  ],
+  "constraints": [
+    "1 <= len(board) <= 6",
+    "1 <= len(board[0]) <= 6",
+    "1 <= len(word) <= 15",
+    "board và word chỉ gồm các chữ cái tiếng Anh viết thường và viết hoa (a-z, A-Z)"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Bài toán tìm đường đi khớp từng ký tự trên lưới 2D rất nhỏ (`m, n <= 6`) kèm ràng buộc **không đi lại ô đã thăm trên cùng một đường đi**. Điểm then chốt: một ô bị từ chối ở nhánh sai vẫn phải được trả lại trạng thái chưa thăm để các nhánh khác có thể đi qua."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu dùng BFS hoặc đánh dấu `visited` toàn cục một chiều mà không xóa dấu sau khi nhánh DFS thất bại, một nhánh đi vào ngõ cụt sẽ khóa mất các ô cần thiết cho một đường đi hợp lệ khác. Ngược lại, nếu sao chép cả ma trận `visited` ở mỗi bước đệ quy thì tốn rất nhiều cấp phát bộ nhớ thừa."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng DFS Backtracking xuất phát từ mọi ô `(r, c)` có `board[r][c] == word[0]`. Thay vì cấp phát ma trận `visited`, ta **đánh dấu trực tiếp tại chỗ** bằng cách lưu `saved := board[r][c]`, gán tạm `board[r][c] = '#'` trước khi rẽ 4 hướng, rồi **luôn khôi phục** `board[r][c] = saved` ngay khi quay về. Bất biến: lưới `board` luôn trở về nguyên trạng sau khi mỗi lời gọi DFS kết thúc. Ngoài ra, kiểm tra nhanh tần suất ký tự trên lưới so với `word` giúp loại ngay các trường hợp vô nghiệm trong `O(m * n)`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Kiểm tra biên: nếu `len(word) > rows * cols` hoặc lưới không đủ tần suất của một ký tự bất kỳ trong `word` thì trả về `false` ngay.\n2. Định nghĩa thủ tục đệ quy nhận `(r, c, idx)`:\n   - Nếu `idx == len(word)`: đã khớp trọn vẹn từ, trả về `true`.\n   - Nếu `(r, c)` ra ngoài lưới hoặc `board[r][c] != word[idx]`: trả về `false`.\n   - Lưu `saved = board[r][c]` và gán tạm `board[r][c] = '#'` (Chọn / đánh dấu đang thăm).\n   - Thử đệ quy lần lượt 4 ô kề `(r+1, c)`, `(r-1, c)`, `(r, c+1)`, `(r, c-1)` với `idx + 1` (dừng sớm bằng toán tử `||` ngay khi có nhánh trả về `true`).\n   - Khôi phục `board[r][c] = saved` (Hoàn tác) rồi trả về kết quả tìm kiếm.\n3. Duyệt mọi ô `(r, c)` trên lưới: nếu ô khớp `word[0]` và lời gọi đệ quy `(r, c, 0)` trả về `true` thì trả về `true`. Hết lưới thì trả về `false`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\n`Word Search` là ví dụ mẫu mực cho **Backtracking trên lưới 2D** nơi trạng thái chia sẻ chính là ma trận đầu vào:\n\n- **Đánh dấu tại chỗ với chi phí bộ nhớ `O(1)` thêm:** Vì đề chỉ chứa chữ cái ASCII (`A-Z`, `a-z`), ký tự đánh dấu `'#'` chắc chắn không bao giờ trùng với bất kỳ ký tự nào của `word`. Lưu `saved := board[r][c]`, ghi đè `'#'` khi đi vào ô và hoàn tác `board[r][c] = saved` ngay sau 4 lời gọi con giữ cho mọi nhánh độc lập và để lại lưới nguyên vẹn.\n- **Tối ưu cắt tỉa tần suất ký tự:** Trước khi chạy DFS, đếm tần suất 256 giá trị `byte` trên lưới. Nếu `word` đòi hỏi một ký tự nhiều lần hơn số lần xuất hiện trên `board`, trả về `false` ngay lập tức — tránh hoàn toàn các ca thử xấu nhất (ví dụ lưới toàn `'A'` tìm `\"AAAAAAAAAAB\"`).\n- **Hệ số nhánh thực tế là `3`, không phải `4`:** Từ bước thứ hai trở đi, ô cha vừa đi qua đã bị đánh dấu `'#'`, nên mỗi bước chỉ có tối đa `3` hướng mới hợp lệ.\n- **Độ phức tạp:** Gọi `m, n` là kích thước lưới và `L = len(word)`.\n  - Thời gian: `O(m * n * 3^L)` trong trường hợp xấu nhất.\n  - Bộ nhớ phụ: `O(L)` cho chiều sâu ngăn xếp đệ quy (mảng tần suất `[256]int` là hằng số `O(1)`).",
+  "time_complexity": "O(m * n * 3^L)",
+  "space_complexity": "O(L)",
+  "complexity_options": ["O(m * n)", "O(m * n * L)", "O(m * n * 3^L)", "O(m * n * 4^L)", "O((m * n)!)"],
+  "sample_custom_input": "{\"board\": [[\"A\",\"B\",\"C\",\"E\"],[\"S\",\"F\",\"C\",\"S\"],[\"A\",\"D\",\"E\",\"E\"]], \"word\": \"ABCCED\"}"
+}

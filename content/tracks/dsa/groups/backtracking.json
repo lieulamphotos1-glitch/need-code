@@ -1,0 +1,110 @@
+{
+  "slug": "backtracking",
+  "track_id": "dsa",
+  "title": "Backtracking (Quay lui)",
+  "summary": "Khám phá có hệ thống toàn bộ không gian lời giải dưới dạng cây quyết định bằng chu trình Chọn -> Khám phá -> Hoàn tác, kết hợp cắt tỉa sớm các nhánh vi phạm ràng buộc và sao chép độc lập slice kết quả trong Go.",
+  "invariant": "Trước và sau mỗi lần gọi đệ quy cho một nhánh con, trạng thái chia sẻ (path, mảng đánh dấu used, hoặc bảng 2D) luôn được hoàn tác nguyên vẹn về trạng thái ban đầu; mọi lời giải hợp lệ đều được sao chép độc lập trước khi lưu vào kết quả.",
+  "mental_model_md": "## Bản chất của Backtracking (Quay lui)\n\nBacktracking thực chất là **DFS trên một cây quyết định (Decision Tree)** biểu diễn toàn bộ các phương án hợp lệ của bài toán. Thay vì sinh trước mọi cấu hình rồi lọc lại sau, ta xây dựng lời giải **từng bước một** và **quay lui ngay lập tức** khi gặp ngõ cụt hoặc đã thu thập xong một nghiệm.\n\n### 1. Chu trình 3 bước bất biến\nMọi hàm quay lui đều xoay quanh đúng ba thao tác đối xứng tại mỗi tầng đệ quy:\n1. **Chọn (Choose):** Thêm một lựa chọn vào trạng thái hiện tại (`path`, đánh dấu `used[i] = true`, hoặc tạm đổi ký tự trên lưới `board[r][c] = '#'`).\n2. **Khám phá (Explore):** Gọi đệ quy xuống tầng sâu hơn với trạng thái vừa cập nhật.\n3. **Hoàn tác (Unchoose / Backtrack):** Trả trạng thái về y hệt trước bước 1 (`path = path[:len(path)-1]`, `used[i] = false`, hoặc khôi phục `board[r][c] = saved`) để nhánh anh em kế tiếp không bị nhiễm bẩn.\n\n### 2. Bốn dáng cây quyết định kinh điển\n- **Tập con / Tổ hợp không lặp (`Subsets`):** Truyền chỉ số `start` và gọi đệ quy với `i + 1` để mỗi phần tử chỉ được xét một lần theo thứ tự tăng dần, triệt tiêu hoàn toàn tổ hợp trùng thứ tự.\n- **Tổ hợp được chọn lặp (`Combination Sum`):** Giữ nguyên chỉ số `i` khi gọi đệ quy (`dfs(i, remain - nums[i])`) để cho phép dùng lại chính phần tử đó; sắp xếp mảng trước giúp `break` sớm ngay khi `nums[i] > remain`.\n- **Hoán vị (`Permutations`):** Thứ tự bên trong có ý nghĩa nên vòng lặp luôn quét từ `0` đến `n - 1` kết hợp mảng `used []bool`.\n- **Lưới 2D có ràng buộc (`Word Search`):** Quét 4 hướng kề, kiểm tra biên và ký tự khớp trước khi đánh dấu tạm ô đang đi qua rồi khôi phục sau khi quay về.\n\n### 3. Bẫy chí mạng trong Go: Chia sẻ backing array của `path`\nSlice `path` được tái sử dụng xuyên suốt cây đệ quy để tránh cấp phát dư thừa. Nếu viết `res = append(res, path)`, mọi phần tử trong `res` có thể trỏ vào **cùng một mảng nền** và bị ghi đè bởi các nhánh quay lui phía sau. Khi chạm điều kiện lưu nghiệm, **luôn luôn gọi `slices.Clone(path)`** để chốt một bản sao độc lập hoàn toàn.",
+  "go_template": "import \"slices\"\n\n// Khung mẫu Backtracking chuẩn trong Go 1.27\nfunc backtrack(nums []int) [][]int {\n\tvar res [][]int\n\tpath := make([]int, 0, len(nums))\n\n\tvar dfs func(start int)\n\tdfs = func(start int) {\n\t\t// Bắt buộc sao chép path bằng slices.Clone để tránh ghi đè chéo backing array\n\t\tres = append(res, slices.Clone(path))\n\n\t\tfor i := start; i < len(nums); i++ {\n\t\t\t// 1. Chọn (Choose)\n\t\t\tpath = append(path, nums[i])\n\t\t\t// 2. Khám phá nhánh con (Explore)\n\t\t\tdfs(i + 1)\n\t\t\t// 3. Hoàn tác (Unchoose / Backtrack)\n\t\t\tpath = path[:len(path)-1]\n\t\t}\n\t}\n\n\tdfs(0)\n\treturn res\n}",
+  "priority": "core",
+  "stage": 2,
+  "order": 9,
+  "depends_on": ["trees"],
+  "when_to_use": [
+    "Đề yêu cầu liệt kê tất cả tập con, tổ hợp, hoán vị hoặc chuỗi thỏa mãn ràng buộc (không chỉ đếm số lượng)",
+    "Cần tìm một đường đi hoặc cấu hình hợp lệ trên lưới 2D mà mỗi ô không được đi lại hai lần",
+    "Kích thước đầu vào nhỏ (thường n <= 15 hoặc lưới <= 6x6), báo hiệu độ phức tạp hàm mũ hoặc giai thừa là chấp nhận được",
+    "Có thể cắt tỉa nhánh sớm dựa trên tổng còn lại, bộ đếm ngoặc mở/đóng, hoặc ký tự kế tiếp không khớp"
+  ],
+  "signals": [
+    "liệt kê tất cả tập con, tổ hợp hoặc hoán vị",
+    "sinh mọi chuỗi hợp lệ theo ràng buộc (ngoặc cân bằng, phân hoạch)",
+    "tìm đường đi khớp từ trên lưới 2D không lặp lại ô",
+    "kích thước đầu vào rất nhỏ (n <= 10 hoặc lưới nhỏ)",
+    "thử một lựa chọn, đi sâu rồi hoàn tác nếu không thỏa"
+  ],
+  "pitfalls": [
+    "Quên sao chép path bằng slices.Clone(path) trước khi append vào res khiến các kết quả đã lưu bị ghi đè khi quay lui",
+    "Quên hoàn tác trạng thái chia sẻ (path, used[i] = false, hoặc board[r][c] = saved) sau lời gọi đệ quy làm sai lệch các nhánh sau",
+    "Nhầm lẫn chỉ số đệ quy giữa start + 1, i + 1 (không lặp) và i (được chọn lặp) dẫn tới thiếu nghiệm hoặc sinh trùng tổ hợp",
+    "Thiếu điều kiện cắt tỉa sớm (như remain < 0 hoặc close > open) khiến cây quyết định phình to vô ích hoặc đệ quy vô hạn"
+  ],
+  "visualizer": {
+    "engine": "tree",
+    "title": "Cây quyết định Subsets — Chọn hoặc bỏ qua từng phần tử của [1, 2]",
+    "steps": [
+      {
+        "label": "Bước 1: Bắt đầu tại nút gốc với path = [] (xét nums[0] = 1)",
+        "description": "Ở tầng 0, ta đứng trước hai nhánh quyết định cho phần tử 1: rẽ trái để chọn 1 vào path, hoặc rẽ phải để bỏ qua 1.",
+        "state": {
+          "nodes": [
+            {"id": "r", "label": "[]", "side": "root", "highlight": "accent", "meta": "xét 1"},
+            {"id": "c1", "label": "[1]", "parent_id": "r", "side": "left", "meta": "chọn 1"},
+            {"id": "s1", "label": "[]", "parent_id": "r", "side": "right", "meta": "bỏ 1"},
+            {"id": "c1c2", "label": "[1,2]", "parent_id": "c1", "side": "left", "meta": "chọn 2"},
+            {"id": "c1s2", "label": "[1]", "parent_id": "c1", "side": "right", "meta": "bỏ 2"},
+            {"id": "s1c2", "label": "[2]", "parent_id": "s1", "side": "left", "meta": "chọn 2"},
+            {"id": "s1s2", "label": "[]", "parent_id": "s1", "side": "right", "meta": "bỏ 2"}
+          ],
+          "active_id": "r",
+          "queue_or_stack": ["path=[]"],
+          "note": "Bắt đầu DFS tại chỉ số i = 0 | res = []"
+        }
+      },
+      {
+        "label": "Bước 2: Đi sâu nhánh trái — chọn 1 rồi chọn 2, chạm lá [1, 2]",
+        "description": "Chọn 1 đưa path thành [1], tiếp tục chọn 2 đưa path thành [1, 2]. Đã xét hết mảng nên sao chép slices.Clone(path) vào kết quả.",
+        "state": {
+          "nodes": [
+            {"id": "r", "label": "[]", "side": "root", "highlight": "done", "meta": "xét 1"},
+            {"id": "c1", "label": "[1]", "parent_id": "r", "side": "left", "highlight": "done", "meta": "chọn 1"},
+            {"id": "s1", "label": "[]", "parent_id": "r", "side": "right", "meta": "bỏ 1"},
+            {"id": "c1c2", "label": "[1,2]", "parent_id": "c1", "side": "left", "highlight": "ok", "meta": "lưu [1,2]"},
+            {"id": "c1s2", "label": "[1]", "parent_id": "c1", "side": "right", "meta": "bỏ 2"},
+            {"id": "s1c2", "label": "[2]", "parent_id": "s1", "side": "left", "meta": "chọn 2"},
+            {"id": "s1s2", "label": "[]", "parent_id": "s1", "side": "right", "meta": "bỏ 2"}
+          ],
+          "active_id": "c1c2",
+          "queue_or_stack": ["chọn 1", "chọn 2"],
+          "note": "Chạm lá i = 2 -> lưu slices.Clone([1, 2]) | res = [[1, 2]]"
+        }
+      },
+      {
+        "label": "Bước 3: Hoàn tác 2 khỏi path và rẽ sang nhánh bỏ qua 2",
+        "description": "Quay lui về nút [1] (cắt bỏ 2 khỏi path), sau đó đi nhánh phải để bỏ qua 2 và ghi nhận tập con [1].",
+        "state": {
+          "nodes": [
+            {"id": "r", "label": "[]", "side": "root", "highlight": "done", "meta": "xét 1"},
+            {"id": "c1", "label": "[1]", "parent_id": "r", "side": "left", "highlight": "warn", "meta": "quay lui"},
+            {"id": "s1", "label": "[]", "parent_id": "r", "side": "right", "meta": "bỏ 1"},
+            {"id": "c1c2", "label": "[1,2]", "parent_id": "c1", "side": "left", "highlight": "ok", "meta": "đã lưu"},
+            {"id": "c1s2", "label": "[1]", "parent_id": "c1", "side": "right", "highlight": "accent", "meta": "lưu [1]"},
+            {"id": "s1c2", "label": "[2]", "parent_id": "s1", "side": "left", "meta": "chọn 2"},
+            {"id": "s1s2", "label": "[]", "parent_id": "s1", "side": "right", "meta": "bỏ 2"}
+          ],
+          "active_id": "c1s2",
+          "queue_or_stack": ["chọn 1", "bỏ 2"],
+          "note": "Hoàn tác path về [1] -> đi nhánh bỏ 2 -> lưu slices.Clone([1]) | res = [[1, 2], [1]]"
+        }
+      },
+      {
+        "label": "Bước 4: Quay lui về gốc, duyệt nhánh bỏ 1 và hoàn tất đủ 4 tập con",
+        "description": "Hoàn tác 1 khỏi path về [], rẽ sang nhánh bỏ 1 để lần lượt ghi nhận [2] (chọn 2) và [] (bỏ 2), kết thúc cây quyết định.",
+        "state": {
+          "nodes": [
+            {"id": "r", "label": "[]", "side": "root", "highlight": "done", "meta": "hoàn tất"},
+            {"id": "c1", "label": "[1]", "parent_id": "r", "side": "left", "highlight": "done", "meta": "xong"},
+            {"id": "s1", "label": "[]", "parent_id": "r", "side": "right", "highlight": "done", "meta": "xong"},
+            {"id": "c1c2", "label": "[1,2]", "parent_id": "c1", "side": "left", "highlight": "ok", "meta": "đã lưu"},
+            {"id": "c1s2", "label": "[1]", "parent_id": "c1", "side": "right", "highlight": "ok", "meta": "đã lưu"},
+            {"id": "s1c2", "label": "[2]", "parent_id": "s1", "side": "left", "highlight": "ok", "meta": "lưu [2]"},
+            {"id": "s1s2", "label": "[]", "parent_id": "s1", "side": "right", "highlight": "ok", "meta": "lưu []"}
+          ],
+          "active_id": "s1s2",
+          "queue_or_stack": ["bỏ 1", "bỏ 2"],
+          "note": "Hoàn tất 2^2 = 4 tập con độc lập: [[1, 2], [1], [2], []]"
+        }
+      }
+    ]
+  }
+}

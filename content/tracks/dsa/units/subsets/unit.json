@@ -1,0 +1,65 @@
+{
+  "slug": "subsets",
+  "track_id": "dsa",
+  "group": "backtracking",
+  "order": 1,
+  "title": "Subsets — Liệt kê tất cả tập con",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["foundation", "grind-75", "neetcode-150"],
+  "signals": [
+    "liệt kê tất cả tập con (power set)",
+    "mỗi phần tử có hai nhánh: chọn hoặc bỏ qua",
+    "bắt buộc sao chép slice path bằng slices.Clone"
+  ],
+  "compare": "unordered_nested",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho mảng số nguyên `nums` gồm các phần tử **đôi một phân biệt**. Hãy trả về **tất cả các tập con có thể có** (tập lũy thừa — power set) của `nums`.\n\nKết quả không được chứa tập con trùng lặp. Bạn có thể trả về các tập con và thứ tự phần tử bên trong từng tập con theo **bất kỳ thứ tự nào**.",
+  "examples": [
+    {
+      "input": "nums = [1, 2, 3]",
+      "output": "[[], [1], [2], [1, 2], [3], [1, 3], [2, 3], [1, 2, 3]]",
+      "explanation": "Với 3 phần tử phân biệt, có đúng 2^3 = 8 tập con (tính cả tập rỗng [])."
+    },
+    {
+      "input": "nums = [0]",
+      "output": "[[], [0]]",
+      "explanation": "Mảng 1 phần tử có đúng 2 tập con là tập rỗng và tập chứa chính nó."
+    }
+  ],
+  "constraints": [
+    "1 <= len(nums) <= 10",
+    "-10 <= nums[i] <= 10",
+    "Tất cả phần tử trong nums đều đôi một phân biệt"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu **liệt kê toàn bộ** tập con với kích thước mảng rất nhỏ (`n <= 10`). Số lượng tập con của mảng `n` phần tử là `2^n`, đây là tín hiệu điển hình của **cây quyết định Backtracking**."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu thử sinh mọi dãy phần tử tùy ý rồi loại trùng bằng tập hợp, ta sẽ sinh thừa cả các hoán vị giống nhau như `[1, 2]` và `[2, 1]`. Nút thắt thứ hai đặc thù trong Go: nếu tái sử dụng một slice `path` mà đưa thẳng vào danh sách kết quả không sao chép, các nhánh quay lui sau sẽ ghi đè làm hỏng toàn bộ tập con đã lưu."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duyệt theo chỉ số tăng dần `start` (hoặc mô hình cây nhị phân chọn / bỏ qua từng `nums[i]`): tại mỗi lời gọi đệ quy, `path` luôn chứa một tổ hợp hợp lệ theo đúng thứ tự chỉ số tăng dần của `nums`, nhờ đó mỗi tập con được thăm **đúng một lần duy nhất**. Trước khi lưu `path` vào kết quả, luôn tạo bản sao độc lập bằng `slices.Clone(path)` để không bị chia sẻ mảng nền (backing array)."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo danh sách kết quả `res` và mảng tạm `path` rỗng.\n2. Định nghĩa thủ tục đệ quy nhận chỉ số bắt đầu `start`:\n   - Sao chép độc lập `path` (nếu rỗng thì tạo mảng rỗng `[]`) và thêm vào `res`.\n   - Duyệt `i` từ `start` đến `len(nums) - 1`:\n     - Thêm `nums[i]` vào cuối `path` (Chọn).\n     - Gọi đệ quy với chỉ số tiếp theo `i + 1` (Khám phá).\n     - Bỏ phần tử cuối khỏi `path` (Hoàn tác).\n3. Gọi đệ quy bắt đầu từ `start = 0` và trả về `res`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nMỗi phần tử trong `nums` chỉ có hai khả năng: xuất hiện hoặc không xuất hiện trong một tập con, tạo thành chính xác `2^n` tập con.\n\n- **Tránh sinh trùng thứ tự nhờ chỉ số `start`:** Khi chọn `nums[i]`, nhánh con chỉ xét tiếp từ `i + 1` trở về sau. Vì mọi phần tử đều theo thứ tự chỉ số tăng dần, `[1, 2]` chỉ xuất hiện một lần và không bao giờ phát sinh `[2, 1]`.\n- **Bẫy Go quan trọng — `slices.Clone(path)`:** `path` được cấp phát trước với `cap = len(nums)` và sửa đổi tại chỗ qua chu trình `append` rồi cắt `path[:len(path)-1]`. Nếu không sao chép trước khi lưu vào `res`, nhiều phần tử trong `res` sẽ trỏ vào cùng một backing array và bị ghi đè chéo.\n- **Độ phức tạp:**\n  - Thời gian: `O(n * 2^n)` vì có `2^n` tập con và mỗi lần sao chép `path` tốn tối đa `O(n)`.\n  - Bộ nhớ phụ: `O(n)` cho ngăn xếp đệ quy và slice `path` (không tính không gian chứa `2^n` tập con trong đầu ra).",
+  "time_complexity": "O(n * 2^n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(n)", "O(n^2)", "O(2^n)", "O(n * 2^n)", "O(n!)"],
+  "sample_custom_input": "{\"nums\": [1, 2, 3]}"
+}

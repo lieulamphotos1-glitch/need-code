@@ -1,0 +1,72 @@
+{
+  "slug": "combination-sum",
+  "track_id": "dsa",
+  "group": "backtracking",
+  "order": 2,
+  "title": "Combination Sum — Tổ hợp có tổng bằng Target",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": [
+    "tìm tất cả tổ hợp có tổng bằng target",
+    "mỗi phần tử trong candidates được chọn lặp không giới hạn",
+    "sắp xếp ứng viên để cắt tỉa sớm khi candidates[i] > remain"
+  ],
+  "compare": "unordered_nested",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho mảng số nguyên dương `candidates` gồm các phần tử **đôi một phân biệt** và một số nguyên dương `target`. Hãy trả về danh sách **tất cả các tổ hợp duy nhất** từ `candidates` sao cho tổng các phần tử trong tổ hợp đúng bằng `target`.\n\nCùng một phần tử trong `candidates` có thể được **chọn lặp lại không giới hạn số lần**. Hai tổ hợp được xem là khác nhau nếu tần suất xuất hiện của ít nhất một phần tử khác nhau. Bạn có thể trả về các tổ hợp và phần tử bên trong theo **bất kỳ thứ tự nào**.",
+  "examples": [
+    {
+      "input": "candidates = [2, 3, 6, 7], target = 7",
+      "output": "[[2, 2, 3], [7]]",
+      "explanation": "2 + 2 + 3 = 7 (số 2 được chọn hai lần) và 7 = 7. Không còn tổ hợp nào khác."
+    },
+    {
+      "input": "candidates = [2, 3, 5], target = 8",
+      "output": "[[2, 2, 2, 2], [2, 3, 3], [3, 5]]",
+      "explanation": "Cả ba tổ hợp đều có tổng bằng 8 và không trùng tập tần suất."
+    },
+    {
+      "input": "candidates = [2], target = 1",
+      "output": "[]",
+      "explanation": "Mọi phần tử đều lớn hơn target nên không có tổ hợp nào."
+    }
+  ],
+  "constraints": [
+    "1 <= len(candidates) <= 30",
+    "2 <= candidates[i] <= 40",
+    "Tất cả phần tử trong candidates đều đôi một phân biệt",
+    "1 <= target <= 40",
+    "Dữ liệu đầu vào đảm bảo số lượng tổ hợp duy nhất nhỏ hơn 150"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu liệt kê **tất cả tổ hợp** có tổng bằng `target` với `target <= 40` và được phép dùng lại phần tử vô hạn lần. Đây là dạng **Backtracking tổ hợp có lặp** kinh điển."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu ở mỗi tầng đệ quy đều duyệt lại từ chỉ số `0` đến hết mảng `candidates`, thuật toán sẽ sinh ra nhiều hoán vị trùng nhau của cùng một tổ hợp (ví dụ `[2, 2, 3]`, `[2, 3, 2]`, `[3, 2, 2]`). Ngoài ra, nếu không cắt nhánh khi tổng đã vượt `target`, cây tìm kiếm sẽ chạy thừa rất nhiều nhánh vô nghiệm."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duy trì chỉ số bắt đầu `start` không giảm: khi chọn `candidates[i]`, ta gọi đệ quy lại với **chính chỉ số `i`** (không phải `i + 1`) để cho phép chọn lặp phần tử đó nhưng cấm quay ngược về các phần tử nhỏ hơn chỉ số `i`. Bất biến này đảm bảo mọi tổ hợp sinh ra có chỉ số không giảm nên **không bao giờ trùng lặp**. Nếu sắp xếp mảng `candidates` tăng dần trước, ngay khi `candidates[i] > remain` ta có thể `break` cả vòng lặp để cắt tỉa toàn bộ phần đuôi."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Tạo bản sao `sorted` của `candidates` và sắp xếp tăng dần.\n2. Khởi tạo danh sách kết quả `res` và mảng tạm `path`.\n3. Định nghĩa thủ tục đệ quy nhận `(start, remain)`:\n   - Nếu `remain == 0`: sao chép độc lập `path` bằng `slices.Clone(path)`, thêm vào `res` rồi kết thúc nhánh.\n   - Duyệt `i` từ `start` đến `len(sorted) - 1`:\n     - Nếu `sorted[i] > remain`: dừng vòng lặp ngay (cắt tỉa).\n     - Thêm `sorted[i]` vào `path`.\n     - Gọi đệ quy với `(i, remain - sorted[i])`.\n     - Bỏ phần tử cuối khỏi `path` (hoàn tác).\n4. Gọi đệ quy từ `(0, target)` và trả về `res`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nĐiểm khác biệt cốt lõi giữa `Combination Sum` và `Subsets` nằm ở **tham số chỉ số khi gọi đệ quy**:\n\n- **Truyền `i` thay vì `i + 1`:** Cho phép tái sử dụng chính phần tử `sorted[i]` nhiều lần liên tiếp (`2 + 2 + 3`), trong khi vẫn khóa không cho quay lại chọn các phần tử có chỉ số `< i`. Nhờ đó, tổ hợp `[2, 2, 3]` chỉ được tạo ra theo đúng một thứ tự duy nhất.\n- **Sắp xếp trước để cắt tỉa (`break`):** Khi `sorted` đã tăng dần, nếu `sorted[i] > remain` thì mọi `sorted[j]` với `j > i` chắc chắn cũng lớn hơn `remain`, nên ta ngắt vòng lặp tức thì thay vì tiếp tục duyệt vô ích.\n- **Sao chép `path` an toàn:** Trước khi thêm vào `res`, luôn gọi `slices.Clone(path)` để tách biệt hoàn toàn backing array khỏi quá trình quay lui.\n- **Độ phức tạp:** Gọi `n = len(candidates)`, `T = target`, `m = min(candidates)`.\n  - Thời gian: `O(n^(T/m))` trong trường hợp xấu nhất vì độ sâu cây tối đa là `T / m` và mỗi nút phân tối đa `n` nhánh.\n  - Bộ nhớ phụ: `O(T/m)` cho độ sâu ngăn xếp đệ quy và mảng tạm `path` (không tính đầu ra).",
+  "time_complexity": "O(n^(T/m))",
+  "space_complexity": "O(T/m)",
+  "complexity_options": ["O(n * T)", "O(n^2)", "O(2^n)", "O(n^(T/m))", "O(n!)"],
+  "sample_custom_input": "{\"candidates\": [2, 3, 6, 7], \"target\": 7}"
+}

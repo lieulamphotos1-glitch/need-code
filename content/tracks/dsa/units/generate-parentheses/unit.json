@@ -1,0 +1,63 @@
+{
+  "slug": "generate-parentheses",
+  "track_id": "dsa",
+  "group": "backtracking",
+  "order": 4,
+  "title": "Generate Parentheses — Sinh chuỗi ngoặc hợp lệ",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["neetcode-150"],
+  "signals": [
+    "sinh toàn bộ chuỗi ngoặc tròn cân bằng độ dài 2n",
+    "cắt tỉa tức thì bằng hai điều kiện open < n và close < open",
+    "số lượng nghiệm tuân theo dãy Catalan"
+  ],
+  "compare": "unordered",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho số nguyên dương `n` biểu thị số cặp dấu ngoặc tròn. Hãy viết hàm sinh ra **tất cả các tổ hợp chuỗi ngoặc tròn cân bằng hợp lệ** gồm đúng `n` cặp ngoặc (độ dài mỗi chuỗi là `2n`).\n\nMột chuỗi ngoặc hợp lệ khi mỗi ngoặc mở `(` đều có một ngoặc đóng `)` tương ứng theo đúng thứ tự lồng nhau. Bạn có thể trả về danh sách các chuỗi theo **bất kỳ thứ tự nào**.",
+  "examples": [
+    {
+      "input": "n = 3",
+      "output": "[\"((()))\", \"(()())\", \"(())()\", \"()(())\", \"()()()\"]",
+      "explanation": "Với n = 3 có đúng C_3 = 5 chuỗi ngoặc cân bằng hợp lệ."
+    },
+    {
+      "input": "n = 1",
+      "output": "[\"()\"]",
+      "explanation": "Với 1 cặp ngoặc chỉ có duy nhất một chuỗi hợp lệ là \"()\"."
+    }
+  ],
+  "constraints": [
+    "1 <= n <= 8"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu sinh **tất cả** chuỗi ngoặc hợp lệ với `n <= 8`. Mỗi vị trí trong chuỗi dài `2n` chỉ có tối đa 2 lựa chọn là `(` hoặc `)`, nhưng có ràng buộc chặt về tính cân bằng ở mọi tiền tố."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu sinh toàn bộ `2^(2n)` chuỗi gồm `(` và `)` rồi cuối cùng mới kiểm tra tính hợp lệ, với `n = 8` ta phải duyệt tới `65536` chuỗi trong khi chỉ có `1430` chuỗi đúng. Phần lớn nhánh bị sai ngay từ tiền tố (như đặt `)` trước khi có `(` tương ứng) nhưng vẫn bị đi sâu tới cuối."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Theo dõi số ngoặc mở đã đặt (`open`) và số ngoặc đóng đã đặt (`close`) trong tiền tố hiện tại. Bất biến bảo đảm tính hợp lệ tại mọi nút trên cây: luôn giữ `0 <= close <= open <= n`. Do đó ta chỉ mở nhánh thêm `(` khi `open < n`, và chỉ mở nhánh thêm `)` khi `close < open`. Mọi lá đạt độ dài `2n` chắc chắn là chuỗi ngoặc cân bằng hợp lệ mà không cần bước kiểm tra lại."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo danh sách kết quả `res` và bộ đệm byte `buf` có sức chứa `2 * n`.\n2. Định nghĩa thủ tục đệ quy nhận `(open, close)`:\n   - Nếu `len(buf) == 2 * n`: chuyển `buf` thành chuỗi mới `string(buf)`, thêm vào `res` rồi quay về.\n   - Nếu `open < n`:\n     - Thêm ký tự `'('` vào `buf`, gọi đệ quy `(open + 1, close)`, rồi bỏ ký tự cuối khỏi `buf`.\n   - Nếu `close < open`:\n     - Thêm ký tự `')'` vào `buf`, gọi đệ quy `(open, close + 1)`, rồi bỏ ký tự cuối khỏi `buf`.\n3. Gọi đệ quy từ `(0, 0)` và trả về `res`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nSức mạnh của bài này nằm ở **cắt tỉa bằng bất biến tiền tố (`close <= open <= n`)**:\n\n- **Không bao giờ bước vào nhánh vô nghiệm:** Vì chỉ đặt `)` khi đã có nhiều `(` hơn (`close < open`) và không bao giờ đặt quá `n` dấu `(`, mọi nhánh trung gian đều có thể hoàn thiện thành ít nhất một chuỗi hợp lệ. Số lượng lá sinh ra đúng bằng số Catalan thứ `n`: `C_n = (1 / (n + 1)) * C(2n, n)`.\n- **Dùng `[]byte` làm bộ đệm quay lui trong Go:** Thay vì nối chuỗi `cur + \"(\"` vốn cấp phát chuỗi mới ở mọi nút trong cây, dùng `buf := make([]byte, 0, 2*n)` với chu trình `append` và cắt `buf[:len(buf)-1]` chỉ cấp phát đúng một lần tại mỗi lá khi gọi `string(buf)`.\n- **Độ phức tạp:**\n  - Thời gian: `O(4^n / sqrt(n))` (tỷ lệ với số Catalan `C_n` nhân độ dài `2n`, chặt hơn rất nhiều so với `O(n * 4^n)` của cách duyệt thô).\n  - Bộ nhớ phụ: `O(n)` cho bộ đệm `buf` dài `2n` và độ sâu ngăn xếp đệ quy `2n` (không tính không gian đầu ra).",
+  "time_complexity": "O(4^n / sqrt(n))",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(n^2)", "O(2^n)", "O(4^n / sqrt(n))", "O(n * 2^n)", "O(n!)"],
+  "sample_custom_input": "{\"n\": 3}"
+}
