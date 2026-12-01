@@ -1,0 +1,30 @@
+{
+  "slug": "go-toolkit",
+  "track_id": "dsa",
+  "title": "Go DSA Toolkit (Nền tảng Go)",
+  "summary": "Làm chủ 6 công cụ thư viện chuẩn của Go cho DSA: slice, map, string/rune, slices.SortFunc, stack/queue và container/heap.",
+  "invariant": "Nắm chắc cơ chế bộ nhớ và độ phức tạp ngầm của slice, map, rune và container/heap trước khi bước vào 14 Pattern.",
+  "mental_model_md": "## Vì sao có Chặng 0: Go DSA Toolkit?\n\nNhiều lập trình viên hiểu thuật toán nhưng vẫn vướng lỗi ngầm trong Go: `append` làm thay đổi backing array chia sẻ, duyệt `string` theo byte thay vì `rune`, hay quên cài đủ 5 phương thức của `container/heap`.\n\nNhóm 6 bài ngắn này giúp bạn làm nóng cơ tay với đúng các cấu trúc tiêu chuẩn sẽ dùng xuyên suốt 81 bài DSA (không áp lịch SRS, không khóa gợi ý).",
+  "go_template": "// Các gói chuẩn dùng thường xuyên nhất trong DSA Golang:\n// slices.Sort, slices.SortFunc, maps, strings, container/heap, math",
+  "priority": "core",
+  "stage": 0,
+  "order": 0,
+  "depends_on": [],
+  "when_to_use": [
+    "Khởi động trước khi luyện 14 Pattern DSA bằng Golang",
+    "Cần ôn nhanh cú pháp slice, map, rune, sắp xếp và container/heap trong Go 1.27"
+  ],
+  "signals": [
+    "thao tác slice và capacity",
+    "set bằng map[T]struct{}",
+    "xử lý Unicode rune và byte",
+    "hàng đợi ưu tiên container/heap"
+  ],
+  "pitfalls": [
+    "Sửa sub-slice vô tình ghi đè mảng gốc do chung backing array",
+    "Lấy len(s) đếm số byte thay vì số ký tự Unicode (rune)",
+    "Quên trả về phần tử cuối và cắt slice trong phương thức Pop của heap.Interface"
+  ],
+  "srs_enabled": false,
+  "hints_enabled": false
+}

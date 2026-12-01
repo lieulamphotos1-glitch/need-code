@@ -103,6 +103,15 @@ func SecurityMiddleware(cfg SecurityConfig, next http.Handler) http.Handler {
 			return
 		}
 
+		// 1b. Chặn path traversal trên các đường dẫn /api/ trước khi ServeMux chuẩn hóa redirect.
+		if strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.RawPath, "/api/") {
+			rawCheck := strings.ToLower(r.URL.EscapedPath())
+			if strings.Contains(rawCheck, "..") || strings.Contains(rawCheck, "%2f") || strings.Contains(rawCheck, "%5c") {
+				WriteError(w, http.StatusBadRequest, "Đường dẫn chứa ký tự traversal không hợp lệ.")
+				return
+			}
+		}
+
 		// 2. Chống CSRF / no-cors cho mọi yêu cầu ghi đổi trạng thái.
 		if isMutatingMethod(r.Method) {
 			mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))

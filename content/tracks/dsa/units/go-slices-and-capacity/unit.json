@@ -1,0 +1,38 @@
+{
+  "slug": "go-slices-and-capacity",
+  "track_id": "dsa",
+  "group": "go-toolkit",
+  "order": 1,
+  "title": "Slice, Capacity và Backing Array an toàn",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation"],
+  "signals": ["sao chép độc lập slice", "cắt slice không làm hỏng mảng gốc", "khởi tạo capacity"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "## Mục tiêu\n\nHiểu rõ cách `slice` chia sẻ backing array trong Go và tránh bẫy ghi đè mảng gốc khi `append`.\n\nHãy cài đặt 3 hàm tiện ích hay dùng trong DSA:\n1. `CloneAndAppend(src []int, extra ...int) []int`: trả về slice mới chứa toàn bộ phần tử của `src` theo sau bởi `extra`, **tuyệt đối không làm thay đổi backing array của `src`** (kể cả khi `cap(src) > len(src)`).\n2. `RemoveAtOrderPreserved(nums []int, idx int) []int`: trả về slice mới đã xóa phần tử tại vị trí `idx` giữ nguyên thứ tự các phần tử còn lại, không sửa `nums` gốc; nếu `idx` ngoài phạm vi hợp lệ thì trả về bản sao của `nums`.\n3. `ChunkSlice(nums []int, size int) [][]int`: chia `nums` thành các đoạn con liên tiếp có độ dài tối đa `size` (trả về slice rỗng nếu `len(nums) == 0` hoặc `size <= 0`). Mỗi đoạn con phải có full-slice expression hoặc tách độc lập để `append` vào một đoạn không làm hỏng đoạn kế tiếp.",
+  "examples": [
+    {
+      "input": "src = [1, 2, 3] (cap=6), extra = [4, 5]",
+      "output": "[1, 2, 3, 4, 5] và backing array gốc giữ nguyên",
+      "explanation": "Cấp phát slice mới với capacity vừa đủ len(src)+len(extra) hoặc dùng slices.Clip trước khi append."
+    },
+    {
+      "input": "nums = [10, 20, 30, 40, 50], size = 2",
+      "output": "[[10, 20], [30, 40], [50]]",
+      "explanation": "Chia liên tiếp từng khối 2 phần tử, khối cuối chứa phần dư."
+    }
+  ],
+  "constraints": [
+    "Không sửa đổi dữ liệu trong slice đầu vào",
+    "Phải xử lý an toàn trường hợp slice rỗng, nil, idx âm hoặc size <= 0"
+  ],
+  "hints": [],
+  "explanation_md": "## Ghi nhớ cốt lõi về Slice trong Go\n\nMột slice header gồm 3 từ máy: `(ptr, len, cap)`. Khi cắt `sub := a[:2]`, `cap(sub)` vẫn bằng `cap(a)`, nên `append(sub, 99)` sẽ ghi thẳng vào `a[2]`!\n\n- **Tránh ghi đè:** Cấp phát `out := make([]int, 0, len(src)+len(extra))` rồi `append` hai lần, hoặc dùng biểu thức 3 chỉ số `nums[i:end:end]` (hoặc `slices.Clone`).\n- **Trong backtracking DSA:** luôn sao chép đường đi `append([]int(nil), path...)` trước khi lưu vào mảng kết quả để tránh bị ghi đè ở nhánh đệ quy tiếp theo.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)"]
+}

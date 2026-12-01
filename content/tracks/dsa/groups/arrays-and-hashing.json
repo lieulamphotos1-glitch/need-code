@@ -1,0 +1,58 @@
+{
+  "slug": "arrays-and-hashing",
+  "track_id": "dsa",
+  "title": "Arrays & Hashing (Mảng & Bảng băm)",
+  "summary": "Đánh đổi bộ nhớ O(n) bằng map hoặc mảng đếm để hạ tra cứu từ O(n) xuống O(1) và khử vòng lặp lồng O(n^2).",
+  "invariant": "Mọi phần tử đã đi qua trước chỉ số hiện tại đều đã được lập chỉ mục trong bảng băm để truy vấn phần bù hoặc tần suất trong O(1).",
+  "mental_model_md": "## Bản chất của Arrays & Hashing\n\nKhi cách giải thô (Brute Force) phải lặp hai vòng `for` lồng nhau chỉ để hỏi *\"phần tử bổ sung hoặc phần tử trùng đã xuất hiện ở đâu chưa?\"*, nút thắt nằm ở thao tác tìm kiếm tuyến tính `O(n)` bên trong vòng lặp.\n\nBảng băm (`map` trong Go) hoặc mảng đếm cố định `[26]int` biến câu hỏi tồn tại/vị trí/tần suất thành `O(1)` trung bình, đưa toàn bài từ `O(n^2)` xuống `O(n)`.\n\n### Cách nhận diện nhanh\n- Kiểm tra trùng lặp hoặc đếm tần suất xuất hiện.\n- Tìm cặp giá trị có tổng/hiệu bằng hằng số `target`.\n- Gom nhóm theo chữ ký chuẩn hóa (ví dụ: bảng tần suất 26 chữ cái cho Anagram).\n- Tính tích/tổng ngoài vị trí hiện tại bằng mảng tiền tố và hậu tố (Prefix / Suffix).",
+  "go_template": "seen := make(map[int]int, len(nums))\nfor i, x := range nums {\n\tif j, ok := seen[target-x]; ok {\n\t\treturn []int{j, i}\n\t}\n\tseen[x] = i\n}",
+  "priority": "core",
+  "stage": 1,
+  "order": 1,
+  "depends_on": [],
+  "when_to_use": [
+    "Cần kiểm tra sự tồn tại hoặc vị trí của phần bù target - x trong O(1)",
+    "Cần đếm tần suất hoặc gom nhóm phần tử có cùng khóa chuẩn hóa",
+    "Cần tìm chuỗi liên tiếp dài nhất không sắp xếp mảng"
+  ],
+  "signals": [
+    "tìm cặp có tổng bằng target",
+    "kiểm tra trùng lặp hoặc tần suất",
+    "gom nhóm theo chữ ký chuẩn hóa",
+    "tiền tố và hậu tố không dùng phép chia"
+  ],
+  "pitfalls": [
+    "Nhét tất cả vào map trước rồi quên tránh dùng lại chính chỉ số hiện tại (i == j)",
+    "Không ước lượng dung lượng ban đầu make(map[K]V, n) gây rehash nhiều lần trên mảng lớn",
+    "Dùng slice làm key cho map trong Go (chỉ array kích thước cố định như [26]int mới comparable)"
+  ],
+  "visualizer": {
+    "engine": "array_pointer",
+    "title": "Two Sum — Tra cứu phần bù bằng Hash Map trong O(n)",
+    "steps": [
+      {
+        "label": "Bước 1: i = 0, x = 2",
+        "description": "Cần phần bù 9 - 2 = 7. Bảng băm rỗng nên lưu seen[2] = 0.",
+        "state": {
+          "items": ["2", "7", "11", "15"],
+          "pointers": [{"name": "i", "index": 0, "color": "accent"}],
+          "highlights": {"0": "accent"},
+          "note": "target = 9 | cần = 7 | seen = {2: 0}"
+        }
+      },
+      {
+        "label": "Bước 2: i = 1, x = 7",
+        "description": "Cần phần bù 9 - 7 = 2. Tìm thấy seen[2] = 0 trong O(1), trả về [0, 1].",
+        "state": {
+          "items": ["2", "7", "11", "15"],
+          "pointers": [
+            {"name": "j", "index": 0, "color": "ok"},
+            {"name": "i", "index": 1, "color": "accent"}
+          ],
+          "highlights": {"0": "ok", "1": "ok"},
+          "note": "target = 9 | cần = 2 -> khớp seen[2] = 0 -> kết quả [0, 1]"
+        }
+      }
+    ]
+  }
+}

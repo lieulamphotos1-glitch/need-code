@@ -1,0 +1,27 @@
+{
+  "slug": "byodb-phase-01",
+  "track_id": "byo-db",
+  "title": "Giai đoạn 1: Nền tảng Lưu trữ & Đánh đổi Chỉ mục",
+  "summary": "Hiểu lý do ghi file trực tiếp dễ làm hỏng dữ liệu khi crash, cài đặt lưu file nguyên tử (temp -> Sync -> Rename -> Sync dir), nhật ký append-only và so sánh các cấu trúc chỉ mục.",
+  "invariant": "Mọi thay đổi bền vững trên đĩa phải chuyển trạng thái nguyên tử sao cho dữ liệu chỉ thấy phiên bản cũ hoàn chỉnh hoặc phiên bản mới hoàn chỉnh.",
+  "mental_model_md": "## Giai đoạn 1: Từ file bình thường đến độ bền nguyên tử (Chương 00–02)\n\nGhi đè trực tiếp bằng `os.WriteFile` cắt ngắn file trước khi ghi xong: nếu tiến trình chết giữa chừng, cả dữ liệu cũ lẫn dữ liệu mới đều mất.\n\nHai kỹ thuật nền tảng trong sách là:\n1. **Cập nhật nguyên tử qua file tạm + `Rename`:** ghi file tạm cùng thư mục, gọi `Sync()`, đổi tên nguyên tử `os.Rename`, rồi `Sync()` thư mục cha.\n2. **Nhật ký chỉ nối đuôi (Append-only Log):** chịu được bản ghi cắt cụt ở cuối file khi phục hồi.\n3. **Đánh đổi cấu trúc chỉ mục:** vì sao B+Tree cân bằng cho điểm đọc, quét khoảng và ghi trên đĩa tốt hơn Hashtable hay mảng sắp xếp thuần.",
+  "go_template": "// Mẫu lưu file nguyên tử 4 bước:\n// 1. Tạo file tạm cùng thư mục\n// 2. Write + Sync + Close\n// 3. os.Rename(tmp, dst)\n// 4. Mở thư mục cha và Sync()",
+  "priority": "core",
+  "stage": 1,
+  "order": 1,
+  "depends_on": [],
+  "when_to_use": [
+    "Cần cập nhật tệp cấu hình, metadata hoặc bảng dữ liệu nhỏ mà không bao giờ bị nửa vời khi crash",
+    "Cần lựa chọn cấu trúc chỉ mục cho khối lượng đọc điểm, quét khoảng và ghi đồng thời"
+  ],
+  "signals": [
+    "atomic rename với file tạm cùng thư mục",
+    "fsync file và fsync thư mục cha",
+    "phục hồi đuôi cắt cụt của append-only log"
+  ],
+  "pitfalls": [
+    "Tạo file tạm ở /tmp khác phân vùng khiến os.Rename thất bại với EXDEV",
+    "Quên gọi Sync() trên thư mục cha khiến thao tác Rename có thể biến mất sau khi mất điện",
+    "Dùng os.WriteFile đè trực tiếp lên file đích khiến độc giả song song đọc phải file rỗng"
+  ]
+}

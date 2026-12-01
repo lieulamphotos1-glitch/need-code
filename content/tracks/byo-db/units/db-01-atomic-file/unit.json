@@ -1,0 +1,43 @@
+{
+  "slug": "db-01-atomic-file",
+  "track_id": "byo-db",
+  "group": "byodb-phase-01",
+  "order": 1,
+  "title": "Lưu file nguyên tử (SaveData2) & Nhật ký Append-Only chịu cắt cụt",
+  "priority": "core",
+  "workspace_group": "",
+  "previous_unit": "",
+  "touched_files": ["storage.go"],
+  "race": false,
+  "signals": [
+    "atomic rename với file tạm cùng thư mục",
+    "fsync file tạm và fsync thư mục cha",
+    "phục hồi đuôi cắt cụt trong append-only log"
+  ],
+  "statement_md": "## Bối cảnh (Chương 00–01)\n\nTrong hệ quản trị cơ sở dữ liệu, ghi đè trực tiếp lên một file (`SaveData1` bằng `os.WriteFile` hoặc `O_TRUNC`) không bao giờ nguyên tử: nếu tiến trình bị dừng đột ngột giữa lúc ghi, file đích có thể bị rỗng hoặc chứa dữ liệu nửa vời.\n\n### Yêu cầu cài đặt (`storage.go`)\n1. `SaveData2(path string, data []byte) error`:\n   - Tạo file tạm **trong cùng thư mục** với `path` (`filepath.Dir(path)`).\n   - Ghi toàn bộ `data`, gọi `Sync()`, đóng file.\n   - Đổi tên nguyên tử bằng `os.Rename(tmpPath, path)`.\n   - Mở thư mục cha (`filepath.Dir(path)`) và gọi `Sync()` để bảo đảm mục nhập thư mục (directory entry) bền vững trên đĩa.\n   - Nếu có lỗi ở bất kỳ bước nào trước khi rename thành công, dọn sạch file tạm.\n2. `AppendLogRecord(path string, rec []byte) error`:\n   - Nối thêm một bản ghi có tiền tố độ dài 4 byte `uint32` (little-endian) theo sau bởi nội dung `rec` vào cuối file `path` (mở `O_CREATE|O_WRONLY|O_APPEND`), sau đó gọi `Sync()`.\n3. `RecoverLogRecords(path string) ([][]byte, error)`:\n   - Đọc lần lượt các bản ghi hoàn chỉnh từ đầu file; nếu gặp **đuôi cắt cụt** (thiếu 4 byte độ dài hoặc thiếu byte dữ liệu do crash giữa lúc ghi), bỏ qua phần đuôi hỏng đó và trả về đầy đủ các bản ghi nguyên vẹn trước nó (nếu file chưa tồn tại, trả về slice rỗng và `nil`).\n\n### Khác với sách\n- Chương 01 trong sách minh họa `SaveData2` chỉ với bước `tmp -> Sync -> Rename` và nhắc thêm yêu cầu đồng bộ thư mục cha ở phần phân tích độ bền. Mốc này gộp luôn bước `Sync()` thư mục cha vào `SaveData2` và bổ sung cặp hàm `AppendLogRecord`/`RecoverLogRecords` (tiền tố độ dài 4 byte little-endian) để kiểm thử trực tiếp khả năng chịu đuôi cắt cụt của append-only log.",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu thiết kế",
+      "body_md": "Phép đổi tên `os.Rename` trên POSIX chỉ bảo đảm nguyên tử khi file nguồn và file đích nằm trên **cùng một hệ thống tệp (filesystem)** — cách chắc chắn nhất là tạo file tạm ngay trong `filepath.Dir(path)`."
+    },
+    {
+      "level": 2,
+      "title": "Nút thắt khi ghi đè trực tiếp",
+      "body_md": "Nếu mở file đích với `O_TRUNC`, kernel cắt file về 0 byte trước khi dữ liệu mới được ghi xuống: một độc giả chạy song song sẽ đọc phải file rỗng, còn inode của file cũng không đổi."
+    },
+    {
+      "level": 3,
+      "title": "Bất biến độ bền & định dạng log",
+      "body_md": "Trình tự bắt buộc là `Write(tmp) -> Sync(tmp) -> Close(tmp) -> Rename(tmp, dst) -> Sync(parentDir)`. Với append-only log, mỗi bản ghi gồm `[4 byte uint32 LE độ dài][N byte payload]`: chỉ chấp nhận bản ghi khi đọc đủ cả header lẫn payload."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước",
+      "body_md": "1. Trong `SaveData2`: lấy `dir = filepath.Dir(path)`, dùng `os.CreateTemp(dir, \".tmp-*\")`, ghi `data`, gọi `Sync()`, `Close()`, rồi `os.Rename`, cuối cùng mở `dir` bằng `os.Open(dir)` và gọi `Sync()`.\n2. Trong `AppendLogRecord`: đóng gói buffer `[4 byte len][rec]`, ghi một lần vào file mở `O_CREATE|O_WRONLY|O_APPEND`, gọi `Sync()`.\n3. Trong `RecoverLogRecords`: đọc toàn bộ byte hoặc dùng vòng lặp đọc 4 byte độ dài; nếu `offset + 4 > len(buf)` hoặc `offset + 4 + n > len(buf)` thì dừng vòng lặp và trả về các bản ghi đã đọc đủ."
+    }
+  ],
+  "explanation_md": "## Bài học cốt lõi của Chương 01\n\n- **File tạm + `Sync` + `Rename` + `Sync(dir)`** là nền móng để không bao giờ để lộ dữ liệu nửa vời: inode mới mang toàn bộ nội dung hoàn chỉnh sẽ thay thế mục nhập thư mục của inode cũ trong một bước nguyên tử.\n- **Append-only log** tránh việc phải viết lại toàn bộ file mỗi lần cập nhật nhỏ; miễn là mỗi bản ghi có chiều dài rõ ràng (và trong thực tế có thêm checksum), tiến trình phục hồi chỉ cần dừng ở bản ghi cuối cùng chưa đầy đủ.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)"
+}
