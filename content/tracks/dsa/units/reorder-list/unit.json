@@ -1,0 +1,61 @@
+{
+  "slug": "reorder-list",
+  "track_id": "dsa",
+  "group": "linked-list",
+  "order": 6,
+  "title": "Reorder List — Sắp xếp xen kẽ hai nửa danh sách tại chỗ",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": ["biến đổi tại chỗ O(1) bộ nhớ", "ghép 3 bước: tìm giữa + đảo nửa sau + trộn xen kẽ"],
+  "compare": "exact",
+  "io_style": "inplace",
+  "render_hint": "linked_list",
+  "no_perf": true,
+  "statement_md": "Cho con trỏ đầu `head` của một danh sách liên kết đơn có các nút theo thứ tự ban đầu từ `L[0]` đến `L[n]`.\n\nHãy **sắp xếp lại trực tiếp danh sách tại chỗ (in-place)** theo thứ tự xen kẽ từ hai đầu vào giữa:\n`L[0] -> L[n] -> L[1] -> L[n-1] -> L[2] -> L[n-2]` (tiếp tục xen kẽ cho tới hết danh sách).\n\nBạn **không được chỉ ghi đè giá trị `Val`** của các nút mà phải thay đổi trực tiếp các liên kết `Next` giữa chính các nút đó với bộ nhớ phụ `O(1)`.\n\nĐịnh nghĩa nút dùng chung từ gói `needcode/content/ds`:\n```go\ntype ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n```",
+  "examples": [
+    {
+      "input": "head = [1, 2, 3, 4]",
+      "output": "[1, 4, 2, 3]",
+      "explanation": "Tách thành nửa đầu [1, 2] và nửa sau [3, 4], đảo nửa sau thành [4, 3], rồi trộn xen kẽ được [1, 4, 2, 3]."
+    },
+    {
+      "input": "head = [1, 2, 3, 4, 5]",
+      "output": "[1, 5, 2, 4, 3]",
+      "explanation": "Tách thành [1, 2, 3] và [4, 5], đảo nửa sau thành [5, 4], rồi trộn xen kẽ được [1, 5, 2, 4, 3]."
+    }
+  ],
+  "constraints": [
+    "0 <= số lượng nút <= 10^5",
+    "-10^9 <= Node.Val <= 10^9",
+    "Yêu cầu biến đổi tại chỗ với bộ nhớ phụ O(1), không tạo chu trình"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Thứ tự đích ghép lần lượt **nút đầu của nửa đầu** với **nút cuối của nửa sau** (tức là đi ngược từ cuối danh sách về giữa). Vì danh sách liên kết đơn không có con trỏ `Prev`, hãy tách bài toán lớn thành ba bài toán Linked List nền tảng bạn vừa làm: tìm điểm giữa, đảo ngược nửa sau, rồi trộn xen kẽ hai danh sách."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô đưa toàn bộ con trỏ nút vào một slice `nodes []*ds.ListNode` rồi dùng hai chỉ số `l = 0, r = n - 1` nối xen kẽ lại. Cách này chạy `O(n)` thời gian nhưng tốn `O(n)` bộ nhớ phụ. Nếu dùng vòng lặp lồng mỗi lần đi tìm nút cuối danh sách thì sẽ tốn `O(n^2)` thời gian."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Chia quy trình thành đúng 3 pha độc lập với `O(1)` bộ nhớ: (1) Dùng `slow = head, fast = head.Next` để `slow` dừng ở cuối nửa đầu; (2) **Ngắt đứt liên kết `slow.Next = nil`** để nửa đầu không bao giờ dính vòng lặp với nửa sau, rồi đảo ngược nửa sau; (3) Trộn xen kẽ từng cặp nút từ `first` và `second` trong khi `second != nil` (bất biến: nửa đầu luôn dài bằng hoặc hơn nửa sau đúng 1 nút)."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `head == nil` hoặc `head.Next == nil`, kết thúc ngay.\n2. Đặt `slow = head`, `fast = head.Next`. Lặp khi `fast != nil` và `fast.Next != nil`: tiến `slow` 1 bước, `fast` 2 bước.\n3. Đặt `second = slow.Next`, rồi gán `slow.Next = nil` để cắt đôi danh sách.\n4. Đảo ngược danh sách `second` tại chỗ bằng 3 con trỏ `prev, cur, next` để thu được đầu mới `rev`.\n5. Đặt `first = head`, `second = rev`. Lặp khi `second != nil`:\n   - Lưu `tmp1 = first.Next` và `tmp2 = second.Next`.\n   - Nối `first.Next = second` và `second.Next = tmp1`.\n   - Tiến `first = tmp1` và `second = tmp2`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\n`Reorder List` là bài tổng hợp đẹp nhất của 3 kỹ thuật Linked List cơ bản:\n1. **Tìm cuối nửa đầu (`Middle of Linked List` biến thể `fast = head.Next`):**\n   - Với `[1, 2, 3, 4]`: `slow` dừng ở `2` -> nửa đầu `[1, 2]`, nửa sau `[3, 4]`.\n   - Với `[1, 2, 3, 4, 5]`: `slow` dừng ở `3` -> nửa đầu `[1, 2, 3]`, nửa sau `[4, 5]`.\n   - Nhờ vậy, số nút nửa đầu luôn lớn hơn hoặc bằng số nút nửa sau tối đa 1 nút.\n2. **Cắt đôi dứt khoát (`slow.Next = nil`) và đảo ngược nửa sau (`Reverse Linked List`):**\n   - Bước `slow.Next = nil` là bắt buộc. Nếu quên dòng này, nút cuối của nửa đầu vẫn trỏ sang nút cuối của nửa sau (sau khi đảo), tạo ngay chu trình 2 nút khiến mọi phép duyệt phía sau treo vô hạn.\n3. **Trộn xen kẽ (`Merge`):**\n   - Chỉ cần điều kiện vòng lặp `second != nil` vì nửa sau luôn ngắn hơn hoặc bằng nửa đầu. Ở mỗi bước phải lưu cả `tmp1 = first.Next` và `tmp2 = second.Next` trước khi nối chéo.\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"head\": [1, 2, 3, 4, 5]}"
+}

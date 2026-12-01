@@ -1,0 +1,105 @@
+{
+  "slug": "linked-list",
+  "track_id": "dsa",
+  "title": "Linked List (Danh sách liên kết)",
+  "summary": "Thao tác trực tiếp trên các con trỏ Next/Prev bằng kỹ thuật nút giả (dummy head), hai con trỏ nhanh-chậm (fast/slow) và đảo chiều tại chỗ với bộ nhớ phụ O(1).",
+  "invariant": "Trước khi ghi đè bất kỳ con trỏ Next nào, luôn lưu giữ tham chiếu tới phần danh sách phía sau để không bao giờ đánh mất chuỗi nút còn lại hoặc vô tình khép kín thành chu trình.",
+  "mental_model_md": "## Bản chất của Linked List\n\nKhác với mảng lưu liên tiếp trong bộ nhớ cho phép truy cập ngẫu nhiên `O(1)` theo chỉ số, danh sách liên kết lưu từng nút rải rác trên heap và nối với nhau bằng con trỏ `Next` (hoặc thêm `Prev` với danh sách liên kết đôi). Điểm mạnh cốt lõi của Linked List là **chèn, xóa và nối lại liên kết chỉ tốn `O(1)`** ngay khi đã có con trỏ đứng trước nút mục tiêu.\n\nVì không thể nhảy lùi hay lấy độ dài tức thì, hầu hết bài toán Linked List trong phỏng vấn đều quy về 4 công cụ kinh điển:\n\n### 1. Nút giả (Dummy / Sentinel Head)\nTạo một nút phụ `dummy := &ds.ListNode{Next: head}` đứng trước nút đầu tiên giúp mọi thao tác xóa hoặc chèn tại vị trí `head` trở nên đồng nhất với các nút ở giữa. Kết thúc hàm chỉ cần trả về `dummy.Next`, loại bỏ hoàn toàn các nhánh `if head == nil` hay `if prev == nil` rườm rà.\n\n### 2. Hai con trỏ nhanh - chậm (Fast & Slow Pointers)\n- **Tìm nút giữa:** Cho `slow` đi 1 bước, `fast` đi 2 bước. Khi `fast` chạm cuối danh sách, `slow` dừng đúng ở điểm giữa trong một lượt duyệt duy nhất.\n- **Phát hiện chu trình (Thuật toán Rùa và Thỏ Floyd):** Nếu danh sách có vòng lặp, khoảng cách giữa `fast` và `slow` giảm 1 sau mỗi bước bên trong chu trình nên chắc chắn sẽ gặp nhau mà chỉ tốn `O(1)` bộ nhớ.\n- **Định vị nút thứ `n` từ cuối:** Cho `fast` đi trước `slow` đúng `n + 1` bước (bắt đầu từ `dummy`). Khi `fast == nil`, `slow` đứng ngay trước nút cần xóa.\n\n### 3. Đảo chiều liên kết tại chỗ với bộ ba `prev, cur, next`\nỞ mỗi bước lặp, luôn thực hiện đúng thứ tự 4 động tác: **(1) lưu `next := cur.Next` -> (2) bẻ `cur.Next = prev` -> (3) dịch `prev = cur` -> (4) dịch `cur = next`**. Bất biến duy trì sau mỗi vòng lặp: `prev` là đầu của phần đã đảo ngược xong và `cur` là đầu của phần chưa xử lý.\n\n### 4. Danh sách liên kết đôi kết hợp Hash Map (LRU Cache)\nKhi vừa cần tra cứu `O(1)` theo khóa vừa cần duy trì thứ tự truy cập gần nhất với thao tác di chuyển/loại bỏ `O(1)`, ta kết hợp `map[int]*node` với **Doubly Linked List có 2 nút giả `head` và `tail`**. Hai nút giả giúp hàm `remove(node)` và `addFront(node)` không cần bất kỳ nhánh kiểm tra `nil` nào.",
+  "go_template": "// Đảo ngược danh sách liên kết đơn tại chỗ (O(n) thời gian, O(1) bộ nhớ)\nvar prev *ds.ListNode\ncur := head\nfor cur != nil {\n\tnext := cur.Next\n\tcur.Next = prev\n\tprev = cur\n\tcur = next\n}\nreturn prev\n\n// Mẫu nút giả (dummy head) khi trộn hoặc xóa nút\ndummy := &ds.ListNode{Next: head}\ntail := dummy\n_ = tail\nreturn dummy.Next",
+  "priority": "core",
+  "stage": 2,
+  "order": 6,
+  "depends_on": ["two-pointers"],
+  "when_to_use": [
+    "Cần chèn, xóa hoặc nối lại thứ tự các nút trong danh sách liên kết với bộ nhớ phụ O(1)",
+    "Cần tìm điểm giữa, kiểm tra chu trình hoặc xóa nút cách cuối n bước chỉ trong một lượt duyệt",
+    "Cần ghép nhiều quy trình con như tách đôi danh sách, đảo ngược nửa sau rồi trộn xen kẽ tại chỗ",
+    "Cần thiết kế cấu trúc dữ liệu hỗ trợ tra cứu và cập nhật thứ tự gần nhất trong O(1) như LRU Cache"
+  ],
+  "signals": [
+    "cấu trúc nút *ds.ListNode có trường Next",
+    "biến đổi tại chỗ O(1) bộ nhớ không cấp phát mảng phụ",
+    "phát hiện vòng lặp vô hạn hoặc tìm nút thứ n từ cuối",
+    "Get và Put đều O(1) theo thứ tự dùng gần nhất (LRU)"
+  ],
+  "pitfalls": [
+    "Quên kiểm tra cả hai điều kiện fast != nil && fast.Next != nil trước khi truy cập fast.Next.Next, gây panic nil pointer dereference",
+    "Quên ngắt liên kết giữa hai nửa (slow.Next = nil) trước khi đảo ngược hoặc trộn xen kẽ trong Reorder List, tạo thành chu trình vô hạn",
+    "Ghi đè cur.Next = prev trước khi lưu biến tạm next := cur.Next khiến mất hoàn toàn phần danh sách phía sau"
+  ],
+  "visualizer": {
+    "engine": "linked_list",
+    "title": "Đảo ngược danh sách liên kết tại chỗ với bộ ba con trỏ (prev, cur, next)",
+    "steps": [
+      {
+        "label": "Bước 1: Khởi tạo prev = nil, cur = 1, lưu next = 2",
+        "description": "Trước khi bẻ liên kết của nút 1, lưu ngay con trỏ next = cur.Next (nút 2) để không đánh mất phần đuôi [2 -> 3 -> 4].",
+        "state": {
+          "nodes": [
+            {"id": "n1", "label": "1", "next_id": "n2", "highlight": "accent"},
+            {"id": "n2", "label": "2", "next_id": "n3", "highlight": "warn"},
+            {"id": "n3", "label": "3", "next_id": "n4"},
+            {"id": "n4", "label": "4"}
+          ],
+          "pointers": [
+            {"name": "cur", "target_id": "n1", "color": "accent"},
+            {"name": "next", "target_id": "n2", "color": "warn"}
+          ],
+          "note": "prev = nil | lưu next = cur.Next (2) trước khi gán 1.Next = prev"
+        }
+      },
+      {
+        "label": "Bước 2: Bẻ 1.Next = nil và dịch sang nút 2",
+        "description": "Nút 1 trở thành đuôi mới trỏ về nil. Dịch prev = 1, cur = 2 và lưu trước next = 3 cho lần lặp kế tiếp.",
+        "state": {
+          "nodes": [
+            {"id": "n1", "label": "1", "highlight": "ok"},
+            {"id": "n2", "label": "2", "next_id": "n3", "highlight": "accent"},
+            {"id": "n3", "label": "3", "next_id": "n4", "highlight": "warn"},
+            {"id": "n4", "label": "4"}
+          ],
+          "pointers": [
+            {"name": "prev", "target_id": "n1", "color": "ok"},
+            {"name": "cur", "target_id": "n2", "color": "accent"},
+            {"name": "next", "target_id": "n3", "color": "warn"}
+          ],
+          "note": "1.Next = nil | dịch prev = 1, cur = 2, next = 3"
+        }
+      },
+      {
+        "label": "Bước 3: Đảo ngược 2.Next -> 1 và tiến tới nút 3",
+        "description": "Gán 2.Next = 1 (mũi tên ngược màu xanh), phần [2 -> 1] đã đảo xong. Tiếp tục dịch prev = 2, cur = 3 và lưu next = 4.",
+        "state": {
+          "nodes": [
+            {"id": "n1", "label": "1", "highlight": "ok"},
+            {"id": "n2", "label": "2", "next_id": "n1", "highlight": "ok"},
+            {"id": "n3", "label": "3", "next_id": "n4", "highlight": "accent"},
+            {"id": "n4", "label": "4", "highlight": "warn"}
+          ],
+          "pointers": [
+            {"name": "prev", "target_id": "n2", "color": "ok"},
+            {"name": "cur", "target_id": "n3", "color": "accent"},
+            {"name": "next", "target_id": "n4", "color": "warn"}
+          ],
+          "note": "2.Next = 1 | phần đã đảo: [2 -> 1], phần còn lại: [3 -> 4]"
+        }
+      },
+      {
+        "label": "Bước 4: Hoàn tất đảo chiều toàn bộ danh sách",
+        "description": "Lặp tương tự cho nút 3 (3.Next = 2) và nút 4 (4.Next = 3). Khi cur chạm nil, prev dừng đúng tại nút 4 là head mới của danh sách.",
+        "state": {
+          "nodes": [
+            {"id": "n1", "label": "1", "highlight": "ok"},
+            {"id": "n2", "label": "2", "next_id": "n1", "highlight": "ok"},
+            {"id": "n3", "label": "3", "next_id": "n2", "highlight": "ok"},
+            {"id": "n4", "label": "4", "next_id": "n3", "highlight": "ok"}
+          ],
+          "pointers": [
+            {"name": "prev (head mới)", "target_id": "n4", "color": "ok"}
+          ],
+          "note": "cur == nil -> trả về prev = 4: 4 -> 3 -> 2 -> 1 -> nil"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "slug": "linked-list-cycle",
+  "track_id": "dsa",
+  "group": "linked-list",
+  "order": 4,
+  "title": "Linked List Cycle — Phát hiện chu trình trong danh sách liên kết",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["phát hiện vòng lặp vô hạn trên nút *ds.ListNode", "thuật toán Rùa và Thỏ Floyd với O(1) bộ nhớ"],
+  "compare": "exact",
+  "io_style": "cyclic_list",
+  "render_hint": "linked_list",
+  "no_perf": true,
+  "statement_md": "Cho con trỏ đầu `head` của một danh sách liên kết đơn, hãy xác định xem danh sách đó có chứa **chu trình (cycle)** hay không.\n\nDanh sách được coi là có chu trình nếu tồn tại một nút có thể quay lại được bằng cách liên tục đi theo con trỏ `Next`. Tham số `pos` chỉ được bộ kiểm thử dùng ở bên ngoài để nối nút cuối quay lại vị trí `pos` (với `pos = -1` nghĩa là không có chu trình) và **không được truyền vào hàm**.\n\nTrả về `true` nếu danh sách có chu trình, ngược lại trả về `false`. Yêu cầu giải với bộ nhớ phụ `O(1)`.\n\nĐịnh nghĩa nút dùng chung từ gói `needcode/content/ds`:\n```go\ntype ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n```",
+  "examples": [
+    {
+      "input": "head = [3, 2, 0, -4], pos = 1",
+      "output": "true",
+      "explanation": "Nút cuối (-4) trỏ ngược về nút ở chỉ số 1 (giá trị 2), tạo thành một chu trình."
+    },
+    {
+      "input": "head = [1, 2], pos = 0",
+      "output": "true",
+      "explanation": "Nút cuối (2) trỏ ngược về nút đầu tiên (1), tạo thành chu trình độ dài 2."
+    },
+    {
+      "input": "head = [1], pos = -1",
+      "output": "false",
+      "explanation": "Nút duy nhất trỏ tới nil nên không tồn tại chu trình."
+    }
+  ],
+  "constraints": [
+    "0 <= số lượng nút <= 10^5",
+    "-10^9 <= Node.Val <= 10^9",
+    "pos là -1 hoặc là một chỉ số hợp lệ trong danh sách",
+    "Các nút khác nhau hoàn toàn có thể mang cùng giá trị Node.Val"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu kiểm tra danh sách có vòng lặp hay không bằng **bộ nhớ phụ `O(1)`** và lưu ý rằng nhiều nút khác nhau có thể trùng `Val`. Điều này loại trừ việc so sánh theo giá trị và gợi ý dùng **hai con trỏ di chuyển với tốc độ khác nhau**."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô dùng một tập hợp `map[*ds.ListNode]struct{}` ghi lại địa chỉ mọi nút đã đi qua; nếu gặp lại địa chỉ cũ thì trả về `true`. Cách này chạy `O(n)` thời gian nhưng tốn `O(n)` bộ nhớ phụ để lưu toàn bộ con trỏ nút."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Áp dụng **thuật toán Rùa và Thỏ (Floyd's Cycle Detection)**: cho `slow` tiến 1 bước và `fast` tiến 2 bước mỗi vòng lặp. Bất biến: nếu không có chu trình, `fast` chắc chắn chạm `nil` trước; nếu có chu trình, ngay khi cả hai đã vào vòng lặp thì khoảng cách theo chiều đi từ `fast` tới `slow` giảm đúng `1` sau mỗi bước (`2 - 1 = 1`), nên `fast` chắc chắn đuổi kịp và bằng `slow` mà không bao giờ nhảy vọt qua."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo `slow = head` và `fast = head`.\n2. Lặp trong khi `fast != nil` và `fast.Next != nil`:\n   - Di chuyển `slow = slow.Next`.\n   - Di chuyển `fast = fast.Next.Next`.\n   - Nếu `slow == fast` (cùng địa chỉ con trỏ), trả về `true`.\n3. Nếu vòng lặp thoát vì chạm `nil`, trả về `false`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nThuật toán **Floyd's Tortoise and Hare** phát hiện chu trình tuyệt đối chính xác chỉ với `O(1)` bộ nhớ:\n- **Vì sao `fast` không bao giờ nhảy qua `slow`?** Giả sử trong vòng lặp có chu vi `C`, khoảng cách từ `fast` đến `slow` là `d` bước. Sau 1 vòng lặp, `fast` tiến 2 còn `slow` tiến 1 nên khoảng cách mới là `(d - 1) mod C`. Vì `d` giảm đúng 1 đơn vị mỗi bước, sau tối đa `C` bước kể từ khi `slow` vào vòng lặp, khoảng cách chắc chắn chạm `0` (`slow == fast`).\n- **So sánh con trỏ, tuyệt đối không so sánh `Val`:** Trong Go, phép `slow == fast` so sánh trực tiếp địa chỉ bộ nhớ của hai con trỏ `*ds.ListNode`, nên hoàn toàn miễn nhiễm với các danh sách không chu trình nhưng lặp giá trị như `[1, 2, 1, 2, 1]`.\n- **Thứ tự kiểm tra:** Phải dịch cả `slow` và `fast` **trước** khi kiểm tra `slow == fast` (vì lúc khởi tạo cả hai đều bằng `head`), đồng thời điều kiện vòng lặp luôn kiểm tra `fast != nil && fast.Next != nil` để tránh panic `nil pointer dereference`.\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"head\": [3, 2, 0, -4], \"pos\": 1}"
+}

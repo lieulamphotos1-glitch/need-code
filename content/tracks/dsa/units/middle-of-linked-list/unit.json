@@ -1,0 +1,61 @@
+{
+  "slug": "middle-of-linked-list",
+  "track_id": "dsa",
+  "group": "linked-list",
+  "order": 1,
+  "title": "Middle of the Linked List — Tìm nút giữa danh sách liên kết",
+  "frequency": "high",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation", "grind-75"],
+  "signals": ["tìm nút giữa trong một lượt duyệt", "hai con trỏ nhanh-chậm (fast/slow)"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "linked_list",
+  "no_perf": true,
+  "statement_md": "Cho con trỏ đầu `head` của một danh sách liên kết đơn không rỗng (hoặc có thể rỗng ở trường hợp biên), hãy trả về **nút ở giữa** của danh sách đó.\n\nNếu danh sách có số lượng nút chẵn (tồn tại hai nút ở giữa), hãy trả về **nút giữa thứ hai**.\n\nĐịnh nghĩa nút dùng chung từ gói `needcode/content/ds`:\n```go\ntype ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n```",
+  "examples": [
+    {
+      "input": "head = [1, 2, 3, 4, 5]",
+      "output": "[3, 4, 5]",
+      "explanation": "Danh sách có 5 nút, nút ở giữa là nút mang giá trị 3."
+    },
+    {
+      "input": "head = [1, 2, 3, 4, 5, 6]",
+      "output": "[4, 5, 6]",
+      "explanation": "Danh sách có 6 nút nên có hai nút giữa là 3 và 4; đề yêu cầu trả về nút giữa thứ hai là 4."
+    }
+  ],
+  "constraints": [
+    "0 <= số lượng nút <= 10^5",
+    "-10^9 <= Node.Val <= 10^9",
+    "Danh sách đầu vào không chứa chu trình"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Ta cần tìm vị trí `floor(n / 2)` (tính từ chỉ số 0) của một danh sách liên kết đơn mà **không biết trước độ dài `n`**. Khi một bài toán trên danh sách liên kết yêu cầu chia tỉ lệ khoảng cách (ở đây là tỉ lệ `1 : 2`), hãy nghĩ ngay tới hai con trỏ di chuyển với vận tốc khác nhau."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô có thể chép toàn bộ con trỏ nút vào một slice rồi trả về `nodes[len(nodes)/2]` (tốn thêm `O(n)` bộ nhớ), hoặc duyệt lượt 1 để đếm độ dài `n` rồi duyệt lượt 2 đi đúng `n/2` bước. Nút thắt là ta đang dùng thêm bộ nhớ phụ hoặc phải duyệt danh sách tới hai lượt."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Khởi tạo đồng thời `slow = head` và `fast = head`. Mỗi vòng lặp cho `slow` tiến 1 bước và `fast` tiến 2 bước. Bất biến sau `k` vòng lặp: `slow` đứng tại chỉ số `k` còn `fast` đứng tại chỉ số `2k`. Do đó khi `fast` không thể bước tiếp 2 bước nữa (`fast == nil` hoặc `fast.Next == nil`), `slow` dừng chính xác tại chỉ số `floor(n / 2)`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo hai con trỏ `slow = head` và `fast = head`.\n2. Lặp trong khi `fast != nil` và `fast.Next != nil`:\n   - Di chuyển `slow = slow.Next`.\n   - Di chuyển `fast = fast.Next.Next`.\n3. Khi vòng lặp kết thúc, trả về `slow`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nKỹ thuật **Fast & Slow Pointers** giải quyết bài toán chỉ trong một lượt duyệt và `O(1)` bộ nhớ phụ:\n- **Xử lý tự nhiên cho cả độ dài lẻ và chẵn:**\n  - Với `[1, 2, 3, 4, 5]` (`n = 5`): sau 2 bước `slow = 3`, `fast = 5` (`fast.Next == nil`) -> dừng và trả về `3`.\n  - Với `[1, 2, 3, 4, 5, 6]` (`n = 6`): sau 3 bước `slow = 4`, `fast = nil` -> dừng và trả về nút giữa thứ hai là `4`.\n- **An toàn với danh sách rỗng và 1 nút:** Nếu `head == nil`, điều kiện `fast != nil` sai ngay lập tức nên hàm trả về `nil`; nếu chỉ có 1 nút, `fast.Next == nil` nên trả về `head`.\n- **Mở rộng:** Nếu bài toán khác (như Merge Sort trên Linked List hoặc Reorder List) cần dừng ở **nút giữa thứ nhất** khi `n` chẵn, chỉ cần khởi tạo `fast = head.Next`.\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"head\": [1, 2, 3, 4, 5, 6]}"
+}

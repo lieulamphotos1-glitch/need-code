@@ -1,0 +1,66 @@
+{
+  "slug": "reverse-linked-list",
+  "track_id": "dsa",
+  "group": "linked-list",
+  "order": 2,
+  "title": "Reverse Linked List — Đảo ngược danh sách liên kết đơn",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["đảo chiều con trỏ Next tại chỗ", "bộ ba con trỏ prev, cur, next"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "linked_list",
+  "no_perf": true,
+  "statement_md": "Cho con trỏ đầu `head` của một danh sách liên kết đơn, hãy **đảo ngược toàn bộ danh sách** và trả về con trỏ đầu mới sau khi đảo.\n\nƯu tiên cài đặt bằng vòng lặp (iterative) với bộ nhớ phụ `O(1)` để rèn kỹ năng thao tác con trỏ tại chỗ.\n\nĐịnh nghĩa nút dùng chung từ gói `needcode/content/ds`:\n```go\ntype ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n```",
+  "examples": [
+    {
+      "input": "head = [1, 2, 3, 4, 5]",
+      "output": "[5, 4, 3, 2, 1]",
+      "explanation": "Mọi liên kết Next được đảo ngược chiều, nút 5 trở thành head mới và nút 1 trỏ tới nil."
+    },
+    {
+      "input": "head = [1, 2]",
+      "output": "[2, 1]",
+      "explanation": "Nút 2 trỏ về nút 1, còn nút 1 trỏ về nil."
+    },
+    {
+      "input": "head = []",
+      "output": "[]",
+      "explanation": "Danh sách rỗng (nil) sau khi đảo ngược vẫn là nil."
+    }
+  ],
+  "constraints": [
+    "0 <= số lượng nút <= 10^5",
+    "-10^9 <= Node.Val <= 10^9",
+    "Danh sách đầu vào không chứa chu trình"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Mỗi nút trong danh sách liên kết đơn chỉ có một mũi tên `Next` đi về phía trước. Muốn đảo ngược danh sách mà không cấp phát lại toàn bộ nút mới, ta chỉ cần **đổi hướng từng mũi tên `Next`** sang nút đứng ngay trước nó."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô đưa toàn bộ giá trị hoặc con trỏ nút vào một slice rồi xây dựng lại danh sách theo chiều ngược (tốn `O(n)` bộ nhớ phụ), hoặc dùng đệ quy tốn `O(n)` ngăn xếp lời gọi (dễ tràn stack nếu danh sách rất dài). Nếu ta đổi `cur.Next = prev` trực tiếp mà không giữ lại `cur.Next` cũ, ta sẽ đánh mất toàn bộ phần đuôi phía sau."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duy trì hai con trỏ `prev` (ban đầu `nil`) và `cur` (ban đầu `head`). Bất biến trước mỗi vòng lặp: `prev` là đầu của tiền tố **đã đảo ngược hoàn chỉnh**, còn `cur` là đầu của hậu tố **chưa xử lý**. Trước khi bẻ `cur.Next = prev`, luôn lưu `next = cur.Next` làm cầu nối để tiến bước an toàn."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo `prev = nil` và `cur = head`.\n2. Lặp trong khi `cur != nil`:\n   - Lưu `next = cur.Next`.\n   - Gán `cur.Next = prev` để đảo chiều mũi tên.\n   - Cập nhật `prev = cur` và `cur = next`.\n3. Khi `cur == nil`, trả về `prev` (nút đầu mới của danh sách)."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nVòng lặp 3 con trỏ `prev`, `cur`, `next` là khối lắp ghép cốt lõi nhất của chủ đề Linked List (xuất hiện lại trong Reorder List, Reverse Nodes in k-Group và Palindrome Linked List):\n- **Đúng thứ tự 4 thao tác trong mỗi bước:** lưu `next` -> bẻ `cur.Next = prev` -> tiến `prev = cur` -> tiến `cur = next`. Chỉ cần đảo nhầm thứ tự hai bước đầu sẽ làm đứt danh sách ngay lập tức.\n- **Tự động ngắt đuôi mới:** Vì `prev` khởi đầu bằng `nil`, ở vòng lặp đầu tiên `head.Next` được gán bằng `nil`, đảm bảo không bao giờ tạo chu trình 2 nút giữa `head` và nút kế tiếp.\n- **Ưu thế so với đệ quy:** Trong Go, đệ quy trên danh sách `10^5` nút tốn bộ nhớ stack `O(n)` và chi phí gọi hàm cao hơn, còn vòng lặp tốn đúng `O(1)` bộ nhớ và chạy cực nhanh.\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"head\": [1, 2, 3, 4, 5]}"
+}

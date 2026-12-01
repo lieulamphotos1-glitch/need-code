@@ -1,0 +1,67 @@
+{
+  "slug": "remove-nth-node-from-end",
+  "track_id": "dsa",
+  "group": "linked-list",
+  "order": 5,
+  "title": "Remove Nth Node From End of List — Xóa nút thứ n từ cuối danh sách",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": ["xóa nút theo vị trí từ cuối trong một lượt", "hai con trỏ cách nhau cố định n bước kèm nút giả dummy"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "linked_list",
+  "no_perf": true,
+  "statement_md": "Cho con trỏ đầu `head` của một danh sách liên kết đơn và số nguyên dương `n`, hãy **xóa nút đứng ở vị trí thứ `n` tính từ cuối danh sách** (với `n = 1` là nút cuối cùng) và trả về con trỏ đầu của danh sách sau khi xóa.\n\nHãy giải bài toán chỉ trong **một lượt duyệt (one-pass)** với bộ nhớ phụ `O(1)`.\n\nĐịnh nghĩa nút dùng chung từ gói `needcode/content/ds`:\n```go\ntype ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n```",
+  "examples": [
+    {
+      "input": "head = [1, 2, 3, 4, 5], n = 2",
+      "output": "[1, 2, 3, 5]",
+      "explanation": "Nút thứ 2 từ cuối là nút mang giá trị 4; sau khi xóa ta còn [1, 2, 3, 5]."
+    },
+    {
+      "input": "head = [1], n = 1",
+      "output": "[]",
+      "explanation": "Danh sách có 1 nút duy nhất, xóa nút đó để lại danh sách rỗng nil."
+    },
+    {
+      "input": "head = [1, 2], n = 1",
+      "output": "[1]",
+      "explanation": "Xóa nút cuối cùng mang giá trị 2."
+    }
+  ],
+  "constraints": [
+    "1 <= số lượng nút L <= 10^5",
+    "-10^9 <= Node.Val <= 10^9",
+    "1 <= n <= L",
+    "Danh sách đầu vào không chứa chu trình"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Để xóa một nút trong danh sách liên kết đơn, ta cần đứng ở **nút liền trước nó** (`prev.Next = prev.Next.Next`). Vì vị trí được tính từ **cuối danh sách** và nút cần xóa có thể chính là `head`, hãy nghĩ đến **nút giả `dummy`** kết hợp **hai con trỏ giữ khoảng cách cố định**."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách hai lượt duyệt: lượt 1 đếm tổng độ dài `L`, lượt 2 đi tới vị trí `L - n - 1` để cắt bỏ nút kế tiếp. Cách này chạy đúng `O(L)` nhưng cần hai lần quét danh sách và dễ vướng lỗi off-by-one khi `n == L` (xóa chính nút `head`)."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Đặt `dummy.Next = head`, khởi tạo `slow = dummy` và `fast = dummy`. Cho `fast` bước trước đúng `n + 1` bước. Bất biến kể từ lúc đó: khoảng cách từ `slow` đến `fast` luôn là `n + 1` nút. Khi cả hai cùng tiến 1 bước cho tới khi `fast == nil`, `slow` đứng chính xác tại **nút liền trước** nút thứ `n` từ cuối (kể cả khi nút bị xóa là `head`, lúc đó `slow` chính là `dummy`)."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Tạo nút giả `dummy` có `dummy.Next = head`, khởi tạo `slow = dummy` và `fast = dummy`.\n2. Tiến `fast = fast.Next` đúng `n + 1` lần.\n3. Lặp trong khi `fast != nil`: tiến đồng thời `fast = fast.Next` và `slow = slow.Next`.\n4. Cắt bỏ nút mục tiêu bằng `slow.Next = slow.Next.Next`.\n5. Trả về `dummy.Next`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nKỹ thuật **Dummy Head + Hai con trỏ lệch pha `n + 1` bước** giải quyết trọn vẹn bài toán trong một lượt duyệt:\n- **Tại sao tiến `fast` đúng `n + 1` bước (thay vì `n`)?** Để khi `fast` chạm `nil` (sau nút cuối cùng), `slow` dừng ở nút **liền trước** nút thứ `n` từ cuối thay vì đứng đè lên chính nút cần xóa, nhờ đó ta có thể gán thẳng `slow.Next = slow.Next.Next`.\n- **Vai trò của nút giả `dummy`:** Khi `n == L` (xóa chính nút đầu tiên `head`), `fast` đi đúng `L + 1` bước là chạm `nil` ngay trước vòng lặp thứ hai. Lúc này `slow` vẫn đứng tại `dummy`, và `dummy.Next = dummy.Next.Next` gỡ bỏ `head` một cách đồng nhất không cần bất kỳ nhánh `if` đặc biệt nào.\n- **Độ phức tạp:** Thời gian `O(L)` (một lượt duyệt), bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"head\": [1, 2, 3, 4, 5], \"n\": 2}"
+}
