@@ -1,0 +1,61 @@
+{
+  "slug": "subtree-of-another-tree",
+  "track_id": "dsa",
+  "group": "trees",
+  "order": 4,
+  "title": "Subtree of Another Tree — Kiểm tra cây con của một cây khác",
+  "frequency": "high",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": ["kiểm tra subRoot khớp hoàn toàn một cây con trong root", "kết hợp DFS duyệt ứng viên gốc với hàm isSameTree", "cây con phải bao gồm toàn bộ hậu duệ tới lá"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "binary_tree",
+  "no_perf": true,
+  "statement_md": "Cho hai nút gốc `root` và `subRoot` của hai cây nhị phân (`*ds.TreeNode`). Hãy trả về `true` nếu tồn tại một **cây con** của `root` có cấu trúc và giá trị các nút giống hệt với `subRoot`, ngược lại trả về `false`.\n\nMột cây con của `root` là một nút bất kỳ thuộc `root` cùng với **toàn bộ các nút hậu duệ** của nó (không được cắt bớt nút lá). Chính `root` cũng được coi là một cây con của chính nó.",
+  "examples": [
+    {
+      "input": "root = [3, 4, 5, 1, 2], subRoot = [4, 1, 2]",
+      "output": "true",
+      "explanation": "Cây con gốc tại nút 4 của root giống hệt subRoot."
+    },
+    {
+      "input": "root = [3, 4, 5, 1, 2, null, null, null, null, 0], subRoot = [4, 1, 2]",
+      "output": "false",
+      "explanation": "Nút 2 bên dưới nút 4 có thêm con trái là 0 nên cây con tại 4 không khớp hoàn toàn với subRoot."
+    }
+  ],
+  "constraints": [
+    "Số lượng nút trong root nằm trong khoảng [1, 2000]",
+    "Số lượng nút trong subRoot nằm trong khoảng [1, 1000]",
+    "-10^4 <= root.Val, subRoot.Val <= 10^4"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Bài toán là bước mở rộng trực tiếp của **Same Tree**: thay vì chỉ kiểm tra hai cây khớp nhau từ nút gốc ban đầu, ta cần kiểm tra xem `subRoot` có giống hệt cây con bắt đầu tại **một nút bất kỳ** trong `root` hay không."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Sai lầm rất hay gặp là chỉ tìm nút đầu tiên trong `root` có `Val == subRoot.Val` rồi dừng luôn: nếu cây có nhiều nút trùng giá trị (ví dụ `root = [1, 1], subRoot = [1]`), nút trên có thể không khớp nhưng nút con bên dưới lại khớp. Ta phải thử đối chiếu tại mọi nút ứng viên."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Tách rõ hai trách nhiệm: hàm kiểm tra giống hệt (`isIdentical(a, b)`) kiểm tra khớp tuyệt đối từ gốc tới toàn bộ lá, còn hàm ngoài (`isSubtree(root, subRoot)`) duyệt DFS qua từng nút của `root`. Bất biến: `subRoot` là cây con của `root` khi và chỉ khi `root` giống hệt `subRoot`, HOẶC `subRoot` là cây con của `root.Left`, HOẶC `subRoot` là cây con của `root.Right`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `subRoot` là `nil`, trả về `true`.\n2. Nếu `root` là `nil`, trả về `false`.\n3. Kiểm tra hai cây `root` và `subRoot` có giống hệt nhau không (cả cấu trúc lẫn giá trị tới hết lá); nếu có, trả về `true`.\n4. Ngược lại, trả về kết quả phép tuyển logic giữa kiểm tra cây con trong `root.Left` và trong `root.Right`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nTách bài toán thành hai hàm đệ quy rõ ràng giúp tránh nhầm lẫn trạng thái đang khớp dở dang với trạng thái tìm gốc mới:\n\n- **Kiểm tra khớp hoàn toàn (`isIdentical`):** Giống hệt bài `Same Tree`, yêu cầu cả hai nhánh đều cùng chạm `nil` để đảm bảo cây con không dư thừa hậu duệ (như nút `0` dư trong Ví dụ 2).\n- **Không dừng sớm khi giá trị trùng nhưng cấu trúc sai:** Nếu `root.Val == subRoot.Val` nhưng `isIdentical(root, subRoot)` trả về `false`, ta vẫn tiếp tục tìm xuống `root.Left` và `root.Right`.\n- **Hướng tối ưu nâng cao:** Khi số nút rất lớn, có thể tuần tự hóa hai cây theo tiền thứ tự kèm dấu phân cách giá trị và ký hiệu `#` cho `nil`, sau đó dùng thuật toán KMP hoặc Merkle Hash để đạt thời gian `O(m + n)`.\n- **Độ phức tạp (DFS chuẩn):** Thời gian `O(m * n)` trong trường hợp xấu nhất (với `m` là số nút `root`, `n` là số nút `subRoot`). Bộ nhớ phụ `O(h)` cho call stack.",
+  "time_complexity": "O(m * n)",
+  "space_complexity": "O(h)",
+  "complexity_options": ["O(1)", "O(h)", "O(m + n)", "O(m * n)", "O(n^2)"],
+  "sample_custom_input": "{\"root\": [3, 4, 5, 1, 2], \"sub_root\": [4, 1, 2]}"
+}

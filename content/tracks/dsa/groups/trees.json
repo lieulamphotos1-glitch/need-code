@@ -1,0 +1,100 @@
+{
+  "slug": "trees",
+  "track_id": "dsa",
+  "title": "Trees — DFS & BFS (Cây nhị phân)",
+  "summary": "Khai thác cấu trúc đệ quy tự đồng dạng của cây nhị phân bằng DFS (hậu thứ tự, tiền thứ tự, trung thứ tự) và BFS duyệt theo từng tầng với hàng đợi, kết hợp tính chất bất biến của BST.",
+  "invariant": "Mỗi nút gốc của cây con nắm giữ một bài toán con cùng bản chất; kết quả tại nút cha được tổng hợp từ nhánh trái và nhánh phải (DFS), hoặc mọi nút ở độ sâu d đều được thăm trọn vẹn trước khi sang độ sâu d + 1 (BFS).",
+  "mental_model_md": "## Bản chất của Trees — DFS & BFS\n\nCây nhị phân là cấu trúc dữ liệu **đệ quy tự đồng dạng**: mỗi nhánh con trái (`root.Left`) và phải (`root.Right`) đều là một cây nhị phân hoàn chỉnh, không bao giờ có chu trình và mỗi nút (trừ gốc) chỉ có đúng một cha.\n\nNhờ tính chất đó, hầu hết bài toán cây nhị phân quy về hai hướng tư duy cốt lõi:\n\n### 1. Duyệt theo chiều sâu (DFS — Depth-First Search)\n- **Hậu thứ tự (Post-order: Trái -> Phải -> Gốc):** Dùng khi giá trị của nút cha phụ thuộc vào kết quả trả về từ hai cây con, ví dụ tính chiều sâu tối đa (`maxDepth`), đảo ngược cây (`invertTree`), hoặc so sánh hai cây (`isSameTree`).\n- **Tiền thứ tự (Pre-order: Gốc -> Trái -> Phải):** Dùng khi cần truyền ràng buộc từ trên xuống dưới, ví dụ kiểm tra BST bằng khoảng giá trị `(min, max)` hoặc dựng cây từ mảng `preorder`.\n- **Trung thứ tự (In-order: Trái -> Gốc -> Phải):** Trên cây tìm kiếm nhị phân (BST), duyệt trung thứ tự sinh ra dãy giá trị **tăng dần chặt**, là chìa khóa cho bài tìm phần tử nhỏ thứ `k`.\n\n### 2. Duyệt theo chiều rộng (BFS — Breadth-First Search)\n- Dùng hàng đợi FIFO (`queue`) và **chốt kích thước tầng `size := len(queue)`** trước vòng lặp con.\n- Bất biến quan trọng: tại đầu mỗi vòng lặp ngoài, `queue` chứa đúng tất cả các nút thuộc tầng hiện tại theo thứ tự từ trái sang phải.\n\n### 3. Đặc thù cây tìm kiếm nhị phân (BST)\n- Mọi nút trong toàn bộ cây con trái đều **nhỏ hơn chặt** nút gốc, và mọi nút trong toàn bộ cây con phải đều **lớn hơn chặt** nút gốc (không chỉ so với con trực tiếp).\n- Khi tìm tổ tiên chung gần nhất (LCA) hoặc tìm kiếm trên BST, ta loại bỏ hoàn toàn một nửa nhánh ở mỗi bước trong `O(h)` thời gian và `O(1)` bộ nhớ nếu viết lặp.",
+  "go_template": "// Mau 1: DFS de quy hau thu tu (Post-order)\nfunc dfs(root *ds.TreeNode) int {\n\tif root == nil {\n\t\treturn 0\n\t}\n\tleft := dfs(root.Left)\n\tright := dfs(root.Right)\n\treturn 1 + max(left, right)\n}\n\n// Mau 2: BFS duyet theo tung tang (Level-order)\nfunc bfs(root *ds.TreeNode) [][]int {\n\tif root == nil {\n\t\treturn [][]int{}\n\t}\n\tvar res [][]int\n\tqueue := []*ds.TreeNode{root}\n\tfor len(queue) > 0 {\n\t\tsize := len(queue)\n\t\tlevel := make([]int, 0, size)\n\t\tfor i := 0; i < size; i++ {\n\t\t\tnode := queue[0]\n\t\t\tqueue = queue[1:]\n\t\t\tlevel = append(level, node.Val)\n\t\t\tif node.Left != nil {\n\t\t\t\tqueue = append(queue, node.Left)\n\t\t\t}\n\t\t\tif node.Right != nil {\n\t\t\t\tqueue = append(queue, node.Right)\n\t\t\t}\n\t\t}\n\t\tres = append(res, level)\n\t}\n\treturn res\n}",
+  "priority": "core",
+  "stage": 2,
+  "order": 7,
+  "depends_on": ["linked-list", "stack-monotonic-stack"],
+  "when_to_use": [
+    "Bài toán cho con trỏ gốc của cây nhị phân (*ds.TreeNode) cần tính chiều cao, biến đổi cấu trúc, hoặc so sánh hai cây",
+    "Cần gom các nút theo từng tầng độ sâu hoặc tìm đường ngắn nhất từ gốc xuống lá bằng BFS",
+    "Cây là BST nên có thể khai thác thứ tự tăng dần của duyệt trung thứ tự hoặc rẽ nhánh O(h) để tìm kiếm và tìm LCA",
+    "Cần tái tạo lại cây nhị phân từ hai dãy duyệt kết hợp bảng băm tra cứu vị trí gốc trong O(1)"
+  ],
+  "signals": [
+    "cây nhị phân với nút có Left và Right",
+    "chiều sâu, đường đi từ gốc xuống lá, so sánh hoặc biến đổi cây con",
+    "duyệt theo từng tầng (level-order)",
+    "cây tìm kiếm nhị phân (BST): trái nhỏ hơn gốc, phải lớn hơn gốc",
+    "dựng lại cây từ preorder và inorder"
+  ],
+  "pitfalls": [
+    "Quên xử lý trường hợp biên root == nil dẫn tới panic nil pointer dereference",
+    "Khi kiểm tra BST chỉ so sánh node.Left.Val < node.Val < node.Right.Val mà quên truyền cận (min, max) cho toàn bộ cây con",
+    "Dùng int32 làm biên min/max khi kiểm tra BST gây sai với nút có giá trị math.MinInt32 hoặc math.MaxInt32",
+    "Trong BFS quên lưu cố định size := len(queue) trước vòng lặp tầng khiến nút tầng sau bị trộn vào tầng hiện tại"
+  ],
+  "visualizer": {
+    "engine": "tree",
+    "title": "BFS Level-Order — Duyệt cây [3, 9, 20, null, null, 15, 7] theo từng tầng",
+    "steps": [
+      {
+        "label": "Bước 1: Khởi tạo tầng 0 với nút gốc 3",
+        "description": "Đưa nút gốc 3 vào hàng đợi FIFO và chốt kích thước tầng hiện tại size = 1.",
+        "state": {
+          "nodes": [
+            {"id": "n3", "label": "3", "side": "root", "highlight": "accent", "meta": "tầng 0"},
+            {"id": "n9", "label": "9", "parent_id": "n3", "side": "left"},
+            {"id": "n20", "label": "20", "parent_id": "n3", "side": "right"},
+            {"id": "n15", "label": "15", "parent_id": "n20", "side": "left"},
+            {"id": "n7", "label": "7", "parent_id": "n20", "side": "right"}
+          ],
+          "active_id": "n3",
+          "queue_or_stack": ["3"],
+          "note": "Chốt size = 1 cho tầng 0 | kết quả = []"
+        }
+      },
+      {
+        "label": "Bước 2: Hoàn tất tầng 0, nạp con 9 và 20",
+        "description": "Lấy nút 3 ra khỏi hàng đợi, ghi tầng [3] vào kết quả và đẩy hai con 9 (trái), 20 (phải) vào cuối hàng đợi.",
+        "state": {
+          "nodes": [
+            {"id": "n3", "label": "3", "side": "root", "highlight": "done", "meta": "tầng 0"},
+            {"id": "n9", "label": "9", "parent_id": "n3", "side": "left", "highlight": "queued", "meta": "tầng 1"},
+            {"id": "n20", "label": "20", "parent_id": "n3", "side": "right", "highlight": "queued", "meta": "tầng 1"},
+            {"id": "n15", "label": "15", "parent_id": "n20", "side": "left"},
+            {"id": "n7", "label": "7", "parent_id": "n20", "side": "right"}
+          ],
+          "active_id": "n9",
+          "queue_or_stack": ["9", "20"],
+          "note": "Xong tầng 0 -> kết quả = [[3]] | chốt size = 2 cho tầng 1"
+        }
+      },
+      {
+        "label": "Bước 3: Xử lý tầng 1 (9, 20) và nạp con 15, 7",
+        "description": "Nút 9 là lá nên không nạp thêm con. Đến nút 20, đẩy hai con 15 (trái) và 7 (phải) vào hàng đợi cho tầng 2.",
+        "state": {
+          "nodes": [
+            {"id": "n3", "label": "3", "side": "root", "highlight": "done", "meta": "tầng 0"},
+            {"id": "n9", "label": "9", "parent_id": "n3", "side": "left", "highlight": "done", "meta": "tầng 1"},
+            {"id": "n20", "label": "20", "parent_id": "n3", "side": "right", "highlight": "accent", "meta": "tầng 1"},
+            {"id": "n15", "label": "15", "parent_id": "n20", "side": "left", "highlight": "queued", "meta": "tầng 2"},
+            {"id": "n7", "label": "7", "parent_id": "n20", "side": "right", "highlight": "queued", "meta": "tầng 2"}
+          ],
+          "active_id": "n20",
+          "queue_or_stack": ["15", "7"],
+          "note": "Xong tầng 1 -> kết quả = [[3], [9, 20]] | chốt size = 2 cho tầng 2"
+        }
+      },
+      {
+        "label": "Bước 4: Hoàn tất tầng 2 (15, 7) và kết thúc",
+        "description": "Lấy lần lượt 15 và 7 ra khỏi hàng đợi; cả hai đều là nút lá nên hàng đợi trở nên rỗng và thuật toán kết thúc.",
+        "state": {
+          "nodes": [
+            {"id": "n3", "label": "3", "side": "root", "highlight": "ok", "meta": "tầng 0"},
+            {"id": "n9", "label": "9", "parent_id": "n3", "side": "left", "highlight": "ok", "meta": "tầng 1"},
+            {"id": "n20", "label": "20", "parent_id": "n3", "side": "right", "highlight": "ok", "meta": "tầng 1"},
+            {"id": "n15", "label": "15", "parent_id": "n20", "side": "left", "highlight": "ok", "meta": "tầng 2"},
+            {"id": "n7", "label": "7", "parent_id": "n20", "side": "right", "highlight": "ok", "meta": "tầng 2"}
+          ],
+          "note": "Hàng đợi rỗng -> kết quả cuối cùng = [[3], [9, 20], [15, 7]]"
+        }
+      }
+    ]
+  }
+}

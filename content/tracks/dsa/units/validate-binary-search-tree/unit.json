@@ -1,0 +1,65 @@
+{
+  "slug": "validate-binary-search-tree",
+  "track_id": "dsa",
+  "group": "trees",
+  "order": 6,
+  "title": "Validate Binary Search Tree — Kiểm tra cây tìm kiếm nhị phân hợp lệ",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["ràng buộc toàn bộ cây con trái < gốc < toàn bộ cây con phải", "truyền khoảng cận (min, max) từ trên xuống bằng DFS", "cẩn thận giá trị biên math.MinInt32 và math.MaxInt32"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "binary_tree",
+  "no_perf": true,
+  "statement_md": "Cho nút gốc `root` của một cây nhị phân (`*ds.TreeNode`), hãy xác định xem cây này có phải là một **cây tìm kiếm nhị phân (BST)** hợp lệ hay không.\n\nMột cây là BST hợp lệ khi thỏa mãn đồng thời ba điều kiện:\n- Toàn bộ các nút trong cây con trái của một nút đều có giá trị **nhỏ hơn chặt (`<`)** giá trị nút đó.\n- Toàn bộ các nút trong cây con phải của một nút đều có giá trị **lớn hơn chặt (`>`)** giá trị nút đó.\n- Cả hai cây con trái và phải đều phải là BST hợp lệ.",
+  "examples": [
+    {
+      "input": "root = [2, 1, 3]",
+      "output": "true",
+      "explanation": "Nút trái 1 < 2 và nút phải 3 > 2."
+    },
+    {
+      "input": "root = [5, 1, 4, null, null, 3, 6]",
+      "output": "false",
+      "explanation": "Nút gốc có giá trị 5 nhưng con phải có giá trị 4 < 5."
+    },
+    {
+      "input": "root = [5, 4, 6, null, null, 3, 7]",
+      "output": "false",
+      "explanation": "Dù 3 < 6, nút 3 nằm trong cây con phải của gốc 5 nên vi phạm ràng buộc 3 > 5."
+    }
+  ],
+  "constraints": [
+    "Số lượng nút trong cây nằm trong khoảng [1, 10^4]",
+    "-2^31 <= Node.Val <= 2^31 - 1 (bao gồm math.MinInt32 và math.MaxInt32)"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Hãy chú ý cụm từ **toàn bộ các nút trong cây con**: một nút nằm sâu ở nhánh trái của nhánh phải không chỉ chịu ràng buộc từ cha trực tiếp mà còn chịu ràng buộc từ các tổ tiên phía trên (như nút `3` dưới nút `6` trong cây `[5, 4, 6, null, null, 3, 7]`)."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô kiểm tra từng nút bằng cách tìm max của toàn cây con trái và min của toàn cây con phải tốn `O(n^2)` trên cây lệch. Còn sai lầm phổ biến nhất là chỉ so sánh cục bộ `node.Left.Val < node.Val < node.Right.Val` (bị lọt lỗi ở cây con sâu) hoặc dùng `math.MinInt32`/`math.MaxInt32` làm biên khởi đầu (sai khi nút thật mang đúng giá trị cực biên đó)."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng **DFS tiền thứ tự truyền khoảng mở `(minNode, maxNode)`** từ cha xuống con (hoặc duyệt In-order kiểm tra dãy tăng dần chặt). Bất biến: khi thăm nút `u`, mọi giá trị hợp lệ của `u` phải nằm chặt trong khoảng `(minNode.Val, maxNode.Val)`. Rẽ trái thì siết cận trên thành `u`; rẽ phải thì siết cận dưới thành `u`. Dùng con trỏ `*ds.TreeNode` (ban đầu `nil`) giúp hoàn toàn tránh lỗi tràn số hay đụng biên `MinInt32`/`MaxInt32`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Định nghĩa hàm hỗ trợ kiểm tra `(node, minNode, maxNode)` với khởi đầu `(root, nil, nil)`.\n2. Nếu `node` là `nil`, trả về `true`.\n3. Nếu `minNode != nil` và `node.Val <= minNode.Val`, trả về `false`.\n4. Nếu `maxNode != nil` và `node.Val >= maxNode.Val`, trả về `false`.\n5. Kiểm tra đệ quy nhánh trái với khoảng `(minNode, node)` VÀ nhánh phải với khoảng `(node, maxNode)`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nTruyền trực tiếp hai con trỏ cận `(minNode, maxNode *ds.TreeNode)` xuống theo DFS tiền thứ tự bảo đảm ràng buộc tổ tiên lan truyền đầy đủ tới mọi nút sâu nhất chỉ trong một lượt duyệt.\n\n- **Không bao giờ dính bẫy `MinInt32` / `MaxInt32`:** Nếu dùng `int32` làm biên khởi tạo, cây một nút `[math.MinInt32]` hoặc `[math.MaxInt32]` sẽ bị đánh dấu sai. Dùng `minNode, maxNode *ds.TreeNode` (hoặc `int64` với `math.MinInt64`/`math.MaxInt64` cho đầu vào 32-bit) triệt tiêu hoàn toàn nguy cơ này, thậm chí an toàn cho cả `math.MinInt64` và `math.MaxInt64`.\n- **Bắt đúng vi phạm sâu và giá trị trùng:** Điều kiện `<=` và `>=` loại bỏ luôn hai nút bằng nhau (BST yêu cầu thứ tự chặt), đồng thời bắt chính xác trường hợp `[5, 4, 6, null, null, 3, 7]` vì khi đi từ `5 -> 6 -> 3`, khoảng hợp lệ của `3` là `(5, 6)`.\n- **Cách thay thế tương đương:** Duyệt trung thứ tự (In-order) và giữ con trỏ `prev *ds.TreeNode` đến nút vừa thăm trước đó; cây là BST hợp lệ khi và chỉ khi mọi bước đều có `prev.Val < cur.Val`.\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(h)` cho call stack đệ quy.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(h)",
+  "complexity_options": ["O(1)", "O(log n)", "O(h)", "O(n)", "O(n^2)"],
+  "sample_custom_input": "{\"root\": [5, 4, 6, null, null, 3, 7]}"
+}

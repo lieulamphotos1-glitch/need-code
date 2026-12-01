@@ -1,0 +1,60 @@
+{
+  "slug": "max-depth-binary-tree",
+  "track_id": "dsa",
+  "group": "trees",
+  "order": 1,
+  "title": "Maximum Depth of Binary Tree — Chiều sâu tối đa của cây nhị phân",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation", "blind-75", "neetcode-150"],
+  "signals": ["chiều sâu tối đa từ gốc tới lá", "đệ quy hậu thứ tự trên cây nhị phân", "công thức 1 + max(trái, phải)"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "binary_tree",
+  "no_perf": true,
+  "statement_md": "Cho nút gốc `root` của một cây nhị phân (`*ds.TreeNode`), hãy trả về **chiều sâu tối đa** của cây.\n\nChiều sâu tối đa là **số lượng nút** trên đường đi dài nhất tính từ nút gốc `root` xuống đến nút lá xa nhất. Nếu cây rỗng (`root == nil`), chiều sâu bằng `0`.",
+  "examples": [
+    {
+      "input": "root = [3, 9, 20, null, null, 15, 7]",
+      "output": "3",
+      "explanation": "Đường đi dài nhất là 3 -> 20 -> 15 (hoặc 3 -> 20 -> 7), gồm 3 nút."
+    },
+    {
+      "input": "root = [1, null, 2]",
+      "output": "2",
+      "explanation": "Đường đi dài nhất là 1 -> 2, gồm 2 nút."
+    }
+  ],
+  "constraints": [
+    "Số lượng nút trong cây nằm trong khoảng [0, 10^4]",
+    "-100 <= Node.Val <= 100"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề bài hỏi một đại lượng tổng hợp trên toàn cây (**chiều sâu tối đa từ gốc xuống lá**) mà giá trị tại nút gốc hoàn toàn xác định được nếu ta biết trước kết quả trên hai cây con `root.Left` và `root.Right`."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu cố liệt kê mọi đường đi từ gốc xuống từng lá rồi lưu danh sách đường đi mới tính độ dài lớn nhất, ta phải cấp phát thêm bộ nhớ lưu đường đi không cần thiết. Thật ra mỗi nút chỉ cần trả lên cha đúng một số nguyên duy nhất."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Áp dụng **DFS hậu thứ tự (Post-order)** với bất biến đệ quy: hàm gọi trên nút `u` luôn trả về chiều sâu tối đa của cây con gốc `u`. Với trường hợp cơ sở `u == nil`, chiều sâu là `0`; ngược lại, chiều sâu là `1 + max(chiều sâu trái, chiều sâu phải)`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `root` là `nil`, trả về `0`.\n2. Gọi đệ quy tính `leftDepth` cho `root.Left`.\n3. Gọi đệ quy tính `rightDepth` cho `root.Right`.\n4. Trả về `1 + max(leftDepth, rightDepth)`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nCây nhị phân có cấu trúc tự đồng dạng nên chiều sâu của cây tại `root` bằng `1` (tính chính nút `root`) cộng với chiều sâu lớn hơn giữa cây con trái và cây con phải.\n\n- **Trường hợp cơ sở rõ ràng:** Khi `root == nil`, trả về `0`. Khi `root` là nút lá (`Left == nil` và `Right == nil`), công thức tự động trả về `1 + max(0, 0) = 1`.\n- **Lựa chọn thay thế bằng BFS:** Có thể dùng hàng đợi duyệt từng tầng và đếm số tầng `depth++` sau mỗi vòng `size := len(queue)`, tránh tràn stack nếu cây lệch sâu hàng trăm nghìn nút.\n- **Độ phức tạp:** Thời gian `O(n)` vì mỗi nút được thăm đúng một lần. Bộ nhớ phụ `O(h)` cho call stack của đệ quy (tốt nhất `O(log n)` trên cây cân bằng, xấu nhất `O(n)` trên cây lệch hẳn một phía).",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(h)",
+  "complexity_options": ["O(1)", "O(log n)", "O(h)", "O(n)", "O(n^2)"],
+  "sample_custom_input": "{\"root\": [3, 9, 20, null, null, 15, 7]}"
+}

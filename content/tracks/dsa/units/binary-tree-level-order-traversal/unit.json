@@ -1,0 +1,65 @@
+{
+  "slug": "binary-tree-level-order-traversal",
+  "track_id": "dsa",
+  "group": "trees",
+  "order": 5,
+  "title": "Binary Tree Level Order Traversal — Duyệt cây nhị phân theo từng tầng",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["gom các nút theo từng tầng độ sâu", "duyệt từ trái sang phải trên từng mức", "BFS với hàng đợi FIFO và chốt kích thước tầng"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "binary_tree",
+  "no_perf": true,
+  "statement_md": "Cho nút gốc `root` của một cây nhị phân (`*ds.TreeNode`), hãy trả về kết quả **duyệt theo từng tầng (level-order traversal)** các giá trị nút của cây: mỗi tầng là một mảng con chứa các giá trị từ trái sang phải, sắp xếp từ tầng gốc (tầng `0`) xuống các tầng sâu hơn.\n\nNếu cây rỗng (`root == nil`), hãy trả về mảng rỗng `[][]int{}`.",
+  "examples": [
+    {
+      "input": "root = [3, 9, 20, null, null, 15, 7]",
+      "output": "[[3], [9, 20], [15, 7]]",
+      "explanation": "Tầng 0 có [3], tầng 1 có [9, 20], tầng 2 có [15, 7]."
+    },
+    {
+      "input": "root = [1]",
+      "output": "[[1]]",
+      "explanation": "Cây chỉ có duy nhất một tầng gồm nút gốc 1."
+    },
+    {
+      "input": "root = []",
+      "output": "[]",
+      "explanation": "Cây rỗng trả về mảng rỗng."
+    }
+  ],
+  "constraints": [
+    "Số lượng nút trong cây nằm trong khoảng [0, 2000]",
+    "-1000 <= Node.Val <= 1000"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Yêu cầu gom các nút **cùng độ sâu** thành từng danh sách theo thứ tự từ trái sang phải là tín hiệu kinh điển nhất của **BFS (Breadth-First Search)** bằng hàng đợi FIFO."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu chỉ đẩy nút vào hàng đợi và lấy ra liên tục trong một vòng lặp đơn, ta nhận được chuỗi giá trị phẳng chứ không phân biệt được ranh giới kết thúc tầng hiện tại và bắt đầu tầng kế tiếp."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duy trì bất biến ở đầu mỗi vòng lặp ngoài: **hàng đợi chứa trọn vẹn và duy nhất tất cả các nút của tầng hiện tại** theo thứ tự trái sang phải. Bằng cách lưu cố định `size = độ dài hàng đợi` trước vòng lặp trong và chỉ lấy ra đúng `size` nút, toàn bộ các nút con đẩy thêm vào cuối sẽ nằm nguyên cho tầng kế tiếp."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `root` là `nil`, trả về mảng kết quả rỗng.\n2. Khởi tạo hàng đợi chứa `[root]` và danh sách kết quả `res`.\n3. Khi hàng đợi còn phần tử:\n   - Lưu `size = độ dài hàng đợi hiện tại`.\n   - Tạo mảng `level` có sức chứa `size`.\n   - Lặp `size` lần: lấy nút đầu hàng đợi, thêm giá trị vào `level`; nếu có con trái thì đẩy vào cuối hàng đợi, nếu có con phải thì đẩy vào cuối hàng đợi.\n   - Nối `level` vào `res`.\n4. Trả về `res`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nKỹ thuật **BFS chốt kích thước tầng (`size := len(queue)`)** tách bạch ranh giới giữa các tầng mà không cần lưu thêm cặp `(node, depth)` trong hàng đợi.\n\n- **Cấp phát gọn trong Go:** Biết trước chính xác `size` giúp gọi `make([]int, 0, size)` để không phải cấp phát lại slice `level`.\n- **Thứ tự trái sang phải:** Luôn kiểm tra và đẩy `node.Left` trước `node.Right` để bảo toàn đúng thứ tự cho tầng sau.\n- **Cẩn thận khi giải phóng tham chiếu:** Nếu cây rất lớn, ta có thể dùng chỉ số đọc hoặc gán `queue[0] = nil` trước khi cắt `queue = queue[1:]` để bộ thu gom rác (GC) giải phóng sớm các con trỏ cũ.\n- **Độ phức tạp:** Thời gian `O(n)` vì mỗi nút vào và ra hàng đợi đúng một lần. Bộ nhớ phụ `O(n)` (tầng rộng nhất của cây nhị phân đầy đủ có thể chứa tối đa khoảng `n / 2` nút).",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(log n)", "O(h)", "O(n)", "O(n^2)"],
+  "sample_custom_input": "{\"root\": [3, 9, 20, null, null, 15, 7]}"
+}

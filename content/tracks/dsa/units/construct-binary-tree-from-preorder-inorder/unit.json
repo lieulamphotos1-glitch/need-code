@@ -1,0 +1,61 @@
+{
+  "slug": "construct-binary-tree-from-preorder-inorder",
+  "track_id": "dsa",
+  "group": "trees",
+  "order": 9,
+  "title": "Construct Binary Tree from Preorder and Inorder Traversal — Dựng cây từ Preorder và Inorder",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["preorder[0] luôn là nút gốc hiện tại", "inorder tách cây con trái và phải quanh vị trí gốc", "bảng băm lưu vị trí inorder để tra cứu O(1) thay vì quét O(n)"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "binary_tree",
+  "no_perf": false,
+  "statement_md": "Cho hai mảng số nguyên `preorder` và `inorder`, trong đó `preorder` là kết quả duyệt **tiền thứ tự (Gốc -> Trái -> Phải)** và `inorder` là kết quả duyệt **trung thứ tự (Trái -> Gốc -> Phải)** của cùng một cây nhị phân có các giá trị **đôi một phân biệt**.\n\nHãy dựng lại cây nhị phân gốc và trả về con trỏ nút gốc (`*ds.TreeNode`).",
+  "examples": [
+    {
+      "input": "preorder = [3, 9, 20, 15, 7], inorder = [9, 3, 15, 20, 7]",
+      "output": "[3, 9, 20, null, null, 15, 7]",
+      "explanation": "Gốc là 3 (phần tử đầu của preorder). Trong inorder, [9] ở bên trái 3 tạo cây con trái, [15, 20, 7] ở bên phải 3 tạo cây con phải."
+    },
+    {
+      "input": "preorder = [-1], inorder = [-1]",
+      "output": "[-1]",
+      "explanation": "Cây chỉ có duy nhất một nút gốc -1."
+    }
+  ],
+  "constraints": [
+    "1 <= len(preorder) == len(inorder) <= 10^5",
+    "Mọi giá trị trong preorder và inorder đều đôi một phân biệt",
+    "inorder chắc chắn là hoán vị hợp lệ của preorder tương ứng với một cây nhị phân"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Mảng `preorder` luôn đưa **nút gốc** lên đầu tiên, còn mảng `inorder` đặt toàn bộ **cây con trái ở trước nút gốc** và toàn bộ **cây con phải ở sau nút gốc**. Vì mọi giá trị đều phân biệt, vị trí của nút gốc trong `inorder` là duy nhất và phân hoạch chính xác hai bài toán con."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô mỗi lần đệ quy lại quét tuyến tính mảng `inorder` để tìm chỉ số `mid` của `rootVal`. Trên cây lệch trái hoàn toàn (`preorder = [n, n - 1, giảm dần tới 1]`, `inorder = [1, 2, tăng dần tới n]`), mỗi nút phải quét tận cuối đoạn còn lại khiến tổng thời gian vọt lên `O(n^2)` và chắc chắn TLE với `n` hàng chục nghìn."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Tiền xử lý một bảng băm `idx` ánh xạ `giá trị -> chỉ số trong inorder` trong `O(n)` một lần duy nhất, kèm con trỏ `preIdx` tiến đều từ `0` đến `n - 1`. Bất biến: mỗi lời gọi dựng trên đoạn chỉ số `inorder[inL..inR]` sẽ tiêu thụ đúng một phần tử `preorder[preIdx]` làm gốc, dựng trọn vẹn nhánh trái `[inL, mid - 1]` trước rồi mới tới nhánh phải `[mid + 1, inR]`, khớp hoàn toàn thứ tự Gốc -> Trái -> Phải của `preorder`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Xây dựng bảng băm `idx[val] = i` cho mọi phần tử của `inorder`.\n2. Khởi tạo chỉ số `preIdx = 0`.\n3. Định nghĩa thủ tục đệ quy dựng cây trên đoạn `[inL, inR]` của `inorder`:\n   - Nếu `inL > inR`, trả về `nil`.\n   - Lấy `rootVal = preorder[preIdx]` và tăng `preIdx` thêm `1`.\n   - Tra cứu `mid = idx[rootVal]` trong `O(1)`.\n   - Dựng cây con trái trên đoạn `[inL, mid - 1]` (PHẢI dựng trái trước phải vì `preIdx` tăng theo tiền thứ tự).\n   - Dựng cây con phải trên đoạn `[mid + 1, inR]`.\n   - Trả về nút mới chứa `rootVal`, nhánh trái và nhánh phải.\n4. Gọi thủ tục trên `[0, len(inorder) - 1]`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nMấu chốt để đưa độ phức tạp từ `O(n^2)` xuống `O(n)` là loại bỏ hoàn toàn vòng lặp quét tuyến tính tìm nút gốc trong `inorder`:\n\n### Cách 1: Đệ quy kết hợp Hash Map (`O(n)` thời gian, `O(n)` bộ nhớ)\n- Tiền xử lý bảng băm `idx[val] = i` một lần duy nhất để tìm vị trí phân hoạch `mid` trong `O(1)`.\n- Duy trì con trỏ `preIdx` tăng dần từ `0` và luôn dựng nhánh trái `[inL, mid - 1]` trước nhánh phải `[mid + 1, inR]` theo đúng thứ tự `Gốc -> Trái -> Phải`.\n\n### Cách 2: Ngăn xếp lặp chuẩn (`solution.go` — `O(n)` thời gian, `O(h)` bộ nhớ phụ, không tốn call stack)\n- Đưa `root` (`preorder[0]`) vào `stack` và giữ chỉ số `inIdx = 0` trên `inorder`.\n- Duyệt từng `preorder[i]`: khi đỉnh `stack` chưa bằng `inorder[inIdx]`, ta vẫn đang đi xuống dọc cạnh trái nên gắn trực tiếp làm `top.Left` và đẩy vào `stack`.\n- Khi đỉnh `stack` bằng `inorder[inIdx]`, nghĩa là nhánh trái đã kết thúc: lần lượt `pop` mọi nút ở đỉnh `stack` khớp `inorder[inIdx]` (vừa pop vừa tăng `inIdx`); nút cuối cùng vừa pop chính là `parent` mà ta phải gắn `preorder[i]` vào `parent.Right`.\n- **Ưu thế kỹ thuật trong Go:** Không cần hash map, không tốn chi phí tăng trưởng call stack đệ quy trên cây lệch sâu `n = 70,000`, và cấp phát mảng nút liên tiếp `make([]ds.TreeNode, len(preorder))` giúp giảm mạnh áp lực cấp phát heap và GC.\n- **Độ phức tạp:** Thời gian `O(n)` (mỗi nút được đẩy và rút khỏi stack tối đa một lần), bộ nhớ phụ `O(n)` (hoặc `O(h)` cho stack nếu không tính nút kết quả).",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(h)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"preorder\": [3, 9, 20, 15, 7], \"inorder\": [9, 3, 15, 20, 7]}"
+}

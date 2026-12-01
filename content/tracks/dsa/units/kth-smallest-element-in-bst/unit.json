@@ -1,0 +1,60 @@
+{
+  "slug": "kth-smallest-element-in-bst",
+  "track_id": "dsa",
+  "group": "trees",
+  "order": 8,
+  "title": "Kth Smallest Element in a BST — Phần tử nhỏ thứ k trong BST",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": ["duyệt trung thứ tự (In-order) của BST luôn tăng dần", "dừng sớm ngay khi đếm đủ k nút", "dùng stack mô phỏng In-order lặp trong O(h + k)"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "binary_tree",
+  "no_perf": true,
+  "statement_md": "Cho nút gốc `root` của một **cây tìm kiếm nhị phân (BST)** và một số nguyên dương `k` (đánh số từ `1`), hãy trả về giá trị **nhỏ thứ `k`** trong toàn bộ các nút của cây.",
+  "examples": [
+    {
+      "input": "root = [3, 1, 4, null, 2], k = 1",
+      "output": "1",
+      "explanation": "Dãy giá trị tăng dần của BST là [1, 2, 3, 4], phần tử nhỏ thứ 1 là 1."
+    },
+    {
+      "input": "root = [5, 3, 6, 2, 4, null, null, 1], k = 3",
+      "output": "3",
+      "explanation": "Dãy giá trị tăng dần là [1, 2, 3, 4, 5, 6], phần tử nhỏ thứ 3 là 3."
+    }
+  ],
+  "constraints": [
+    "Số lượng nút trong cây là n, với 1 <= k <= n <= 10^4",
+    "0 <= Node.Val <= 10^4 (hoặc số nguyên bất kỳ thỏa tính chất BST)"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Tính chất vàng của **BST**: nếu duyệt cây theo **trung thứ tự (In-order: Trái -> Gốc -> Phải)**, ta thu được chính xác dãy tất cả các nút theo thứ tự **tăng dần**."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô duyệt toàn bộ cây lưu mọi giá trị vào mảng (hoặc gom hết rồi sắp xếp) luôn tốn `O(n)` thời gian và `O(n)` bộ nhớ ngay cả khi `k = 1` và cây có hàng chục nghìn nút."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Mô phỏng **duyệt In-order bằng ngăn xếp tường minh (`stack`)** để có thể dừng ngay lập tức ở nút thứ `k`. Bất biến: mỗi lần lấy (`pop`) một nút từ đỉnh stack, đó luôn là phần tử nhỏ tiếp theo chưa được đếm trong toàn bộ BST; sau khi đếm nút đó, ta chuyển sang nhánh phải của nó."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo ngăn xếp rỗng `stack` và con trỏ `cur = root`.\n2. Lặp khi `cur != nil` hoặc `stack` chưa rỗng:\n   - Khi `cur != nil`: đẩy `cur` vào `stack` và đi sâu sang trái `cur = cur.Left`.\n   - Lấy phần tử trên đỉnh `stack` gán vào `cur`.\n   - Giảm `k` đi `1`; nếu `k == 0`, trả về ngay `cur.Val`.\n   - Chuyển sang nhánh phải `cur = cur.Right`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nDuyệt **In-order lặp dùng stack** khai thác trực tiếp thứ tự tăng dần của BST và cho phép thoát sớm ngay tại bước đếm thứ `k` mà không chạm vào phần còn lại của cây.\n\n- **Tại sao ưu tiên bản lặp thay vì lưu mảng:** Không tốn `O(n)` bộ nhớ lưu toàn bộ mảng giá trị, đồng thời dễ dừng tức thì khi `k == 0` mà không phải truyền cờ thoát qua nhiều tầng đệ quy.\n- **Chi phí thực tế `O(h + k)`:** Ban đầu ta đi thẳng từ gốc xuống nút nhỏ nhất (tối đa `h` bước), sau đó mỗi bước `pop` thăm chính xác một nút theo thứ tự tăng dần cho đến khi đủ `k` nút.\n- **Mở rộng phỏng vấn (Follow-up):** Nếu BST thường xuyên bị chèn/xóa và truy vấn `kthSmallest` liên tục, ta lưu thêm trường `SubtreeSize` tại mỗi nút để tìm phần tử nhỏ thứ `k` trực tiếp trong `O(h)` mà không cần duyệt tuần tự `k` bước.\n- **Độ phức tạp:** Thời gian `O(h + k)`, bộ nhớ phụ `O(h)` cho stack.",
+  "time_complexity": "O(h + k)",
+  "space_complexity": "O(h)",
+  "complexity_options": ["O(1)", "O(h)", "O(h + k)", "O(n)", "O(n log n)"],
+  "sample_custom_input": "{\"root\": [5, 3, 6, 2, 4, null, null, 1], \"k\": 3}"
+}

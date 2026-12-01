@@ -1,0 +1,65 @@
+{
+  "slug": "invert-binary-tree",
+  "track_id": "dsa",
+  "group": "trees",
+  "order": 2,
+  "title": "Invert Binary Tree — Đảo ngược đối xứng cây nhị phân",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation", "blind-75", "neetcode-150"],
+  "signals": ["đảo nhánh trái và phải tại mọi nút", "đệ quy DFS trên cây nhị phân", "biến đổi cấu trúc cây tại chỗ"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "binary_tree",
+  "no_perf": true,
+  "statement_md": "Cho nút gốc `root` của một cây nhị phân (`*ds.TreeNode`), hãy **đảo ngược đối xứng (lật gương)** toàn bộ cây và trả về nút gốc của cây sau khi đảo.\n\nTại mọi nút trong cây, cây con trái và cây con phải phải hoán đổi vị trí cho nhau.",
+  "examples": [
+    {
+      "input": "root = [4, 2, 7, 1, 3, 6, 9]",
+      "output": "[4, 7, 2, 9, 6, 3, 1]",
+      "explanation": "Tại gốc 4, nhánh 2 và 7 đổi chỗ; bên trong nhánh 2 đổi 1 và 3; bên trong nhánh 7 đổi 6 và 9."
+    },
+    {
+      "input": "root = [2, 1, 3]",
+      "output": "[2, 3, 1]",
+      "explanation": "Con trái 1 và con phải 3 hoán đổi vị trí."
+    },
+    {
+      "input": "root = []",
+      "output": "[]",
+      "explanation": "Cây rỗng sau khi đảo vẫn là cây rỗng."
+    }
+  ],
+  "constraints": [
+    "Số lượng nút trong cây nằm trong khoảng [0, 100]",
+    "-100 <= Node.Val <= 100"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Thao tác lật gương trên toàn bộ cây thực chất là lặp lại đúng một phép biến đổi cục bộ (**hoán đổi `Left` và `Right`**) tại tất cả các nút trong cây."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu chỉ hoán đổi `root.Left` và `root.Right` ở tầng gốc hoặc cố chuyển cây sang mảng level-order để đảo từng tầng, ta sẽ tốn thêm bộ nhớ mảng và dễ sai khi cây thưa có nhiều vị trí `null`."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng **DFS đệ quy** (hoặc BFS dùng hàng đợi): nếu hai cây con trái và phải đã được đảo ngược đúng đắn, ta chỉ cần hoán đổi hai con trỏ `root.Left` và `root.Right` là toàn bộ cây con tại `root` đạt trạng thái đối xứng gương hoàn chỉnh."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `root` là `nil`, trả về `nil`.\n2. Gọi đệ quy đảo cây con trái và đảo cây con phải.\n3. Hoán đổi `root.Left` với kết quả đảo của nhánh phải, và `root.Right` với kết quả đảo của nhánh trái.\n4. Trả về `root`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nPhép đảo ngược cây nhị phân có tính chất đệ quy thuần túy: đảo một cây bằng cách hoán đổi nhánh trái và nhánh phải, đồng thời đảo đệ quy bên trong từng nhánh.\n\n- **Gán hoán đổi gọn trong Go:** Câu lệnh `root.Left, root.Right = invertTree(root.Right), invertTree(root.Left)` đảm bảo vế phải được tính xong trước khi gán lại vào hai trường của `root`, tránh lỗi ghi đè mất tham chiếu cũ.\n- **Không cần cấp phát nút mới:** Đảo trực tiếp con trỏ ngay trên các nút hiện có nên bộ nhớ phụ chỉ gồm ngăn xếp gọi đệ quy.\n- **Độ phức tạp:** Thời gian `O(n)` vì mỗi nút được thăm và hoán đổi con đúng một lần. Bộ nhớ phụ `O(h)` cho stack đệ quy.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(h)",
+  "complexity_options": ["O(1)", "O(log n)", "O(h)", "O(n)", "O(n^2)"],
+  "sample_custom_input": "{\"root\": [4, 2, 7, 1, 3, 6, 9]}"
+}

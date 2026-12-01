@@ -1,0 +1,67 @@
+{
+  "slug": "lowest-common-ancestor-of-bst",
+  "track_id": "dsa",
+  "group": "trees",
+  "order": 7,
+  "title": "Lowest Common Ancestor of a BST — Tổ tiên chung gần nhất trong BST",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["cây tìm kiếm nhị phân (BST)", "tìm điểm rẽ nhánh đầu tiên giữa p và q", "so sánh giá trị p, q với nút hiện tại trong O(h) và O(1) bộ nhớ"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "binary_tree",
+  "no_perf": true,
+  "statement_md": "Cho nút gốc `root` của một **cây tìm kiếm nhị phân (BST)** có các giá trị đôi một phân biệt, cùng hai con trỏ nút `p` và `q` chắc chắn nằm trong cây đó. Hãy tìm và trả về **con trỏ tới nút tổ tiên chung gần nhất (Lowest Common Ancestor — LCA)** của `p` và `q`.\n\nTổ tiên chung gần nhất của hai nút `p` và `q` là nút sâu nhất trong cây nhận cả `p` và `q` làm hậu duệ (một nút được phép là hậu duệ của chính nó).",
+  "examples": [
+    {
+      "input": "root = [6, 2, 8, 0, 4, 7, 9, null, null, 3, 5], p = 2, q = 8",
+      "output": "6",
+      "explanation": "Nút 2 nằm ở nhánh trái của 6 còn nút 8 nằm ở nhánh phải của 6, nên tổ tiên chung gần nhất là nút 6."
+    },
+    {
+      "input": "root = [6, 2, 8, 0, 4, 7, 9, null, null, 3, 5], p = 2, q = 4",
+      "output": "2",
+      "explanation": "Nút 4 nằm trong cây con của nút 2, và một nút là hậu duệ của chính nó nên LCA là nút 2."
+    },
+    {
+      "input": "root = [2, 1], p = 2, q = 1",
+      "output": "2",
+      "explanation": "Nút 2 là gốc đồng thời là cha trực tiếp của 1."
+    }
+  ],
+  "constraints": [
+    "Số lượng nút trong cây nằm trong khoảng [2, 10^5]",
+    "-10^9 <= Node.Val <= 10^9",
+    "Tất cả giá trị trong cây đều phân biệt",
+    "p != q và cả hai nút p, q đều tồn tại trong cây BST"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Cây đầu vào không phải cây nhị phân tùy ý mà là **BST (cây tìm kiếm nhị phân)**. Nhờ thứ tự giá trị của BST, tại bất kỳ nút `cur` nào ta biết ngay `p` và `q` đang nằm ở nhánh trái hay nhánh phải mà không cần tìm kiếm mù cả hai phía."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu áp dụng thuật toán LCA cho cây nhị phân tổng quát hoặc lưu hai đường đi từ `root` tới `p` và `q` rồi tìm điểm giao nhau cuối cùng, ta tốn `O(n)` thời gian hoặc `O(h)` bộ nhớ phụ để lưu mảng đường đi, bỏ phí hoàn toàn tính chất sắp xếp của BST."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Xuất phát từ `cur = root` với bất biến: **cả `p` và `q` luôn nằm trong cây con gốc `cur`**. Nếu cả `p.Val` và `q.Val` đều nhỏ hơn `cur.Val`, LCA chắc chắn nằm bên trái (`cur = cur.Left`). Nếu cả hai đều lớn hơn `cur.Val`, LCA chắc chắn nằm bên phải (`cur = cur.Right`). Ngược lại, đây chính là **điểm phân nhánh đầu tiên** (hoặc `cur` trùng với `p` hay `q`), do đó `cur` là LCA duy nhất."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Đặt con trỏ `cur = root`.\n2. Lặp khi `cur != nil`:\n   - Nếu `p.Val < cur.Val` và `q.Val < cur.Val`, gán `cur = cur.Left`.\n   - Ngược lại, nếu `p.Val > cur.Val` và `q.Val > cur.Val`, gán `cur = cur.Right`.\n   - Ngược lại, trả về ngay con trỏ `cur`.\n3. Trả về `nil` nếu không tìm thấy."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nTrên BST, tổ tiên chung gần nhất của `p` và `q` chính là nút đầu tiên gặp được từ trên xuống mà giá trị của nó nằm trong đoạn đóng `[min(p.Val, q.Val), max(p.Val, q.Val)]`.\n\n- **Không cần giả định `p.Val < q.Val`:** Chỉ cần so sánh cả hai cùng nhỏ hơn `cur.Val` hay cả hai cùng lớn hơn `cur.Val`; nhánh `else` tự động bao phủ cả trường hợp `p < cur < q`, `q < cur < p`, `cur == p` lẫn `cur == q`.\n- **Trả về đúng con trỏ nút trong cây:** Không tạo nút mới bằng `&ds.TreeNode{Val: cur.Val}`, mà trả về chính con trỏ `cur` thuộc cây gốc.\n- **Viết lặp đạt `O(1)` bộ nhớ:** Vì mỗi bước chỉ rẽ sang đúng một nhánh (đuôi đệ quy), vòng lặp `for cur != nil` loại bỏ hoàn toàn call stack đệ quy.\n- **Độ phức tạp:** Thời gian `O(h)` (với `h` là chiều cao cây; `O(log n)` nếu cây cân bằng, `O(n)` nếu cây lệch). Bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(h)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(h)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"root\": [6, 2, 8, 0, 4, 7, 9, null, null, 3, 5], \"p\": 2, \"q\": 4}"
+}

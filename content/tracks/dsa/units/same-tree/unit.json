@@ -1,0 +1,65 @@
+{
+  "slug": "same-tree",
+  "track_id": "dsa",
+  "group": "trees",
+  "order": 3,
+  "title": "Same Tree — Kiểm tra hai cây nhị phân giống nhau",
+  "frequency": "high",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation", "blind-75", "neetcode-150"],
+  "signals": ["so sánh đồng thời hai cây p và q", "kiểm tra cả cấu trúc lẫn giá trị nút", "đệ quy song song trên hai con trỏ cây"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "binary_tree",
+  "no_perf": true,
+  "statement_md": "Cho hai nút gốc `p` và `q` của hai cây nhị phân (`*ds.TreeNode`), hãy trả về `true` nếu hai cây **giống hệt nhau**, ngược lại trả về `false`.\n\nHai cây nhị phân được coi là giống hệt nhau khi chúng có **cùng cấu trúc** (vị trí mọi nhánh trái/phải đều khớp nhau) và **cùng giá trị** tại mọi cặp nút tương ứng.",
+  "examples": [
+    {
+      "input": "p = [1, 2, 3], q = [1, 2, 3]",
+      "output": "true",
+      "explanation": "Cả cấu trúc và giá trị tại từng nút đều giống nhau."
+    },
+    {
+      "input": "p = [1, 2], q = [1, null, 2]",
+      "output": "false",
+      "explanation": "Nút 2 nằm bên trái ở cây p nhưng nằm bên phải ở cây q."
+    },
+    {
+      "input": "p = [1, 2, 1], q = [1, 1, 2]",
+      "output": "false",
+      "explanation": "Giá trị của nhánh trái và nhánh phải bị đảo ngược."
+    }
+  ],
+  "constraints": [
+    "Số lượng nút mỗi cây nằm trong khoảng [0, 100]",
+    "-10^4 <= Node.Val <= 10^4"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề bài yêu cầu đối chiếu từng cặp nút tương ứng của hai cây `p` và `q`. Chỉ duyệt ra danh sách giá trị (ví dụ duyệt trung thứ tự) là chưa đủ vì hai cây khác cấu trúc vẫn có thể cho cùng một mảng giá trị."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu tuần tự hóa cả hai cây thành chuỗi có đánh dấu `null` rồi so sánh chuỗi, ta phải duyệt hết toàn bộ hai cây và tốn `O(n)` bộ nhớ phụ dù hai cây có thể khác nhau ngay ở gốc."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duyệt **DFS đồng thời trên cặp `(p, q)`**. Bất biến: hai cây con tại `(p, q)` giống nhau khi và chỉ khi (1) cả hai cùng `nil`, hoặc (2) cả hai đều khác `nil`, `p.Val == q.Val`, nhánh trái `(p.Left, q.Left)` giống nhau và nhánh phải `(p.Right, q.Right)` giống nhau. Nếu khác nhau ở bất kỳ đâu thì dừng sớm ngay."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu cả `p` và `q` đều là `nil`, trả về `true`.\n2. Nếu chỉ một trong hai là `nil`, hoặc `p.Val != q.Val`, trả về `false`.\n3. Trả về kết quả phép hội logic giữa đệ quy trên `(p.Left, q.Left)` và đệ quy trên `(p.Right, q.Right)`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nSo sánh song song hai con trỏ `(p, q)` theo DFS giúp kiểm tra đồng thời cả **hình dáng cấu trúc** lẫn **giá trị nút**, đồng thời hưởng lợi từ cắt nhánh ngắn mạch (`&&`) ngay khi phát hiện cặp nút đầu tiên sai lệch.\n\n- **Thứ tự kiểm tra `nil` an toàn:** Xét `p == nil && q == nil` trước, sau đó `p == nil || q == nil || p.Val != q.Val`. Nhờ đánh giá ngắn mạch từ trái sang phải, biểu thức `p.Val != q.Val` chỉ chạy khi chắc chắn cả `p` và `q` đều khác `nil`.\n- **Nền tảng cho bài tiếp theo:** Hàm kiểm tra hai cây giống hệt nhau là khối xây dựng trực tiếp cho bài `Subtree of Another Tree`.\n- **Độ phức tạp:** Thời gian `O(min(n, m))` (xấu nhất `O(n)` khi hai cây bằng nhau). Bộ nhớ phụ `O(min(h_p, h_q))` cho ngăn xếp đệ quy.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(h)",
+  "complexity_options": ["O(1)", "O(log n)", "O(h)", "O(n)", "O(n^2)"],
+  "sample_custom_input": "{\"p\": [1, 2, 3], \"q\": [1, 2, 3]}"
+}
