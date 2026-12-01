@@ -1,0 +1,44 @@
+{
+  "slug": "db-13-sql-parser",
+  "track_id": "byo-db",
+  "group": "byodb-phase-07",
+  "order": 13,
+  "title": "Bộ phân tích cú pháp SQL đệ quy xuống (Parser & QLNode AST) (Chương 13, Tùy chọn)",
+  "priority": "optional",
+  "workspace_group": "byo-db",
+  "previous_unit": "db-12-mvcc-occ",
+  "touched_files": ["ql_parser.go"],
+  "race": false,
+  "signals": [
+    "Recursive Descent Parser không cần thư viện ngoài",
+    "độ ưu tiên toán tử OR -> AND -> NOT -> CMP -> ADD -> MUL -> UNOP -> ATOM",
+    "QLNode, QLScan, QLSelect, QLUpdate, QLDelete, QLCreateTable, QLInsert",
+    "mệnh đề INDEX BY / FILTER / LIMIT tường minh của sách"
+  ],
+  "statement_md": "## Bối cảnh (Chương 13 — Mốc tùy chọn)\n\nChương 13 xây dựng bộ phân tích cú pháp đệ quy xuống (Recursive Descent Parser) bằng Go thuần cho ngôn ngữ truy vấn kiểu SQL của sách. Khác với SQL chuẩn để DB tự đoán chỉ mục từ `WHERE`, ngôn ngữ của sách tách rõ hai mệnh đề `INDEX BY` (chọn chỉ mục và chiều quét tường minh) và `FILTER` (lọc biểu thức tùy ý), đi kèm `LIMIT offset, count` (hoặc `LIMIT count`).\n\n### Yêu cầu cài đặt (`ql_parser.go` — `package byodb`)\nTheo đúng tên kiểu và hàm trong Chương 13:\n1. Các hằng loại nút `QLNode` (`QL_STR = TYPE_BYTES`, `QL_I64 = TYPE_INT64`, `QL_SYM`, `QL_TUP`, `QL_NEG`, `QL_NOT`, `QL_MUL`, `QL_DIV`, `QL_MOD`, `QL_ADD`, `QL_SUB`, `QL_CMP_EQ`, `QL_CMP_NE`, `QL_CMP_GE`, `QL_CMP_GT`, `QL_CMP_LE`, `QL_CMP_LT`, `QL_AND`, `QL_OR`).\n2. Cấu trúc AST: `QLNode{Value; Kids []QLNode}`, `QLScan{Table, Key1, Key2, Filter, Offset, Limit}`, `QLSelect`, `QLUpdate`, `QLDelete`, `QLCreateTable`, `QLInsert`.\n3. Kiểu `type Parser struct { input []byte; idx int; err error }` và bộ hàm đệ quy xuống: `pStmt(p *Parser) any`, `pSelect`, `pScan`, `pUpdate`, `pDelete`, `pCreateTable`, `pInsert`, cùng thang ưu tiên biểu thức `pExprOr -> pExprAnd -> pExprNot -> pExprCmp -> pExprAdd -> pExprMul -> pExprUnop -> pExprAtom`.\n4. Hàm bao tiện ích `ParseSQL(input string) (any, error)`.\n\n### Khác với sách\n- Sách minh họa từng hàm phân tích rời (`pStmt`, `pSelect`, `pScan`, `pExprOr`) nhận `*Parser` làm đầu vào và chỉ phác khung cho `CREATE TABLE` và `INSERT`. Mốc này hoàn thiện đầy đủ hai nút AST `QLCreateTable`, `QLInsert` và bổ sung hàm bao mỏng `ParseSQL(input string) (any, error)` gọi trực tiếp `pStmt(&Parser{input: []byte(input)})` rồi kiểm tra lỗi và ký tự dư thừa cuối câu lệnh.",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu thiết kế",
+      "body_md": "Tách rõ tầng xử lý từ vựng (bỏ khoảng trắng, nhận diện từ khóa không phân biệt hoa thường bằng `pKeyword`, số nguyên, chuỗi trong dấu nháy đơn/kép và định danh) khỏi tầng ngữ pháp đệ quy."
+    },
+    {
+      "level": 2,
+      "title": "Lỗi hay gặp với độ ưu tiên & phép kết hợp trái",
+      "body_md": "Với `10 - 3 - 2` hay `1 + 2 * 3`, nếu dùng đệ quy phải thay vì vòng lặp `for` ở `pExprAdd` và `pExprMul`, `10 - 3 - 2` sẽ bị gom sai thành `10 - (3 - 2) = 9` thay vì `(10 - 3) - 2 = 5`!"
+    },
+    {
+      "level": 3,
+      "title": "Bất biến khi phân biệt ngoặc nhóm và Tuple trong pExprAtom",
+      "body_md": "Khi gặp `(`, phân tích biểu thức đầu tiên; nếu ngay sau đó là dấu `,` thì đây là một `QL_TUP` (chứa danh sách biểu thức trong `Kids`), còn nếu là `)` ngay thì chỉ là biểu thức nhóm bình thường."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước",
+      "body_md": "1. Viết `skipSpace`, `pKeyword(p, words...)` (chỉ tiêu thụ nếu khớp trọn từ khóa chứ không khớp tiền tố định danh!), `pSym`, `pNum`, `pStr`.\n2. Viết thang biểu thức 7 tầng: `pExprOr` (vòng lặp `or`), `pExprAnd` (`and`), `pExprNot` (`not`), `pExprCmp` (`=`, `!=`, `>=`, `>`, `<=`, `<`), `pExprAdd` (`+`, `-`), `pExprMul` (`*`, `/`, `%`), `pExprUnop` (`-`), `pExprAtom` (ngoặc/tuple, chuỗi, số, tên cột).\n3. Viết `pScan`: đọc tùy chọn `INDEX BY` (`Key1` và tùy chọn `AND Key2`), tùy chọn `FILTER` (`pExprOr`), mặc định `Offset = 0, Limit = math.MaxInt64`, và tùy chọn `LIMIT count` hoặc `LIMIT offset, count`.\n4. Viết `pSelect`, `pUpdate`, `pDelete`, `pCreateTable`, `pInsert` và `ParseSQL` kiểm tra đã tiêu thụ hết chuỗi đầu vào (bỏ qua `;` cuối)."
+    }
+  ],
+  "explanation_md": "## Bài học cốt lõi của Chương 13\n\n- **Recursive Descent biến bảng ưu tiên toán tử thành cấu trúc hàm:** Càng ưu tiên thấp (`OR`) đứng càng cao trong ngăn xếp gọi; vòng lặp `for` tại mỗi tầng tự nhiên bảo đảm tính kết hợp từ trái sang phải.\n- **Tách `INDEX BY` khỏi `FILTER`:** Giúp câu truy vấn thể hiện rõ ràng chỉ mục nào sẽ được `Scanner` dùng ở Chương 14 mà không cần bộ tối ưu truy vấn (query planner) phức tạp.",
+  "time_complexity": "O(n) theo độ dài chuỗi SQL",
+  "space_complexity": "O(n) cho cây AST"
+}

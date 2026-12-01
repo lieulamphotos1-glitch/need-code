@@ -1,0 +1,44 @@
+{
+  "slug": "db-14-sql-interpreter",
+  "track_id": "byo-db",
+  "group": "byodb-phase-07",
+  "order": 14,
+  "title": "Trình thông dịch SQL: QLEvalContex, qlScanInit & RecordIter (Chương 14, Tùy chọn)",
+  "priority": "optional",
+  "workspace_group": "byo-db",
+  "previous_unit": "db-13-sql-parser",
+  "touched_files": ["ql_eval.go"],
+  "race": false,
+  "signals": [
+    "QLEvalContex và qlEval đánh giá cây biểu thức QLNode",
+    "qlScanInit ánh xạ INDEX BY sang Scanner (3 dạng + full table scan)",
+    "RecordIter, qlScanIter (FILTER/OFFSET/LIMIT) và qlSelectIter",
+    "thực thi trọn vòng CREATE TABLE -> INSERT -> SELECT -> UPDATE -> DELETE trên DBTX"
+  ],
+  "statement_md": "## Bối cảnh (Chương 14 — Mốc tùy chọn)\n\nChương 14 khép lại chuỗi kiến trúc của sách bằng trình thông dịch truy vấn đặt trên `DBTX` và `Scanner`: đánh giá cây biểu thức `QLNode`, biến `INDEX BY` thành khoảng quét `Scanner`, rồi nối các pull-based iterator (`RecordIter`) theo kiểu Volcano (`BIter -> CombinedIter -> Scanner -> qlScanIter -> qlSelectIter`).\n\n### Yêu cầu cài đặt (`ql_eval.go` — `package byodb`)\nTheo đúng tên kiểu và hàm trong Chương 14:\n1. `type QLEvalContex struct { env Record; out Value; err error }` và `qlEval(ctx *QLEvalContex, node QLNode)`: hỗ trợ `QL_SYM`, `QL_I64`, `QL_STR`, `QL_NEG`, `QL_NOT`, `QL_ADD/SUB/MUL/DIV/MOD` (kiểm tra chia cho `0`), `QL_CMP_*` (so sánh `TYPE_INT64` và `TYPE_BYTES`, trả `TYPE_INT64` `0`/`1`), `QL_AND`, `QL_OR`.\n2. `qlScanInit(req *QLScan, sc *Scanner) error`: xử lý đủ 4 trường hợp của `INDEX BY` (không có `INDEX BY` -> quét toàn bảng; `key = val`; khoảng mở 1 đầu `key > val` / `key < val`; khoảng đóng/mở 2 đầu `key > a AND key < b`), hỗ trợ cả cột đơn và tuple.\n3. Giao diện `type RecordIter interface { Valid() bool; Next(); Deref(*Record) error }`, bộ lọc/phân trang `qlScanIter` (`req`, `sc`, `idx`, `end`, `rec`, `err`) và bộ chiếu biểu thức `qlSelectIter` (`iter`, `names`, `exprs`).\n4. Hàm bao tiện ích `(db *DB) ExecSQL(tx *DBTX, query string) ([]Record, error)` chạy toàn bộ `CREATE TABLE`, `INSERT`/`UPSERT`, `SELECT`, `UPDATE`, `DELETE` ngay trong giao dịch `tx`.\n\n### Khác với sách\n- Giữ nguyên chính tả `QLEvalContex` cùng các kiểu `RecordIter`, `qlScanIter`, `qlSelectIter`, `qlEval`, `qlScanInit` như Chương 14 của sách.\n- Bổ sung phương thức bao mỏng `(db *DB) ExecSQL(tx *DBTX, query string) ([]Record, error)` gọi `ParseSQL` rồi điều phối tới `qlScanInit` / `qlScanIter` / `qlSelectIter` và `DBTX` để có thể kiểm thử đầu-cuối (end-to-end) mọi câu lệnh SQL trong một giao dịch MVCC.",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu thiết kế",
+      "body_md": "Với `QL_ADD`: hai toán hạng `TYPE_INT64` cho phép cộng số học, còn hai toán hạng `TYPE_BYTES` có thể nối chuỗi. Phép so sánh `QL_CMP_*` giữa hai giá trị cùng kiểu trả về `Value{Type: TYPE_INT64, I64: 1}` khi đúng và `0` khi sai."
+    },
+    {
+      "level": 2,
+      "title": "Lỗi hay gặp khi cài đặt qlScanIter với FILTER và OFFSET/LIMIT",
+      "body_md": "Bởi vì một hàng có thể bị `FILTER` loại bỏ, `qlScanIter` phải luôn tìm sẵn hàng hợp lệ kế tiếp ngay lúc khởi tạo và sau mỗi lần `Next()` (đồng thời bỏ qua đủ `Offset` hàng thỏa `FILTER` trước khi trả tối đa `Limit` hàng) để `Valid()` luôn trả kết quả chính xác!"
+    },
+    {
+      "level": 3,
+      "title": "Bất biến khi thực thi UPDATE / DELETE trên cùng DBTX",
+      "body_md": "Trong `UPDATE` và `DELETE`, hãy thu thập toàn bộ các `Record` khớp từ `qlScanIter` trước rồi mới vòng lặp gọi `tx.Update` / `tx.Delete` để không làm biến đổi cây `tx.pending` ngay khi `CombinedIter` đang duyệt."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước",
+      "body_md": "1. Trong `qlEval`: đánh giá đệ quy `Kids`; nếu `ctx.err != nil` dừng ngay; kiểm tra kiểu chặt chẽ cho từng nhóm toán tử.\n2. Trong `qlScanInit`: viết `qlEvalScanKey(node)` kiểm tra `node` là phép so sánh `QL_CMP_*` với vế trái là cột hoặc tuple cột và vế phải là biểu thức hằng (đánh giá bằng `QLEvalContex` rỗng) rồi điền vào `Record` + `CMP_*`.\n3. Trong `qlScanIter`: gọi `sc.Deref(&rec)`, đánh giá `req.Filter` (nếu `Filter.Type != 0`), đếm số hàng đạt điều kiện so với `[Offset, Offset+Limit)` và lưu hàng hợp lệ vào `iter.rec`.\n4. Trong `qlSelectIter`: hỗ trợ `SELECT *` lẫn danh sách biểu thức `expr AS alias` qua `qlEval`.\n5. Trong `ExecSQL`: phân nhánh theo kiểu AST trả về từ `ParseSQL` và chạy trên `tx`."
+    }
+  ],
+  "explanation_md": "## Bài học cốt lõi của Chương 14\n\n- **Kiến trúc pull-based iterator (Volcano Model):** Từng tầng (`BIter -> CombinedIter -> Scanner -> qlScanIter -> qlSelectIter`) chỉ cần đúng 3 hàm `Valid`, `Next`, `Deref`, cho phép ghép nối linh hoạt mà không phải nạp toàn bộ bảng vào RAM khi đọc `SELECT`.\n- **Tái sử dụng trọn bộ hạ tầng phía dưới:** Từ câu chuỗi SQL tới trang 4KB `BNode`, `mmap`, FreeList 16 byte, Secondary Index và MVCC OCC — mọi mảnh ghép từ Chương 01 đến Chương 14 đã liên kết thành một cơ sở dữ liệu quan hệ hoàn chỉnh bằng Go thuần.",
+  "time_complexity": "O(log n + k) cho quét chỉ mục, O(n) cho lọc không chỉ mục",
+  "space_complexity": "O(1) streaming với SELECT"
+}
