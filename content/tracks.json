@@ -1,0 +1,20 @@
+{
+  "tracks": [
+    {
+      "id": "dsa",
+      "title": "DSA Golang",
+      "description": "Lộ trình 14 Pattern phỏng vấn Go từ Go Toolkit đến Dynamic Programming, kèm ôn tập ngắt quãng SRS và kiểm thử hiệu năng thực.",
+      "timeout_s": 5,
+      "srs_enabled": true,
+      "hints_enabled": true
+    },
+    {
+      "id": "byo-db",
+      "title": "Tự xây dựng Cơ sở dữ liệu bằng Go",
+      "description": "15 mốc thực hành bám sát sách Build Your Own Database From Scratch in Go theo mô hình overlay từ B+Tree 4KB đến MVCC và chịu crash SIGKILL.",
+      "timeout_s": 20,
+      "srs_enabled": false,
+      "hints_enabled": true
+    }
+  ]
+}
