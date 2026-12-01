@@ -1,0 +1,64 @@
+{
+  "slug": "jump-game",
+  "track_id": "dsa",
+  "group": "greedy",
+  "order": 3,
+  "title": "Jump Game — Nhảy tới cuối mảng",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": [
+    "kiểm tra khả năng nhảy tới chỉ số cuối cùng",
+    "mở rộng biên tầm với farthest theo từng bước",
+    "tránh DP O(n^2) khi vùng tới được luôn là một đoạn liên tiếp [0..farthest]"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên không âm `nums`, bạn xuất phát tại **chỉ số đầu tiên (`0`)**. Mỗi phần tử `nums[i]` biểu diễn **độ dài bước nhảy tối đa** mà bạn có thể nhảy về phía trước từ vị trí `i` (tức là có thể nhảy tới bất kỳ vị trí `j` nào với `i <= j <= i + nums[i]`).\n\nHãy trả về `true` nếu bạn có thể đi tới **chỉ số cuối cùng (`len(nums) - 1`)**, ngược lại trả về `false`.",
+  "examples": [
+    {
+      "input": "nums = [2, 3, 1, 1, 4]",
+      "output": "true",
+      "explanation": "Nhảy 1 bước từ chỉ số 0 sang chỉ số 1, rồi nhảy 3 bước từ chỉ số 1 thẳng tới chỉ số cuối cùng 4."
+    },
+    {
+      "input": "nums = [3, 2, 1, 0, 4]",
+      "output": "false",
+      "explanation": "Dù chọn bước nhảy nào thì bạn cũng luôn bị kẹt tại chỉ số 3 (nums[3] == 0) và không bao giờ vượt qua được để tới chỉ số 4."
+    }
+  ],
+  "constraints": [
+    "1 <= len(nums) <= 10^5",
+    "0 <= nums[i] <= 10^5"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Mỗi vị trí `i` cho phép nhảy tới **mọi ô liên tiếp** trong đoạn `[i, i + nums[i]]`, không phải chỉ đúng một ô cố định. Điều đó gợi ý rằng tập hợp tất cả các ô có thể tới được luôn là một **đoạn tiền tố liên tục** tính từ `0`."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách Quy hoạch động (DP) chuẩn lập mảng `dp[i]` kiểm tra xem từ `i` có nhảy tới một ô `j` trong `[i+1..i+nums[i]]` mà `dp[j] == true` hay không. Khi `nums` có bước nhảy lớn nhưng bị chặn bởi số `0` sát cuối mảng (ví dụ `n = 80,000` và `nums[i] = n - 2 - i`), DP phải quét hơn `3 * 10^9` cạnh nối và chắc chắn bị TLE. Nút thắt là ta đang kiểm tra từng cạnh nhảy riêng lẻ thay vì chỉ theo dõi biên xa nhất."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duy trì một biến duy nhất `farthest` là chỉ số xa nhất có thể chạm tới từ các ô đã duyệt. Bất biến: mọi chỉ số trong đoạn `[0..farthest]` đều có thể chạm tới được. Khi duyệt `i` từ trái sang phải, nếu `i > farthest` nghĩa là tồn tại khoảng đứt gãy không thể vượt qua nên trả về `false` ngay; ngược lại cập nhật `farthest = max(farthest, i + nums[i])`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `len(nums) <= 1`, trả về `true` ngay (đã đứng tại đích).\n2. Khởi tạo `farthest = 0` và `last = len(nums) - 1`.\n3. Duyệt chỉ số `i` từ `0` miễn là `i <= farthest`:\n   - Tính `reach = i + nums[i]`.\n   - Nếu `reach > farthest`, cập nhật `farthest = reach`.\n   - Nếu `farthest >= last`, dừng sớm và trả về `true`.\n4. Nếu thoát vòng lặp mà chưa chạm `last`, trả về `false`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nĐiểm mấu chốt khiến Jump Game hạ từ DP `O(n^2)` xuống Greedy `O(n)` là tính **liên tục của tầm với**: nếu từ `0` có thể nhảy tới chỉ số `k`, thì mọi chỉ số nhỏ hơn `k` cũng chắc chắn tới được vì `nums[i]` là độ dài bước nhảy *tối đa* chứ không bắt buộc nhảy đúng `nums[i]`.\n\n- **Bất biến biên tầm với (`farthest`):** Chỉ cần lưu một số nguyên `farthest` đại diện cho biên phải của đoạn `[0..farthest]` có thể tới được.\n- **Điều kiện lặp an toàn:** Viết `for i := 0; i <= farthest; i++` kết hợp kiểm tra sớm `if farthest >= last { return true }` bảo đảm chỉ số `i` luôn nhỏ hơn `len(nums)` (vì ngay khi `farthest >= last`, vòng lặp trả về `true` lập tức) và tự động kết thúc với `false` ngay khi `i` vượt quá `farthest`.\n- **Trường hợp biên:** Mảng có đúng 1 phần tử như `[0]` trả về `true` vì vị trí xuất phát `0` đã trùng với vị trí đích `len(nums) - 1`.\n- **Độ phức tạp:** Thời gian `O(n)` trong trường hợp xấu nhất, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"nums\": [2, 3, 1, 1, 4]}"
+}

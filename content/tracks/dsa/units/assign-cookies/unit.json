@@ -1,0 +1,65 @@
+{
+  "slug": "assign-cookies",
+  "track_id": "dsa",
+  "group": "greedy",
+  "order": 1,
+  "title": "Assign Cookies — Chia bánh quy cho trẻ em",
+  "frequency": "medium",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation"],
+  "signals": [
+    "sắp xếp hai mảng rồi ghép tối ưu",
+    "tối đa hóa số lượng thỏa mãn ngưỡng",
+    "hai con trỏ tham lam trên dữ liệu đã sắp xếp"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Bạn muốn chia bánh quy cho một nhóm trẻ em, mỗi em nhỏ nhận **tối đa một chiếc bánh** và mỗi chiếc bánh chỉ được phát cho **tối đa một em**.\n\n- Mỗi em nhỏ `i` có độ đòi hỏi (greed factor) là `g[i]`, tức là kích thước bánh tối thiểu để em cảm thấy hài lòng.\n- Mỗi chiếc bánh `j` có kích thước là `s[j]`.\n\nNếu phát chiếc bánh `j` cho em nhỏ `i` thỏa mãn `s[j] >= g[i]`, em nhỏ `i` sẽ hài lòng. Hãy trả về **số lượng em nhỏ hài lòng nhiều nhất** có thể.",
+  "examples": [
+    {
+      "input": "g = [1, 2, 3], s = [1, 1]",
+      "output": "1",
+      "explanation": "Có 3 em với độ đòi hỏi 1, 2, 3 nhưng chỉ có 2 chiếc bánh kích thước 1. Chỉ có thể làm hài lòng tối đa 1 em có độ đòi hỏi 1."
+    },
+    {
+      "input": "g = [1, 2], s = [1, 2, 3]",
+      "output": "2",
+      "explanation": "Chiếc bánh 1 đủ cho em 1 và chiếc bánh 2 (hoặc 3) đủ cho em 2, nên cả 2 em đều hài lòng."
+    }
+  ],
+  "constraints": [
+    "1 <= len(g) <= 3 * 10^4",
+    "0 <= len(s) <= 3 * 10^4",
+    "1 <= g[i], s[j] <= 2^31 - 1"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề bài yêu cầu ghép từng phần tử của mảng tài nguyên `s` với mảng nhu cầu `g` sao cho **số cặp thỏa `s[j] >= g[i]` đạt cực đại**, và thứ tự ban đầu của các phần tử không ảnh hưởng đến đáp án. Đây là tín hiệu kinh điển của chiến lược **sắp xếp + tham lam**."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu không sắp xếp và với mỗi em nhỏ ta lại duyệt toàn bộ danh sách bánh còn lại để tìm chiếc bánh nhỏ nhất đủ lớn, ta sẽ mất `O(n * m)`. Nút thắt là việc tìm chiếc bánh \"vừa khít nhất\" bị lặp lại trên tập bánh chưa có thứ tự."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Sắp xếp cả `g` và `s` theo thứ tự tăng dần. Theo **đối số hoán đổi (exchange argument)**: luôn nên làm hài lòng em ít đòi hỏi nhất bằng **chiếc bánh nhỏ nhất có thể** thỏa mãn em đó; nếu chiếc bánh hiện tại còn quá nhỏ cho em dễ tính nhất thì nó chắc chắn không dùng được cho bất kỳ em nào đòi hỏi cao hơn, nên ta bỏ qua bánh đó ngay. Bất biến: sau mỗi bước, con trỏ `child` luôn là số em đã được ghép tối ưu trong các chiếc bánh đã xét."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Sắp xếp tăng dần mảng `g` và mảng `s`.\n2. Khởi tạo hai con trỏ `child = 0` và `cookie = 0`.\n3. Lặp khi `child < len(g)` và `cookie < len(s)`:\n   - Nếu `s[cookie] >= g[child]`, ghép thành công nên tăng `child` thêm `1`.\n   - Luôn tăng `cookie` thêm `1` để chuyển sang chiếc bánh tiếp theo (vì bánh này hoặc đã được phát, hoặc quá nhỏ cho mọi em còn lại).\n4. Trả về `child`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nSau khi sắp xếp `g` và `s` tăng dần bằng `slices.Sort`, ta duyệt đồng thời bằng hai con trỏ `child` và `cookie`:\n\n- **Tại sao chiến lược tham lam này tối ưu?** Xét em nhỏ có độ đòi hỏi thấp nhất `g[child]` và chiếc bánh nhỏ nhất còn lại `s[cookie]`:\n  - Nếu `s[cookie] < g[child]`: vì `g` đã tăng dần, chiếc bánh này nhỏ hơn nhu cầu của *mọi* em còn lại, nên loại bỏ nó hoàn toàn an toàn.\n  - Nếu `s[cookie] >= g[child]`: dùng chiếc bánh nhỏ nhất đủ chuẩn cho em dễ tính nhất sẽ giữ lại toàn bộ các chiếc bánh lớn hơn cho các em khó tính phía sau. Nếu tồn tại nghiệm tối ưu nào dùng chiếc bánh lớn hơn cho em này, ta luôn có thể hoán đổi về `s[cookie]` mà không làm giảm số em hài lòng.\n- **Triển khai gọn trong Go:** Dùng `slices.Sort(g)` và `slices.Sort(s)` (thuật toán pdqsort chuẩn của Go, không dùng reflection như `sort.Slice`).\n- **Độ phức tạp:** Thời gian `O(n log n + m log m)` do bước sắp xếp (vòng lặp hai con trỏ tốn `O(n + m)`). Bộ nhớ phụ thuật toán là `O(1)` (ngăn xếp đệ quy nội bộ của `slices.Sort` là `O(log n + log m)`).",
+  "time_complexity": "O(n log n + m log m)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(n + m)", "O(n log n + m log m)", "O(n * m)", "O(n^2)"],
+  "sample_custom_input": "{\"g\": [1, 2, 3], \"s\": [1, 1]}"
+}

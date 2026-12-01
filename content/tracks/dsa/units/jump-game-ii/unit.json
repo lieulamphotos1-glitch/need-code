@@ -1,0 +1,65 @@
+{
+  "slug": "jump-game-ii",
+  "track_id": "dsa",
+  "group": "greedy",
+  "order": 4,
+  "title": "Jump Game II — Số bước nhảy ít nhất tới cuối mảng",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["neetcode-150"],
+  "signals": [
+    "tìm số bước nhảy tối thiểu tới cuối mảng",
+    "phân tầng BFS ngầm định trên mảng 1D bằng (curEnd, farthest)",
+    "dừng vòng lặp tại n - 2 để không cộng thừa bước ở đích"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên không âm `nums` gồm `n` phần tử, bạn xuất phát tại chỉ số `0`. Mỗi phần tử `nums[i]` là độ dài bước nhảy tối đa về phía trước từ vị trí `i` (bạn có thể nhảy tới bất kỳ chỉ số `i + j` nào với `0 <= j <= nums[i]` và `i + j < n`).\n\nĐề bài đảm bảo bạn **luôn có thể đi tới chỉ số cuối cùng `n - 1`**. Hãy trả về **số lần nhảy ít nhất** để tới được chỉ số `n - 1`.",
+  "examples": [
+    {
+      "input": "nums = [2, 3, 1, 1, 4]",
+      "output": "2",
+      "explanation": "Số bước nhảy tối thiểu là 2: nhảy 1 bước từ chỉ số 0 sang chỉ số 1, rồi nhảy 3 bước từ chỉ số 1 tới chỉ số cuối cùng 4."
+    },
+    {
+      "input": "nums = [2, 3, 0, 1, 4]",
+      "output": "2",
+      "explanation": "Nhảy từ chỉ số 0 sang chỉ số 1, sau đó nhảy thẳng 3 bước tới chỉ số cuối cùng 4."
+    }
+  ],
+  "constraints": [
+    "1 <= len(nums) <= 10^5",
+    "0 <= nums[i] <= 10^5",
+    "Luôn tồn tại đường đi tới chỉ số cuối cùng len(nums) - 1"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề bài yêu cầu tìm **số bước nhảy ít nhất** trên đồ thị không trọng số (mỗi bước nhảy đều tốn chi phí `1`). Thông thường đường ngắn nhất không trọng số gợi ý **BFS theo từng tầng**, và vì các ô tới được sau đúng `k` bước nhảy tạo thành một **đoạn chỉ số liên tiếp**, ta có thể mô phỏng BFS mà không cần hàng đợi."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách Quy hoạch động `dp[j] = min(dp[j], dp[i] + 1)` duyệt mọi cặp `(i, j)` với `j <= i + nums[i]` tốn `O(n^2)`. Với `n = 80,000` và độ dài nhảy lớn, DP duyệt hơn `3 * 10^9` cạnh nối và chắc chắn bị TLE. Nút thắt là ta đang cập nhật lại cùng một ô `j` rất nhiều lần dù thực tế chỉ cần biết ranh giới xa nhất của từng lớp nhảy."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duy trì hai mốc: `curEnd` là biên phải của **lớp bước nhảy hiện tại** (mọi ô trong lớp này đều tới được với đúng `jumps` bước) và `farthest` là vị trí xa nhất có thể vươn tới cho **lớp bước nhảy tiếp theo**. Bất biến: khi con trỏ `i` quét hết lớp hiện tại (chạm `i == curEnd`), ta bắt buộc phải thực hiện thêm 1 bước nhảy để mở sang lớp mới với biên `curEnd = farthest`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `len(nums) <= 1`, trả về `0` (không cần nhảy).\n2. Khởi tạo `jumps = 0`, `curEnd = 0`, `farthest = 0`, `last = len(nums) - 1`.\n3. Duyệt chỉ số `i` từ `0` đến `last - 1` (tuyệt đối không duyệt `i == last`):\n   - Cập nhật `farthest = max(farthest, i + nums[i])`.\n   - Nếu `i == curEnd`:\n     - Tăng `jumps` thêm `1`.\n     - Gán `curEnd = farthest`.\n     - Nếu `curEnd >= last`, dừng vòng lặp ngay.\n4. Trả về `jumps`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu (Greedy — BFS ngầm định)\n\nHãy tưởng tượng bài toán như việc duyệt **BFS từng tầng** trên mảng 1 chiều:\n\n- **Tầng 0:** Chỉ gồm `[0]` (`curEnd = 0`).\n- **Tầng 1:** Mọi ô từ `1` đến `farthest` tính từ tầng 0 đều cần đúng 1 lần nhảy.\n- **Tổng quát tầng `k` -> `k + 1`:** Trong lúc quét các ô thuộc tầng hiện tại (`i <= curEnd`), ta liên tục ghi nhận chỉ số xa nhất có thể phóng tới ở bước tiếp theo vào `farthest = max(farthest, i + nums[i])`. Ngay khi `i` chạm đúng ranh giới `curEnd`, ta đã xét trọn vẹn tầng hiện tại nên tăng `jumps++` và chốt ranh giới tầng kế tiếp là `curEnd = farthest`.\n- **Tại sao vòng lặp chỉ chạy tới `len(nums) - 2`?** Nếu ta đã đứng tại chỉ số cuối cùng `last = len(nums) - 1`, ta không cần nhảy thêm nữa. Nếu cho `i` chạy tới `last` và tình cờ `curEnd == last`, điều kiện `i == curEnd` sẽ kích hoạt và cộng thừa 1 bước nhảy sai.\n- **Độ phức tạp:** Thời gian `O(n)` vì mỗi chỉ số được duyệt đúng một lần, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"nums\": [2, 3, 1, 1, 4]}"
+}

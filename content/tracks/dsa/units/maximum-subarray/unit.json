@@ -1,0 +1,69 @@
+{
+  "slug": "maximum-subarray",
+  "track_id": "dsa",
+  "group": "greedy",
+  "order": 2,
+  "title": "Maximum Subarray — Mảng con có tổng lớn nhất",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": [
+    "mảng con liên tiếp có tổng lớn nhất",
+    "thuật toán Kadane cắt bỏ tiền tố tổng âm",
+    "xử lý chính xác mảng chỉ gồm toàn số âm"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên `nums` (có ít nhất một phần tử, có thể chứa số âm, số `0` và số dương). Hãy tìm một **mảng con liên tiếp không rỗng (contiguous subarray)** có **tổng các phần tử lớn nhất** và trả về tổng đó.\n\nLưu ý: Mảng con bắt buộc phải chứa ít nhất một phần tử, do đó nếu toàn bộ mảng đều là số âm thì đáp án vẫn là phần tử lớn nhất (ít âm nhất) trong mảng, không phải `0`.",
+  "examples": [
+    {
+      "input": "nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]",
+      "output": "6",
+      "explanation": "Mảng con [4, -1, 2, 1] có tổng lớn nhất là 6."
+    },
+    {
+      "input": "nums = [1]",
+      "output": "1",
+      "explanation": "Mảng chỉ có một phần tử duy nhất nên mảng con tốt nhất là [1] với tổng 1."
+    },
+    {
+      "input": "nums = [5, 4, -1, 7, 8]",
+      "output": "23",
+      "explanation": "Toàn bộ mảng [5, 4, -1, 7, 8] có tổng lớn nhất là 23."
+    }
+  ],
+  "constraints": [
+    "1 <= len(nums) <= 10^5",
+    "-10^4 <= nums[i] <= 10^4"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu tìm **tổng lớn nhất của một mảng con liên tiếp** trong mảng có cả số âm lẫn số dương. Thay vì nghĩ về cặp biên `(l, r)`, hãy thử đặt câu hỏi: *tổng mảng con lớn nhất kết thúc ngay tại vị trí `i` là bao nhiêu?*"
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô duyệt mọi điểm bắt đầu `i` và kéo dài điểm kết thúc `j` từ `i` đến `n - 1` để cộng dồn tổng, tốn `O(n^2)`. Với `n = 100,000`, số mảng con lên tới khoảng `5 * 10^9`, chắc chắn bị TLE. Nút thắt là ta đang thử giữ lại cả những đoạn tiền tố có tổng âm vốn chỉ kéo tụt kết quả."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng **thuật toán Kadane** với hai biến `cur` và `best`, khởi tạo cả hai bằng `nums[0]` (không bao giờ khởi tạo bằng `0` để xử lý đúng mảng toàn số âm). Bất biến tại bước `i`: `cur` luôn là tổng mảng con lớn nhất **kết thúc đúng tại `i`**. Nếu `cur` trước đó bị âm, việc nối `nums[i]` vào chỉ làm nhỏ hơn việc bắt đầu mảng con mới ngay tại `nums[i]`, nên ta tham lam cắt bỏ tiền tố âm đó."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo `cur = nums[0]` và `best = nums[0]`.\n2. Duyệt chỉ số `i` từ `1` đến `len(nums) - 1`:\n   - Nếu `cur < 0`, đặt `cur = nums[i]` (bắt đầu mảng con mới); ngược lại cộng `cur = cur + nums[i]`.\n   - Nếu `cur > best`, cập nhật `best = cur`.\n3. Trả về `best`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu (Thuật toán Kadane)\n\nThuật toán Kadane vừa có thể nhìn dưới góc độ **Tham lam (Greedy)** vừa tương đương **Quy hoạch động 1D nén trạng thái `O(1)`**:\n\n- **Quy tắc tham lam cắt tiền tố âm:** Giả sử mảng con kết thúc tại `i - 1` có tổng tốt nhất là `cur`. Khi xét `nums[i]`, ta chỉ có đúng hai lựa chọn: kéo dài mảng con cũ (`cur + nums[i]`) hoặc mở mảng con mới ngay tại `i` (`nums[i]`). Rõ ràng `cur + nums[i] < nums[i]` khi và chỉ khi `cur < 0`. Vì thế mọi tiền tố có tổng âm đều bị loại bỏ dứt khoát mà không bao giờ bỏ lỡ nghiệm tối ưu.\n- **Bẫy toàn số âm:** Nếu khởi tạo `best = 0` như thói quen hay gặp, với mảng `[-8, -3, -6, -2]` hàm sẽ trả sai `0` thay vì `-2`. Khởi tạo `cur, best := nums[0], nums[0]` và duyệt từ `i = 1` đảm bảo mảng con luôn có ít nhất một phần tử.\n- **Độ phức tạp:** Thời gian `O(n)` với một lượt duyệt tuyến tính duy nhất, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"nums\": [-2, 1, -3, 4, -1, 2, 1, -5, 4]}"
+}

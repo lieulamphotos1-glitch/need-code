@@ -1,0 +1,65 @@
+{
+  "slug": "gas-station",
+  "track_id": "dsa",
+  "group": "greedy",
+  "order": 5,
+  "title": "Gas Station — Chọn trạm xăng đi hết vòng tròn",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["grind-75", "neetcode-150"],
+  "signals": [
+    "hành trình vòng tròn nạp và tiêu hao nhiên liệu",
+    "tổng chênh lệch (gas - cost) >= 0 đảm bảo tồn tại điểm xuất phát",
+    "loại bỏ toàn bộ đoạn [start..i] khi bình xăng tụt âm"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Có `n` trạm xăng đặt dọc theo một tuyến đường **vòng tròn**, trong đó lượng xăng bạn có thể nạp tại trạm thứ `i` là `gas[i]`.\n\nBạn lái một chiếc xe có bình xăng không giới hạn dung tích, bắt đầu với bình **rỗng** tại một trong các trạm xăng. Để đi từ trạm `i` sang trạm kế tiếp `(i + 1) % n`, xe tiêu thụ đúng `cost[i]` đơn vị xăng.\n\nCho hai mảng số nguyên `gas` và `cost`, hãy trả về **chỉ số trạm xuất phát** nếu bạn có thể đi trọn một vòng theo chiều kim đồng hồ và quay lại đúng trạm xuất phát; nếu không thể, trả về `-1`. Nếu tồn tại lời giải, đề bài đảm bảo lời giải là **duy nhất**.",
+  "examples": [
+    {
+      "input": "gas = [1, 2, 3, 4, 5], cost = [3, 4, 5, 1, 2]",
+      "output": "3",
+      "explanation": "Xuất phát tại trạm 3: nạp 4 lít -> đi tới trạm 4 còn 3 lít -> nạp 5 (tổng 8) -> đi tới trạm 0 còn 6 -> nạp 1 (7) -> trạm 1 còn 4 -> nạp 2 (6) -> trạm 2 còn 2 -> nạp 3 (5) -> đủ đúng 5 lít để quay lại trạm 3."
+    },
+    {
+      "input": "gas = [2, 3, 4], cost = [3, 4, 3]",
+      "output": "-1",
+      "explanation": "Tổng lượng xăng là 9 nhỏ hơn tổng chi phí 10 nên không thể hoàn thành vòng tròn từ bất kỳ trạm nào."
+    }
+  ],
+  "constraints": [
+    "1 <= len(gas) == len(cost) <= 10^5",
+    "0 <= gas[i], cost[i] <= 10^4",
+    "Nếu tồn tại điểm xuất phát hợp lệ thì chỉ số đó là duy nhất"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Tại mỗi trạm `i`, lượng xăng ròng thay đổi là `diff[i] = gas[i] - cost[i]`. Điều kiện cần đầu tiên cực rõ: nếu tổng toàn mảng `sum(gas) < sum(cost)` thì chắc chắn trả về `-1`. Khi tổng toàn mảng `>= 0`, ta cần tìm điểm bắt đầu sao cho tổng tiền tố vòng tròn không bao giờ âm."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô thử lần lượt từng trạm `start` từ `0` đến `n - 1` và mô phỏng đi đủ `n` bước vòng tròn, tốn `O(n^2)`. Với `n = 100,000` khi trạm hợp lệ nằm tận `n - 1` còn các trạm đầu đều có `gas[i] == cost[i]`, mỗi lần thử đều chạy tới gần cuối mảng trước khi cạn xăng (`~5 * 10^9` phép tính) và chắc chắn bị TLE. Nút thắt là ta thử lại những trạm trung gian vốn đã có thể loại bỏ hàng loạt."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Giả sử xuất phát từ `start` đi thuận lợi qua mọi trạm từ `start` đến `i - 1` nhưng bị cạn xăng (`curTank < 0`) tại trạm `i`. Khi đó **mọi trạm `k` nằm trong `[start..i]` đều không thể là điểm xuất phát hợp lệ**, vì xe đến được `k` từ `start` với lượng xăng dư `>= 0`; nếu bỏ đi lượng xăng dư đó để xuất phát bằng bình rỗng tại `k`, xe còn thâm hụt sớm hơn hoặc ngang bằng khi đến `i`. Do đó ta nhảy thẳng ứng viên sang `start = i + 1` và đặt lại `curTank = 0`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo `totalTank = 0`, `curTank = 0`, `start = 0`.\n2. Duyệt từng trạm `i` từ `0` đến `len(gas) - 1`:\n   - Tính chênh lệch `diff = gas[i] - cost[i]`.\n   - Cộng `diff` vào cả `totalTank` và `curTank`.\n   - Nếu `curTank < 0`: gán `start = i + 1` và đặt lại `curTank = 0`.\n3. Sau vòng lặp, nếu `totalTank < 0` trả về `-1`; ngược lại trả về `start`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nLời giải Greedy một lượt duyệt dựa trên hai bổ đề toán học chặt chẽ:\n\n1. **Loại bỏ hàng loạt đoạn thất bại:** Nếu xuất phát từ `start`, bình xăng luôn không âm cho tới `i - 1` rồi tụt xuống âm tại `i`, thì mọi trạm `k` thuộc `[start..i]` chắc chắn cũng không thể đi qua `i`. Lý do: tổng xăng tích lũy từ `start` tới `k - 1` là không âm, nên đoạn từ `k` tới `i` chắc chắn có tổng còn nhỏ hơn hoặc bằng tổng âm của đoạn `[start..i]`. Vì thế ứng viên tiếp theo hợp lệ sớm nhất phải là `i + 1`.\n2. **Đủ điều kiện quay vòng không cần mô phỏng lại:** Khi vòng lặp kết thúc tại `n - 1` mà `totalTank >= 0`, đoạn hậu tố `[start..n-1]` có tổng không âm `S_suffix >= 0` và mọi đoạn tiền tố trước đó bị cắt đều có tổng âm, với tổng toàn bộ các đoạn tiền tố là `S_prefix`. Vì `S_suffix + S_prefix = totalTank >= 0`, ta có `S_suffix >= -S_prefix`, nghĩa là lượng xăng tích lũy được khi đi hết `[start..n-1]` chắc chắn bù đủ cho mọi điểm hụt sâu nhất trong `[0..start-1]` khi quay vòng.\n- **Độ phức tạp:** Thời gian `O(n)` với một lượt duyệt duy nhất, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"gas\": [1, 2, 3, 4, 5], \"cost\": [3, 4, 5, 1, 2]}"
+}
