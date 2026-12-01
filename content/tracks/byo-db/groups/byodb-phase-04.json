@@ -1,0 +1,28 @@
+{
+  "slug": "byodb-phase-04",
+  "track_id": "byo-db",
+  "title": "Giai đoạn 4: Bảng quan hệ, Range Scan & Secondary Index (Chương 08–10)",
+  "summary": "Xây dựng tầng bảng quan hệ trên một B+Tree duy nhất dùng tiền tố bảng, mã hóa nhị phân bảo toàn thứ tự cho số nguyên có dấu và chuỗi, iterator hai chiều BIter và duy trì Secondary Index tự động.",
+  "invariant": "Mọi bảng và chỉ mục phụ dùng chung một B+Tree nhờ tiền tố 4 byte big-endian; thứ tự so sánh byte của khóa mã hóa trùng khớp tuyệt đối với thứ tự logic của cột.",
+  "mental_model_md": "## Giai đoạn 4: Từ KV thô đến Bảng quan hệ & Chỉ mục phụ (Chương 08–10)\n\nToàn bộ bảng dữ liệu và chỉ mục phụ được biểu diễn thành các cặp khóa-giá trị trong cùng một B+Tree:\n\n1. **Bảng & CRUD (`db-08-tables-crud`):**\n   - Hai bảng nội bộ `@meta` (`Prefix = 1`) lưu bộ đếm tiền tố tự tăng và `@table` (`Prefix = 2`) lưu `TableDef` dạng JSON.\n   - `UpdateReq` hỗ trợ 3 chế độ `MODE_UPSERT`, `MODE_UPDATE_ONLY`, `MODE_INSERT_ONLY`.\n2. **Quét khoảng & Mã hóa bảo toàn thứ tự (`db-09-range-scan`):**\n   - `BIter` lưu đường đi `path []BNode` và vị trí `pos []uint16` từ gốc tới lá để `SeekLE`, `Seek`, `Next`, `Prev` mà không cần con trỏ cha.\n   - `int64` đảo bit dấu (`uint64(v) + 1<<63`) ghi big-endian; `[]byte` thoát ký tự `0x00 -> 0x01 0x01`, `0x01 -> 0x01 0x02` và kết thúc bằng `0x00`.\n3. **Chỉ mục phụ (`db-10-secondary-index`):**\n   - `TableDef` chuyển sang `Indexes [][]string` (`Indexes[0]` là khóa chính) và `Prefixes []uint32`.\n   - Mỗi dòng trong chỉ mục phụ chứa `[prefix_idx][cột chỉ mục][khóa chính còn thiếu]` với value rỗng để đảm bảo tính duy nhất.\n   - `encodeKeyPartial` dùng `0xff` làm `+vô cực` cho `CMP_GT`/`CMP_LE` và chuỗi rỗng làm `-vô cực`; `UpdateReq.Old` giúp xóa sạch mọi khóa chỉ mục cũ khi cập nhật.",
+  "go_template": "// Mã hóa int64 bảo toàn thứ tự cho bytes.Compare:\nvar buf [8]byte\nu := uint64(v.I64) + (1 << 63)\nbinary.BigEndian.PutUint64(buf[:], u)\n// Mã hóa chuỗi thoát 0x00 và 0x01:\n// 0x00 -> 0x01 0x01 | 0x01 -> 0x01 0x02 | kết thúc bằng 0x00",
+  "priority": "core",
+  "stage": 2,
+  "order": 4,
+  "depends_on": ["byodb-phase-03"],
+  "when_to_use": [
+    "Cần lưu nhiều bảng có schema đa cột trên một bộ máy lưu trữ KV duy nhất",
+    "Cần truy vấn theo khoảng (range query) trên cả khóa chính lẫn chỉ mục phụ nhiều cột"
+  ],
+  "signals": [
+    "tiền tố bảng 4 byte big-endian",
+    "mã hóa bảo toàn thứ tự cho int64 và chuỗi chứa byte 0x00",
+    "BIter đường đi gốc-đến-lá hỗ trợ Seek/Next/Prev",
+    "encodeKeyPartial dùng 0xff cho +vô cực"
+  ],
+  "pitfalls": [
+    "Mã hóa int64 bằng LittleEndian hoặc quên đảo bit dấu khiến số âm xếp sau số dương",
+    "Quên gắn byte tag kiểu dữ liệu đầu mỗi cột khiến giá trị có thể bắt đầu bằng 0xff trùng với +vô cực",
+    "Quên xóa khóa chỉ mục cũ bằng UpdateReq.Old khi cột được đánh chỉ mục thay đổi gây rác chỉ mục (orphan index keys)"
+  ]
+}

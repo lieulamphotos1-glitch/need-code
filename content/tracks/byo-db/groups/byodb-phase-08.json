@@ -1,0 +1,27 @@
+{
+  "slug": "byodb-phase-08",
+  "track_id": "byo-db",
+  "title": "Giai đoạn 8: Nhất quán khi Process Crash (SIGKILL), Benchmark & Tài liệu Thiết kế",
+  "summary": "Kiểm chứng tính nhất quán nguyên tử của toàn bộ động cơ lưu trữ qua 20 chu kỳ kill -9 thật trên tiến trình con độc lập, đo thông lượng và độ trễ P50/P95, đồng thời tổng kết kiến trúc.",
+  "invariant": "Sau bất kỳ tín hiệu SIGKILL đột ngột nào, mọi giao dịch đã xác nhận ACK phải tồn tại đủ cặp khóa, giao dịch chưa ACK phải tất-cả-hoặc-không-có-gì, và toàn bộ B+Tree lẫn FreeList 16 byte đều nguyên vẹn.",
+  "mental_model_md": "## Giai đoạn 8: Kiểm thử Crash thực chiến & Đo lường hiệu năng\n\nGiai đoạn cuối cùng gắn trực tiếp sau `db-12-mvcc-occ` (tách độc lập với Giai đoạn 7 tùy chọn) nhằm kiểm chứng toàn diện động cơ lưu trữ bạn đã xây dựng:\n\n1. **Tính nhất quán khi tiến trình chết đột ngột (`SIGKILL` / `kill -9`):**\n   - Bài test độc lập trong `milestone_test.go` khởi chạy tiến trình con thực hiện các giao dịch nguyên tử 2 khóa `(\"k:<seq>\", \"mirror:<seq>\")` và gửi `SIGKILL` thật giữa chừng suốt 20 chu kỳ.\n   - Sau mỗi lần giết tiến trình, hệ thống mở lại DB và chạy bộ kiểm tra độc lập `verifyDBIntegrity` duyệt toàn bộ B+Tree và FreeList 16 byte (thứ tự khóa, chiều cao cân bằng, biên trang hợp lệ, không trùng lặp con trỏ trang).\n   - Lưu ý trung thực: bài test này kiểm chứng **nhất quán nguyên tử khi tiến trình crash (`SIGKILL`)**; thứ tự `writeData -> fsync -> writeMeta -> fsync` chống mất điện đã được chốt chặt bằng hook ở `db-06`.\n2. **Benchmark thông lượng và độ trễ P50/P95:**\n   - Tự viết `RunKVBenchmark(dbPath, writes, reads)` đo `OpsPerSec`, `P50`, `P95` trên quy mô cố định (`500` lượt ghi / `5,000` lượt đọc).\n3. **Tài liệu thiết kế (Architecture Design Doc):**\n   - Tổng hợp mọi đánh đổi thiết kế vào ghi chú cuối lộ trình để dùng trực tiếp trong phỏng vấn System Design.",
+  "go_template": "type BenchStats struct {\n\tOps       int\n\tElapsed   time.Duration\n\tOpsPerSec float64\n\tP50       time.Duration\n\tP95       time.Duration\n}",
+  "priority": "core",
+  "stage": 3,
+  "order": 8,
+  "depends_on": ["byodb-phase-06"],
+  "when_to_use": [
+    "Cần kiểm chứng độ bền thực chiến cho động cơ lưu trữ tự viết trước khi hoàn tất dự án",
+    "Cần bộ số liệu thông lượng và độ trễ phân vị P50/P95 có thể tái lập"
+  ],
+  "signals": [
+    "20 chu kỳ SIGKILL thật trên subprocess độc lập",
+    "verifyDBIntegrity kiểm tra B+Tree và FreeList 16 byte",
+    "đo OpsPerSec và độ trễ P50/P95"
+  ],
+  "pitfalls": [
+    "Đánh đồng SIGKILL cấp tiến trình với mô phỏng mất điện phần cứng (power-loss cần kiểm thứ tự fsync)",
+    "Quên tách bộ kiểm định toàn vẹn ra ngoài mã người học làm mất tính khách quan của bài test",
+    "Quên đóng file DB sạch sẽ giữa các pha benchmark gây giữ mmap không cần thiết"
+  ]
+}

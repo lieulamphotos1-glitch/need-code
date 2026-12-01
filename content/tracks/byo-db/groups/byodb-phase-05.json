@@ -1,0 +1,27 @@
+{
+  "slug": "byodb-phase-05",
+  "track_id": "byo-db",
+  "title": "Giai đoạn 5: Transaction Nguyên tử bằng Copy-on-Write (Chương 11)",
+  "summary": "Gom nhiều thao tác đọc/ghi trên bảng và chỉ mục phụ vào một transaction KVTX/DBTX duy nhất có tính tất cả-hoặc-không-có-gì (all-or-nothing) nhờ lưu bản sao Meta Page để rollback.",
+  "invariant": "Trong một KVTX, mọi cập nhật chỉ nằm trên bộ nhớ tạm cho tới khi Commit() gọi updateOrRevert(); nếu Abort() hoặc lỗi IO xảy ra, toàn bộ con trỏ gốc và FreeList quay về đúng bản chụp meta ban đầu.",
+  "mental_model_md": "## Giai đoạn 5: Transaction Nguyên tử (Chương 11)\n\nỞ Giai đoạn 4, mỗi lệnh cập nhật hàng có chỉ mục phụ phải gọi nhiều thao tác KV nối tiếp nhau — nếu gặp lỗi giữa chừng, bảng chính và chỉ mục phụ sẽ lệch pha.\n\nNhờ nền tảng Copy-on-Write, tính nguyên tử đa khóa trở nên cực kỳ gọn:\n- `KV.Begin(tx)` chụp lại 64 byte `meta := saveMeta(kv)` vào `KVTX`.\n- Các thao tác `tx.Update(&UpdateReq)` và `tx.Del(&DeleteReq)` chỉ cập nhật bản sao các trang trong `kv.page.updates` và không ghi xuống đĩa.\n- `KV.Commit(tx)` gọi `updateOrRevert(kv, tx.meta)` một lần duy nhất: tất cả các khóa (bảng chính, chỉ mục phụ, bảng nội bộ `@meta`/`@table`) cùng có hiệu lực trong một lần đổi `root`.\n- `KV.Abort(tx)` khôi phục `loadMeta(kv, tx.meta)` và xóa sạch `page.updates` / `page.nappend` trong O(1).\n- `DBTX` bọc `KVTX` để mọi lệnh `TableNew`, `Get`, `Set`, `Delete`, `Scan` đều nguyên tử ở tầng bảng.",
+  "go_template": "var tx DBTX\ndb.Begin(&tx)\ndefer db.Abort(&tx)\n// Thực hiện nhiều cập nhật bảng & chỉ mục...\nif err := db.Commit(&tx); err != nil {\n\treturn err\n}",
+  "priority": "core",
+  "stage": 2,
+  "order": 5,
+  "depends_on": ["byodb-phase-04"],
+  "when_to_use": [
+    "Cần cập nhật nhiều khóa hoặc nhiều hàng cùng lúc (ví dụ: chuyển tiền giữa hai tài khoản, duy trì đồng bộ bảng và chỉ mục phụ)",
+    "Cần khả năng hủy bỏ sạch sẽ (Abort/Rollback) khi kiểm tra nghiệp vụ thất bại giữa chừng"
+  ],
+  "signals": [
+    "KVTX và DBTX với Begin/Commit/Abort",
+    "chụp meta page khi Begin và khôi phục khi Abort",
+    "DeleteReq trả về giá trị cũ để dọn secondary index nguyên tử"
+  ],
+  "pitfalls": [
+    "Quên dọn kv.page.nappend = 0 và kv.page.updates = map[uint64][]byte{} khi Abort",
+    "Gọi updateOrRevert bên trong từng lệnh Update/Del đơn lẻ thay vì dồn về Commit()",
+    "Quên kiểm tra khóa cũ trước khi xóa ở tầng bảng dẫn tới sót khóa chỉ mục phụ"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "slug": "byodb-phase-03",
+  "track_id": "byo-db",
+  "title": "Giai đoạn 3: Kho KV Bền vững, mmap, Meta Page & Free List (Chương 06–07)",
+  "summary": "Gắn B+Tree xuống file đĩa bằng mmap mở rộng theo lũy thừa hai, ghi Meta Page nguyên tử theo trình tự writeData -> fsync -> writeMeta -> fsync và thu hồi trang cũ bằng Free List trên đĩa.",
+  "invariant": "Mọi trang mới phải được ghi và fsync xuống đĩa trước khi Meta Page 0 trỏ tới root mới; các trang thuộc root cũ chỉ được tái sử dụng sau khi commit mới đã an toàn.",
+  "mental_model_md": "## Giai đoạn 3: Lưu trữ bền vững & Tái sử dụng trang (Chương 06–07)\n\nSau khi có lõi B+Tree hoạt động trên bộ nhớ, bước tiếp theo là biến nó thành kho KV bền vững trên đĩa với hai cơ chế cốt lõi:\n\n1. **Ánh xạ bộ nhớ (`mmap`) và Meta Page 0 (`db-06-kv-mmap-meta`):**\n   - Trang `0` lưu siêu dữ liệu cố định (`DB_SIG = \"BuildYourOwnDB06\"`, con trỏ `root`, tổng số trang `flushed`).\n   - Dữ liệu đọc trực tiếp qua danh sách phân đoạn `mmap.chunks` mở rộng gấp đôi mỗi lần thiếu dung lượng (không `munmap` các phân đoạn cũ để con trỏ đang đọc không bị vô hiệu).\n   - Trình tự commit chống hỏng dữ liệu bắt buộc: `writeData -> fsync -> writeMeta -> fsync`, kèm hàm khôi phục trạng thái bộ nhớ `updateOrRevert` khi ghi đĩa gặp lỗi.\n2. **Danh sách trang rảnh trên đĩa (`db-07-freelist-reuse`):**\n   - Chuyển sang `DB_SIG = \"BuildYourOwnDB07\"` (64 byte meta) bổ sung 4 trường con trỏ đầu/đuôi danh sách liên kết 4KB `LNode` (`headPage`, `headSeq`, `tailPage`, `tailSeq`).\n   - `FreeList.SetMaxSeq()` chặn tuyệt đối việc lấy lại một trang vừa được giải phóng trong cùng giao dịch trước khi Meta Page chuyển sang `root` mới.",
+  "go_template": "// Trình tự cập nhật bền vững 2 pha:\n// 1. Ghi toàn bộ trang mới vào offset >= 4096 (writeData)\n// 2. Gọi fsync() bảo đảm dữ liệu xuống đĩa\n// 3. Ghi Meta Page tại offset 0 (writeMeta)\n// 4. Gọi fsync() xác nhận root mới đã bền vững",
+  "priority": "core",
+  "stage": 1,
+  "order": 3,
+  "depends_on": ["byodb-phase-02"],
+  "when_to_use": [
+    "Cần ánh xạ cấu trúc cây trang 4KB xuống tệp vật lý với chi phí đọc gần bằng RAM",
+    "Cần giữ dung lượng tệp DB ổn định sau nhiều chu kỳ thêm/sửa/xóa nhờ tái sử dụng trang cũ"
+  ],
+  "signals": [
+    "Meta Page 0 có chữ ký DB_SIG",
+    "trình tự writeData -> fsync -> writeMeta -> fsync",
+    "mmap.chunks mở rộng theo lũy thừa hai",
+    "FreeList liên kết 4KB với SetMaxSeq"
+  ],
+  "pitfalls": [
+    "Gọi fsync sau writeMeta nhưng quên fsync trước writeMeta khiến root trỏ tới trang rác nếu mất điện",
+    "Gọi SetMaxSeq() trước thay vì sau khi PopHead trong giao dịch khiến trang của root cũ bị ghi đè tại chỗ",
+    "Quên đồng bộ thư mục cha khi tạo file DB lần đầu hoặc quên munmap toàn bộ chunks khi Close()"
+  ]
+}

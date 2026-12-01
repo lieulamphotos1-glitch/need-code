@@ -1,0 +1,96 @@
+{
+  "slug": "byodb-phase-06",
+  "track_id": "byo-db",
+  "title": "Giai đoạn 6: Giao dịch Đồng thời MVCC Snapshot & OCC (Chương 12)",
+  "summary": "Hỗ trợ nhiều độc giả chạy song song không khóa bằng Copy-on-Write snapshot, hoãn tái sử dụng trang bằng FreeList 16 byte có gắn phiên bản, hợp nhất đọc-ghi bằng CombinedIter và phát hiện xung đột ghi bằng OCC.",
+  "invariant": "Độc giả ở phiên bản v chỉ đọc bản chụp bất biến tại v và FreeList tuyệt đối không thu hồi trang có version >= min(ongoing); hai giao dịch ghi trùng miền đọc-ghi sẽ phát hiện xung đột bằng detectConflicts và trả về ErrTxConflict.",
+  "mental_model_md": "## Giai đoạn 6: MVCC Snapshot Isolation & Optimistic Concurrency Control (Chương 12)\n\nĐể nhiều độc giả và giao dịch ghi chạy đồng thời an toàn (được kiểm chứng dưới `go test -race`):\n\n1. **Tách bản chụp và cây tạm trong `KVTX`:**\n   - `tx.snapshot` giữ bản sao `root` và mảng `chunks` (shallow copy) tại thời điểm `Begin` — độc giả đọc thẳng không cần giữ `mutex`.\n   - `tx.pending` là B+Tree trong bộ nhớ ghi nhận cập nhật chưa commit (gắn cờ 1 byte `FLAG_DELETED = 1` hoặc `FLAG_UPDATED = 2`).\n   - `CombinedIter{top, bot}` trộn mượt `tx.pending` lên trên `tx.snapshot` để giao dịch luôn nhìn thấy chính dữ liệu mình vừa ghi (Read-Your-Own-Writes).\n2. **Hoãn tái sử dụng trang với FreeList 16 byte:**\n   - Mỗi mục FreeList nâng từ 8 byte (`ptr`) lên 16 byte (`{ptr, version}`), `FREE_LIST_CAP = (4096 - 8) / 16`.\n   - `KV.ongoing` lưu danh sách các phiên bản giao dịch đang mở; FreeList đặt `maxVer = min(ongoing)` để không bao giờ ghi đè trang mà một độc giả cũ vẫn đang đọc!\n3. **Phát hiện xung đột lạc quan (OCC / SSI):**\n   - Mỗi thao tác đọc trong giao dịch ghi lại khoảng `KeyRange{start, stop}` vào `tx.reads`.\n   - Khi `Commit()`, `detectConflicts` so sánh `tx.reads` với `history` các `CommittedTX` có `version > tx.version`; nếu giao nhau, hủy giao dịch và trả về `ErrTxConflict`.",
+  "go_template": "// FreeList 16 byte mỗi mục (Ch12):\n// | ptr (8B) | version (8B) |\n// FREE_LIST_CAP = (BTREE_PAGE_SIZE - FREE_LIST_HEADER) / 16\n// Commit giữ kv.mutex, kiểm tra detectConflicts(kv, tx),\n// hợp nhất pending vào kv.tree, tăng kv.version và ghi history.",
+  "priority": "core",
+  "stage": 2,
+  "order": 6,
+  "depends_on": ["byodb-phase-05"],
+  "when_to_use": [
+    "Cần nhiều độc giả chạy song song không bị chặn bởi giao dịch ghi",
+    "Cần phát hiện xung đột giữa các giao dịch ghi đồng thời (Serializable Snapshot Isolation / OCC) mà không dùng khóa bi quan gây deadlock"
+  ],
+  "signals": [
+    "FreeList 16 byte gắn version mỗi trang",
+    "CombinedIter gộp pending lên snapshot (Read-Your-Own-Writes)",
+    "KeyRange và detectConflicts phát hiện xung đột OCC",
+    "kiểm định đồng thời dưới go test -race"
+  ],
+  "pitfalls": [
+    "Quên sao chép slice header kv.mmap.chunks vào tx.snapshot khiến độc giả race với writer mở rộng mmap",
+    "Dùng lại trang có version >= min(ongoing) làm độc giả cũ đọc phải dữ liệu hỏng mà -race không bắt được",
+    "Quên cắt tỉa kv.history hoặc quên xóa tx.version khỏi kv.ongoing khi Abort dẫn tới rò rỉ bộ nhớ và tắc FreeList"
+  ],
+  "visualizer": {
+    "engine": "mvcc_timeline",
+    "title": "Dòng thời gian MVCC: Snapshot Isolation, FreeList 16 byte & Xung đột OCC",
+    "steps": [
+      {
+        "label": "Bước 1: R1 mở snapshot tại v1; W1 và W2 cùng bắt đầu",
+        "description": "Độc giả R1 giữ ongoing=[1]. W1 và W2 đều bắt đầu tại v1, đọc khóa k1 vào tx.reads và chuẩn bị ghi vào pending.",
+        "state": {
+          "current_version": 1,
+          "transactions": [
+            {"id": "R1", "start_ver": 1, "status": "active", "read_ranges": ["[k1..k9]"]},
+            {"id": "W1", "start_ver": 1, "status": "active", "read_ranges": ["[k1..k1]"], "write_keys": ["k1"]},
+            {"id": "W2", "start_ver": 1, "status": "active", "read_ranges": ["[k1..k1]"], "write_keys": ["k1"]}
+          ],
+          "free_list": [],
+          "note": "min(ongoing) = v1; chưa có trang nào bị giải phóng."
+        }
+      },
+      {
+        "label": "Bước 2: W1 commit lên v2; trang cũ #14 gắn nhãn v2 bị hoãn thu hồi",
+        "description": "W1 không xung đột nên commit thành công lên v2, ghi [k1..k1] vào history. Trang #14 thuộc v1 được đẩy vào FreeList kèm version=2, chưa được tái sử dụng vì R1 vẫn đang giữ v1.",
+        "state": {
+          "current_version": 2,
+          "transactions": [
+            {"id": "R1", "start_ver": 1, "status": "active", "read_ranges": ["[k1..k9]"]},
+            {"id": "W1", "start_ver": 1, "commit_ver": 2, "status": "committed", "read_ranges": ["[k1..k1]"], "write_keys": ["k1"]},
+            {"id": "W2", "start_ver": 1, "status": "active", "read_ranges": ["[k1..k1]"], "write_keys": ["k1"]}
+          ],
+          "free_list": [
+            {"page_id": 14, "version": 2, "reclaimable": false}
+          ],
+          "note": "Trang #14 @ v2 chưa thu hồi vì R1 ở v1 vẫn đang đọc."
+        }
+      },
+      {
+        "label": "Bước 3: W2 cố commit nhưng detectConflicts phát hiện xung đột OCC với W1",
+        "description": "W2 bắt đầu tại v1 và có read_range [k1..k1] giao với write_keys của W1 (commit ở v2 > v1), nên Commit() trả về ErrTxConflict.",
+        "state": {
+          "current_version": 2,
+          "transactions": [
+            {"id": "R1", "start_ver": 1, "status": "active", "read_ranges": ["[k1..k9]"]},
+            {"id": "W1", "start_ver": 1, "commit_ver": 2, "status": "committed", "read_ranges": ["[k1..k1]"], "write_keys": ["k1"]},
+            {"id": "W2", "start_ver": 1, "status": "conflict", "read_ranges": ["[k1..k1]"], "write_keys": ["k1"], "conflict_with": "W1"}
+          ],
+          "free_list": [
+            {"page_id": 14, "version": 2, "reclaimable": false}
+          ],
+          "note": "OCC chặn mất cập nhật (lost update) mà không cần khóa đọc."
+        }
+      },
+      {
+        "label": "Bước 4: R1 kết thúc; FreeList mở khóa thu hồi trang #14",
+        "description": "Khi R1 gọi Abort/Commit rời khỏi ongoing, maxVer tiến lên v2 và trang #14 trở nên an toàn để PopHead tái sử dụng.",
+        "state": {
+          "current_version": 2,
+          "transactions": [
+            {"id": "R1", "start_ver": 1, "commit_ver": 1, "status": "committed", "read_ranges": ["[k1..k9]"]},
+            {"id": "W1", "start_ver": 1, "commit_ver": 2, "status": "committed", "read_ranges": ["[k1..k1]"], "write_keys": ["k1"]},
+            {"id": "W2", "start_ver": 1, "status": "conflict", "read_ranges": ["[k1..k1]"], "write_keys": ["k1"], "conflict_with": "W1"}
+          ],
+          "free_list": [
+            {"page_id": 14, "version": 2, "reclaimable": true}
+          ],
+          "note": "ongoing rỗng: trang #14 @ v2 sẵn sàng tái sử dụng ở commit kế tiếp."
+        }
+      }
+    ]
+  }
+}

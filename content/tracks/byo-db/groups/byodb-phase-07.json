@@ -1,0 +1,27 @@
+{
+  "slug": "byodb-phase-07",
+  "track_id": "byo-db",
+  "title": "Giai đoạn 7: Bộ phân tích & Trình thông dịch SQL đơn giản (Chương 13–14, Tùy chọn)",
+  "summary": "Xây dựng bộ phân tích cú pháp đệ quy xuống (Parser, QLNode, QLSelect/Update/Delete) và trình thông dịch biểu thức, quét chỉ mục, lọc và thực thi truy vấn SQL trực tiếp trên DBTX.",
+  "invariant": "Mỗi câu lệnh SQL được phân tích thành cây cú pháp trừu tượng QLNode có độ ưu tiên toán tử rõ ràng, sau đó ánh xạ điều kiện INDEX BY sang Scanner để chạy nguyên tử bên trong DBTX.",
+  "mental_model_md": "## Giai đoạn 7: Ngôn ngữ truy vấn SQL đơn giản (Chương 13–14 — Tùy chọn)\n\nGiai đoạn này mang nhãn **tùy chọn (optional)** và được tách khỏi Giai đoạn 8 để bạn có thể chuyển thẳng từ MVCC (`db-12`) sang kiểm thử crash `SIGKILL` (`db-15`) nếu muốn.\n\n1. **Bộ phân tích cú pháp (`db-13-sql-parser`):**\n   - Phân tích đệ quy xuống theo tầng độ ưu tiên toán tử (OR -> AND -> so sánh -> cộng/trừ -> nhân/chia -> nguyên tử).\n   - Sinh cấu trúc đúng sách: `Parser`, `pStmt`, `pSelect`, `pScan`, `QLNode{Type, I64, Str, Kids}`, `QLScan`, `QLSelect`, `QLUpdate`, `QLDelete` cùng `QLCreateTable` và `QLInsert`.\n2. **Trình thông dịch truy vấn (`db-14-sql-interpreter`):**\n   - Đánh giá cây biểu thức qua `QLEvalContex{env, out, err}` và `qlEval`.\n   - Biến mệnh đề `INDEX BY` thành `Scanner` qua `qlScanInit`, duyệt qua `RecordIter` (`qlScanIter`, `qlSelectIter`), áp dụng `FILTER`, `OFFSET`, `LIMIT` và thực thi `CREATE TABLE`, `INSERT`, `SELECT`, `UPDATE`, `DELETE` ngay trên `DBTX`.",
+  "go_template": "// Cây biểu thức QLNode trong sách:\ntype QLNode struct {\n\tValue // Type, I64, Str\n\tKids  []QLNode\n}\n// Đánh giá đệ quy bằng QLEvalContex:\n// qlEval(ctx, node) -> ctx.out / ctx.err",
+  "priority": "optional",
+  "stage": 3,
+  "order": 7,
+  "depends_on": ["byodb-phase-06"],
+  "when_to_use": [
+    "Muốn hoàn thiện trải nghiệm đầu-cuối từ chuỗi câu lệnh SQL tới trang 4KB trên đĩa",
+    "Muốn luyện kỹ thuật viết Recursive Descent Parser và Volcano-style iterator bằng Go thuần"
+  ],
+  "signals": [
+    "Recursive Descent Parser theo bậc ưu tiên toán tử",
+    "AST QLNode và mệnh đề INDEX BY / FILTER / LIMIT",
+    "QLEvalContex và RecordIter kiểu Volcano"
+  ],
+  "pitfalls": [
+    "Xử lý sai độ ưu tiên toán tử khiến 1 + 2 * 3 bị phân tích thành (1 + 2) * 3",
+    "Phân biệt sai phép kết hợp trái (10 - 3 - 2 phải là (10 - 3) - 2 = 5)",
+    "Quên kiểm tra kiểu dữ liệu khi so sánh hoặc cộng giữa TYPE_INT64 và TYPE_BYTES"
+  ]
+}

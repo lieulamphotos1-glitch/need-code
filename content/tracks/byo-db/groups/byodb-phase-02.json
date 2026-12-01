@@ -1,0 +1,184 @@
+{
+  "slug": "byodb-phase-02",
+  "track_id": "byo-db",
+  "title": "Giai đoạn 2: Lõi B+Tree Copy-on-Write (Chương 03–05)",
+  "summary": "Thiết kế bố cục trang nhị phân 4KB BNode, cài đặt chèn/tách trang (nodeSplit2, nodeSplit3) và xóa/gộp trang (shouldMerge, nodeMerge) theo mô hình Copy-on-Write bất biến.",
+  "invariant": "Không bao giờ sửa trực tiếp trang B+Tree đã tồn tại: mọi thao tác chèn hoặc xóa đều cấp phát trang mới từ lá lên gốc và trả về root mới.",
+  "mental_model_md": "## Giai đoạn 2: Lõi B+Tree Copy-on-Write (Chương 03–05)\n\nTrong sách *Build Your Own Database From Scratch in Go*, `BNode` không phải struct nhiều con trỏ Go mà là một mảng byte phẳng `[]byte` đúng bằng một trang `BTREE_PAGE_SIZE = 4096` byte:\n\n```\n| type (2B) | nkeys (2B) | pointers (nkeys * 8B) | offsets (nkeys * 2B) | key-values | unused |\n```\n\nMỗi mục KV gồm `klen (2B) | vlen (2B) | key | val`. Nút nội (`BNODE_NODE = 1`) chỉ lưu khóa phân cách và con trỏ 8 byte tới trang con; nút lá (`BNODE_LEAF = 2`) lưu cặp key-value thực sự và có mảng `pointers` bằng 0.\n\n### Ba cột trụ của Giai đoạn 2\n1. **`db-03-bnode-format`:** Đọc/ghi header, pointer, offset (1-indexed), `kvPos`, `getKey`, `getVal`, `nbytes`, `nodeAppendKV`, `nodeAppendRange`.\n2. **`db-04-btree-insert-split`:** Duy trì khóa sentinel rỗng `\"\"` ở phần tử đầu tiên của gốc để `nodeLookupLE` luôn tìm được nhánh hợp lệ; tách trang thành 2 hoặc tối đa 3 trang (`nodeSplit3`) khi tràn `4096` byte.\n3. **`db-05-btree-delete-merge`:** Xóa khóa ở lá (`leafDelete`), kiểm tra gộp khi trang dưới `BTREE_PAGE_SIZE/4` và tổng 2 trang anh em vừa khít `4096` byte (`shouldMerge`, `nodeMerge`), rút gọn tầng gốc khi gốc nội chỉ còn 1 con.",
+  "go_template": "type BNode []byte\n\nconst (\n\tHEADER             = 4\n\tBTREE_PAGE_SIZE    = 4096\n\tBTREE_MAX_KEY_SIZE = 1000\n\tBTREE_MAX_VAL_SIZE = 3000\n\tBNODE_NODE         = 1\n\tBNODE_LEAF         = 2\n)\n\ntype BTree struct {\n\troot uint64\n\tget  func(uint64) []byte\n\tnew  func([]byte) uint64\n\tdel  func(uint64)\n}",
+  "priority": "core",
+  "stage": 1,
+  "order": 2,
+  "depends_on": ["byodb-phase-01"],
+  "when_to_use": [
+    "Cần chỉ mục lưu trữ trên đĩa hỗ trợ cả đọc điểm O(log N), quét khoảng có thứ tự và cập nhật cân bằng",
+    "Cần nền tảng Copy-on-Write để hỗ trợ rollback nguyên tử và đọc snapshot không khóa ở các chương sau"
+  ],
+  "signals": [
+    "trang nhị phân cố định 4096 byte (BNode []byte)",
+    "khóa sentinel rỗng ở đầu cây",
+    "nodeSplit2 và nodeSplit3 xử lý tràn trang",
+    "shouldMerge ngưỡng 1/4 trang khi xóa"
+  ],
+  "pitfalls": [
+    "Nhầm chỉ số offset 1-indexed (getOffset(0) == 0, offset của KV thứ i lưu ở slot i-1)",
+    "Quên cấp phát trang tạm 2*BTREE_PAGE_SIZE cho nodeSplit2 hoặc quên tách lần hai trong nodeSplit3 khi khóa lớn",
+    "Quên giải phóng trang cũ bằng tree.del(ptr) sau khi ghi bản sao mới gây rò rỉ trang"
+  ],
+  "visualizer": {
+    "engine": "btree_page_layout",
+    "title": "Bố cục trang 4KB BNode và quá trình tách gốc Copy-on-Write",
+    "steps": [
+      {
+        "label": "Bước 1: Trang lá đơn (Page #1) chứa khóa sentinel và 2 khóa",
+        "description": "Khóa đầu tiên là khóa rỗng (sentinel) cùng hai cặp (\"a\" -> \"1\") và (\"m\" -> \"9\") đóng gói liên tiếp trong 4096 byte.",
+        "state": {
+          "tree": {
+            "root": 1,
+            "pages": [
+              {
+                "page_id": 1,
+                "type": "leaf",
+                "nkeys": 3,
+                "keys": ["", "a", "m"],
+                "used_bytes": 50,
+                "capacity": 4096
+              }
+            ]
+          },
+          "page": {
+            "page_id": 1,
+            "type": "leaf",
+            "type_code": 2,
+            "nkeys": 3,
+            "used_bytes": 50,
+            "page_size": 4096,
+            "pointers": [0, 0, 0],
+            "offsets": [4, 10, 16],
+            "entries": [
+              {
+                "index": 0,
+                "offset": 34,
+                "key_len": 0,
+                "val_len": 0,
+                "key_hex": "",
+                "key_ascii": "",
+                "val_hex": "",
+                "val_ascii": ""
+              },
+              {
+                "index": 1,
+                "offset": 38,
+                "key_len": 1,
+                "val_len": 1,
+                "key_hex": "61",
+                "key_ascii": "a",
+                "val_hex": "31",
+                "val_ascii": "1"
+              },
+              {
+                "index": 2,
+                "offset": 44,
+                "key_len": 1,
+                "val_len": 1,
+                "key_hex": "6d",
+                "key_ascii": "m",
+                "val_hex": "39",
+                "val_ascii": "9"
+              }
+            ],
+            "regions": [
+              {"name": "Header", "kind": "header", "start": 0, "end": 4, "detail": "btype=2 (leaf), nkeys=3"},
+              {"name": "Pointers", "kind": "pointers", "start": 4, "end": 28, "detail": "3 con trỏ 8 byte (0 ở nút lá)"},
+              {"name": "Offsets", "kind": "offsets", "start": 28, "end": 34, "detail": "3 offset 2 byte: [4, 10, 16]"},
+              {"name": "KV[0]", "kind": "kv", "start": 34, "end": 38, "detail": "k=\"\" (0B), v=\"\" (0B) sentinel"},
+              {"name": "KV[1]", "kind": "kv", "start": 38, "end": 44, "detail": "k=\"a\" (1B), v=\"1\" (1B)"},
+              {"name": "KV[2]", "kind": "kv", "start": 44, "end": 50, "detail": "k=\"m\" (1B), v=\"9\" (1B)"},
+              {"name": "Vùng trống", "kind": "free", "start": 50, "end": 4096, "detail": "Còn trống 4046 byte"}
+            ],
+            "raw_hex": "0200030000000000000000000000000000000000000000000000000004000a00100000000000010001006131010001006d39"
+          },
+          "note": "Một trang lá duy nhất làm root = 1, chỉ dùng 50 / 4096 byte."
+        }
+      },
+      {
+        "label": "Bước 2: Tách trang Copy-on-Write tạo gốc nội mới (Page #4)",
+        "description": "Khi trang lá vượt 4096 byte, nodeSplit2 tạo hai trang lá mới (Page #2 và #3) cùng nút gốc nội mới (Page #4); trang cũ #1 được đưa vào del().",
+        "state": {
+          "tree": {
+            "root": 4,
+            "pages": [
+              {
+                "page_id": 4,
+                "type": "internal",
+                "nkeys": 2,
+                "keys": ["", "m"],
+                "children": [2, 3],
+                "used_bytes": 33,
+                "capacity": 4096
+              },
+              {
+                "page_id": 2,
+                "type": "leaf",
+                "nkeys": 2,
+                "keys": ["", "a"],
+                "used_bytes": 34,
+                "capacity": 4096
+              },
+              {
+                "page_id": 3,
+                "type": "leaf",
+                "nkeys": 2,
+                "keys": ["m", "z"],
+                "used_bytes": 36,
+                "capacity": 4096
+              }
+            ]
+          },
+          "page": {
+            "page_id": 4,
+            "type": "internal",
+            "type_code": 1,
+            "nkeys": 2,
+            "used_bytes": 33,
+            "page_size": 4096,
+            "pointers": [2, 3],
+            "offsets": [4, 9],
+            "entries": [
+              {
+                "index": 0,
+                "offset": 24,
+                "key_len": 0,
+                "val_len": 0,
+                "key_hex": "",
+                "key_ascii": "",
+                "val_hex": "",
+                "val_ascii": ""
+              },
+              {
+                "index": 1,
+                "offset": 28,
+                "key_len": 1,
+                "val_len": 0,
+                "key_hex": "6d",
+                "key_ascii": "m",
+                "val_hex": "",
+                "val_ascii": ""
+              }
+            ],
+            "regions": [
+              {"name": "Header", "kind": "header", "start": 0, "end": 4, "detail": "btype=1 (internal), nkeys=2"},
+              {"name": "Pointers", "kind": "pointers", "start": 4, "end": 20, "detail": "2 con trỏ con: [2, 3]"},
+              {"name": "Offsets", "kind": "offsets", "start": 20, "end": 24, "detail": "2 offset 2 byte: [4, 9]"},
+              {"name": "KV[0]", "kind": "kv", "start": 24, "end": 28, "detail": "k=\"\" -> con #2"},
+              {"name": "KV[1]", "kind": "kv", "start": 28, "end": 33, "detail": "k=\"m\" -> con #3"},
+              {"name": "Vùng trống", "kind": "free", "start": 33, "end": 4096, "detail": "Còn trống 4063 byte"}
+            ],
+            "raw_hex": "01000200020000000000000003000000000000000400090000000000010000006d"
+          },
+          "note": "Copy-on-Write: root nhảy nguyên tử từ #1 sang #4 mà không sửa trang #1."
+        }
+      }
+    ]
+  }
+}
