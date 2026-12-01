@@ -1,0 +1,44 @@
+{
+  "slug": "db-08-tables-crud",
+  "track_id": "byo-db",
+  "group": "byodb-phase-04",
+  "order": 8,
+  "title": "Xây dựng Bảng quan hệ & Thao tác CRUD trên KV (Chương 08)",
+  "priority": "core",
+  "workspace_group": "byo-db",
+  "previous_unit": "db-07-freelist-reuse",
+  "touched_files": ["btree.go", "kv.go", "table.go"],
+  "race": false,
+  "signals": [
+    "UpdateReq với MODE_UPSERT / MODE_UPDATE_ONLY / MODE_INSERT_ONLY",
+    "TableDef, Value (TYPE_BYTES, TYPE_INT64), Record",
+    "bảng nội bộ @meta (Prefix=1) và @table (Prefix=2)",
+    "DB wrapper: TableNew, Get, Insert, Update, Upsert, Delete"
+  ],
+  "statement_md": "## Bối cảnh (Chương 08)\n\nMốc này mở đầu Phần II của sách: xây dựng tầng **Bảng quan hệ (Tables)** đặt trên cùng một kho `KV` duy nhất. Mọi bảng đều dùng chung một cây B+Tree nhờ tiền tố 4 byte `TableDef.Prefix` được cấp phát tự động và lưu bền vững qua hai bảng nội bộ:\n- `TDEF_META` (`@meta`, `Prefix = 1`): lưu bộ đếm `next_prefix`.\n- `TDEF_TABLE` (`@table`, `Prefix = 2`): lưu schema `TableDef` tuần tự hóa dạng JSON.\n\n### Nâng cấp tệp hiện có & Tạo mới (`btree.go`, `kv.go`, `table.go` — `package byodb`)\nMốc này cập nhật `btree.go`, `kv.go` và thêm mới `table.go` (tham khảo đầy đủ khung chữ ký tại tab chỉ đọc **\"Khung chương này\"**):\n1. **`btree.go`:**\n   - Thêm hằng chế độ `MODE_UPSERT = 0`, `MODE_UPDATE_ONLY = 1`, `MODE_INSERT_ONLY = 2`.\n   - Thêm `type UpdateReq struct { tree *BTree; Added bool; Key []byte; Val []byte; Mode int }`.\n   - Cài đặt `(tree *BTree) Update(req *UpdateReq) bool` tôn trọng 3 chế độ (và giữ `Insert` gọi qua `Update`).\n2. **`kv.go`:**\n   - Bổ sung `(db *KV) Update(req *UpdateReq) (bool, error)` thực thi `db.tree.Update(req)` và ghi bền vững bằng `updateOrRevert` nếu có thay đổi.\n3. **`table.go`:**\n   - Hằng `TYPE_BYTES = 1`, `TYPE_INT64 = 2`, kiểu `Value{Type uint32; I64 int64; Str []byte}`, `Record{Cols []string; Vals []Value}` kèm `AddStr`, `AddInt64`, `Get`.\n   - `TableDef{Name string; Types []uint32; Cols []string; PKeys int; Prefix uint32}`, biến `TDEF_META`, `TDEF_TABLE`.\n   - `type DB struct { Path string; kv KV; tables map[string]*TableDef }` cùng các phương thức `Open() error`, `Close() error`, `TableNew(tdef *TableDef) error`, `Get(table string, rec *Record) (bool, error)`, `Insert`, `Update`, `Upsert`, `Delete`.\n\n### Khác với sách\n- Sách phác thảo `KV.Update(key, val, mode)` ở Chương 08 rồi đổi sang `KV.Update(req *UpdateReq)` ở Chương 10. Mốc này thống nhất chữ ký `(db *KV) Update(req *UpdateReq) (bool, error)` ngay từ Chương 08 để nhất quán khi mở rộng sang Chương 10–11.\n- Để mốc `db-09` có thể cắm bộ mã hóa bảo toàn thứ tự qua `encode.go` mà không phải sửa lại `table.go`, `table.go` gọi qua các biến hàm nội bộ `tableEncodeKey` / `tableEncodeValues` / `tableDecodeValues`.",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu thiết kế",
+      "body_md": "Phân biệt rõ 3 chế độ trong `BTree.Update`: `MODE_INSERT_ONLY` chỉ ghi khi khóa chưa tồn tại, `MODE_UPDATE_ONLY` chỉ ghi khi khóa đã tồn tại, `MODE_UPSERT` luôn ghi (đặt `req.Added = true` khi thêm mới)."
+    },
+    {
+      "level": 2,
+      "title": "Lỗi hay gặp khi kiểm tra Record",
+      "body_md": "Người dùng có thể truyền các cột vào `Record` theo thứ tự khác với `TableDef.Cols`. Hàm `checkRecord(tdef, rec, n)` phải sắp xếp lại giá trị theo đúng thứ tự cột của `tdef`, kiểm tra đủ `n` cột (`PKeys` cho `Get`/`Delete`, `len(Cols)` cho `Insert`/`Update`/`Upsert`) và khớp kiểu dữ liệu."
+    },
+    {
+      "level": 3,
+      "title": "Bất biến lưu schema vào @meta và @table",
+      "body_md": "Trong `TableNew`, kiểm tra trùng tên bảng trước, đọc `next_prefix` từ `TDEF_META` (nếu chưa có thì khởi tạo `100`), gán `tdef.Prefix`, tăng bộ đếm lưu lại `@meta`, rồi tuần tự hóa `tdef` sang JSON lưu vào `TDEF_TABLE`."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước",
+      "body_md": "1. Trong `btree.go`: viết `treeUpdate(req, node)` trả `BNode{}` khi chế độ từ chối thao tác (để `Update` không gọi `tree.del(root)` và trả về `false`).\n2. Trong `kv.go`: `Update(req)` chụp `meta := saveMeta(db)`, nếu `!db.tree.Update(req)` trả `(false, nil)`, ngược lại gọi `updateOrRevert(db, meta)`.\n3. Trong `table.go`: `checkRecord` ánh xạ tên cột sang vị trí trong `tdef.Cols`; `dbGet` mã hóa `values[:tdef.PKeys]`, đọc KV, giải mã phần còn lại; `dbUpdate` mã hóa khóa + giá trị rồi gọi `db.kv.Update`; `dbDelete` mã hóa khóa chính rồi gọi `db.kv.Del`."
+    }
+  ],
+  "explanation_md": "## Bài học cốt lõi của Chương 08\n\n- **Một B+Tree phục vụ nhiều bảng:** Gắn tiền tố 4 byte `Prefix` ở đầu khóa giúp các bảng nằm tách biệt hoàn toàn theo không gian khóa mà không cần quản lý nhiều tệp hay nhiều cây riêng.\n- **Tự lưu trữ metadata (Self-hosting):** Dùng chính cơ chế bảng (`@meta`, `@table`) để lưu schema và bộ đếm tiền tố giúp dữ liệu schema sống sót tự nhiên qua mỗi lần đóng và mở lại tệp DB.",
+  "time_complexity": "O(log n)",
+  "space_complexity": "O(kích thước bản ghi)"
+}

@@ -1,0 +1,44 @@
+{
+  "slug": "db-10-secondary-index",
+  "track_id": "byo-db",
+  "group": "byodb-phase-04",
+  "order": 10,
+  "title": "Secondary Index: Chọn chỉ mục, +vô cực (0xff) & Đồng bộ không rác (Chương 10)",
+  "priority": "core",
+  "workspace_group": "byo-db",
+  "previous_unit": "db-09-range-scan",
+  "touched_files": ["btree.go", "kv.go", "encode.go", "table.go", "scan.go"],
+  "race": false,
+  "signals": [
+    "TableDef.Indexes (Indexes[0]=PK) và Prefixes",
+    "UpdateReq.Updated và UpdateReq.Old để xóa khóa chỉ mục cũ",
+    "byte tag kiểu dữ liệu + encodeKeyPartial (0xff cho +vô cực)",
+    "không để lại khóa chỉ mục mồ côi (zero orphan index keys)"
+  ],
+  "statement_md": "## Bối cảnh (Chương 10)\n\nChỉ mục phụ (Secondary Index) trong sách thực chất là các cặp KV bổ sung dùng tiền tố riêng trên cùng một B+Tree. Để đảm bảo tính duy nhất cho khóa B+Tree dù cột chỉ mục có giá trị trùng nhau, ta nối các cột khóa chính còn thiếu vào sau các cột chỉ mục và để trống phần value.\n\n### Nâng cấp tệp hiện có (`btree.go`, `kv.go`, `encode.go`, `table.go`, `scan.go` — `package byodb`)\nMốc này nâng cấp đồng bộ 5 tệp trong workspace (đối chiếu đầy đủ chữ ký tại tab chỉ đọc **\"Khung chương này\"**):\n1. **`btree.go` & `kv.go`:** Mở rộng `UpdateReq` thêm `Updated bool` và `Old []byte` (lưu lại bản sao giá trị cũ trước khi `leafUpdate` ghi đè).\n2. **`encode.go`:**\n   - Gắn byte thẻ kiểu `byte(v.Type)` vào đầu mỗi cột trong `encodeValues` (và đọc lại trong `decodeValues`) để không có giá trị thật nào bắt đầu bằng `0xff`.\n   - Cài đặt `encodeKeyPartial(out []byte, prefix uint32, vals []Value, cmp int) []byte`: nối thêm byte `0xff` (`+vô cực`) cho `CMP_GT` và `CMP_LE`, giữ rỗng (`-vô cực`) cho `CMP_GE` và `CMP_LT`.\n3. **`table.go`:**\n   - Đổi `TableDef` sang `Indexes [][]string` (`Indexes[0]` là khóa chính) và `Prefixes []uint32`.\n   - Trong `TableNew`: tự động bổ sung các cột khóa chính còn thiếu vào cuối mỗi chỉ mục phụ và cấp phát `len(Indexes)` tiền tố liên tiếp.\n   - Trong `dbUpdate`: nếu `req.Updated && !req.Added` thì giải mã `req.Old` để xóa sạch các khóa chỉ mục phụ cũ; nếu `req.Updated` thì chèn các khóa chỉ mục phụ mới.\n   - Trong `dbDelete`: xóa khóa chính cùng toàn bộ khóa chỉ mục phụ tương ứng (không để lại khóa mồ côi).\n4. **`scan.go`:**\n   - Thêm `db *DB` và `index int` vào `Scanner`; chọn chỉ mục đầu tiên khớp tiền tố cột của `Key1`.\n   - Dùng `encodeKeyPartial` cho cả `keyStart` và `keyEnd` để hỗ trợ truy vấn tiền tố một phần (ví dụ chỉ mục `(city, age)` vẫn phục vụ `city = \"HN\"` hay `city > \"DN\"`).\n   - Trong `Scanner.Deref`: nếu `index > 0`, trích xuất khóa chính từ khóa chỉ mục phụ rồi gọi `dbGet` lấy trọn vẹn hàng dữ liệu.",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu thiết kế",
+      "body_md": "Mỗi khóa chỉ mục phụ có dạng `[4B prefix_i][các cột trong Indexes[i]]` và phần `val` rỗng. Vì các cột khóa chính đã được nối vào cuối `Indexes[i]`, mọi bản ghi trong bảng đều ánh xạ 1-1 tới một khóa chỉ mục phụ duy nhất."
+    },
+    {
+      "level": 2,
+      "title": "Vì sao phải gắn byte thẻ kiểu vào encodeValues?",
+      "body_md": "Nếu không có byte thẻ (`TYPE_BYTES = 1`, `TYPE_INT64 = 2`) ở đầu cột, một số nguyên dương lớn (`MaxInt64` có byte đầu là `0xff`) sẽ xung đột trực tiếp với ký hiệu `+vô cực` (`0xff`) của `encodeKeyPartial`!"
+    },
+    {
+      "level": 3,
+      "title": "Bất biến không còn khóa chỉ mục mồ côi (zero orphan keys)",
+      "body_md": "Mỗi khi `Update`/`Upsert` sửa một hàng đã tồn tại (`req.Updated && !req.Added`), dùng `req.Old` để tái tạo đúng giá trị cũ của các cột không thuộc khóa chính và xóa toàn bộ khóa chỉ mục phụ cũ trước khi ghi khóa chỉ mục phụ mới."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước",
+      "body_md": "1. Trong `btree.go`: ở nhánh `leafUpdate`, sao chép `node.getVal(idx)` vào `req.Old` và đặt `req.Updated = true`; ở nhánh `leafInsert`, đặt `req.Added = true` và `req.Updated = true`.\n2. Trong `encode.go`: ghi thêm `byte(v.Type)` trước dữ liệu mỗi cột trong `encodeValues` và bỏ qua/kiểm tra byte thẻ này trong `decodeValues`; `encodeKeyPartial` gọi `encodeKey` rồi append `0xff` nếu `cmp == CMP_GT || cmp == CMP_LE`.\n3. Trong `table.go`: viết trợ giúp `indexValues(tdef, idxNo, fullRow)` để trích đúng dãy cột của chỉ mục thứ `idxNo`; gọi nó đồng nhất khi chèn, sửa (`req.Old`) và xóa (`dbDelete`).\n4. Trong `scan.go`: dùng `slices.IndexFunc` tìm chỉ mục đầu tiên có tiền tố trùng `req.Key1.Cols`, mã hóa biên bằng `encodeKeyPartial`, và trong `Deref` nếu `sc.index > 0` thì giải mã khóa chỉ mục rồi gọi `dbGet`."
+    }
+  ],
+  "explanation_md": "## Bài học cốt lõi của Chương 10\n\n- **Chỉ mục phụ là bảng ẩn không value:** Lưu khóa chính trong phần key của chỉ mục phụ vừa giữ tính duy nhất cho B+Tree vừa giúp phép tra ngược (`index lookup -> primary lookup`) đơn giản và nhất quán.\n- **Mã hóa `+vô cực` (`0xff`) và `-vô cực` (`\"\"`):** Cho phép dùng đúng một cơ chế `BIter.Seek` duy nhất cho cả truy vấn đủ cột lẫn truy vấn tiền tố một phần trên chỉ mục ghép nhiều cột.\n- **Động lực cho Chương 11 (Transaction):** Việc cập nhật đồng thời khóa chính và nhiều khóa chỉ mục phụ qua nhiều lời gọi `db.kv.Update`/`Del` rời rạc chưa có tính nguyên tử khi gặp lỗi giữa chừng — đó chính là lý do ta cần `KVTX`/`DBTX` ở mốc tiếp theo.",
+  "time_complexity": "O(I * log n) cập nhật với I chỉ mục, O(log n + k * log n) quét qua chỉ mục phụ",
+  "space_complexity": "O(I * n)"
+}

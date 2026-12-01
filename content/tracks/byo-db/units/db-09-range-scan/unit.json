@@ -1,0 +1,44 @@
+{
+  "slug": "db-09-range-scan",
+  "track_id": "byo-db",
+  "group": "byodb-phase-04",
+  "order": 9,
+  "title": "Range Query: BIter hai chiều, Mã hóa bảo toàn thứ tự & Scanner (Chương 09)",
+  "priority": "core",
+  "workspace_group": "byo-db",
+  "previous_unit": "db-08-tables-crud",
+  "touched_files": ["iter.go", "encode.go", "scan.go"],
+  "race": false,
+  "signals": [
+    "BIter lưu đường đi gốc-lá hỗ trợ SeekLE, Seek, Next, Prev",
+    "mã hóa int64 đảo bit dấu big-endian (MinInt64..MaxInt64)",
+    "thoát byte 0x00 -> 0x01 0x01 và 0x01 -> 0x01 0x02 kết thúc bằng 0x00",
+    "Scanner & DB.Scan quét xuôi và quét ngược theo khoảng"
+  ],
+  "statement_md": "## Bối cảnh (Chương 09)\n\nĐể phục vụ truy vấn theo khoảng (`Range Query`) trong `O(log N + K)`, ta cần hai thành phần cốt lõi của Chương 09:\n1. **Iterator hai chiều `BIter`** trên B+Tree không cần con trỏ trỏ về cha (parent pointer) bằng cách lưu toàn bộ đường đi `path []BNode` và chỉ số `pos []uint16` từ gốc tới lá.\n2. **Mã hóa nhị phân bảo toàn thứ tự (Order-Preserving Encoding):** đảm bảo `bytes.Compare(encode(a), encode(b))` luôn trùng khớp với thứ tự logic của `int64` (từ `math.MinInt64` tới `math.MaxInt64`) và chuỗi byte bất kỳ (kể cả chứa `\\x00` và `\\x01`).\n\n### Yêu cầu cài đặt (`iter.go`, `encode.go`, `scan.go` — `package byodb`)\n1. **`iter.go`:**\n   - Hằng so sánh `CMP_GE = +3`, `CMP_GT = +2`, `CMP_LT = -2`, `CMP_LE = -3`.\n   - `type BIter struct { tree *BTree; path []BNode; pos []uint16 }`.\n   - `(tree *BTree) SeekLE(key []byte) *BIter`, `(tree *BTree) Seek(key []byte, cmp int) *BIter`.\n   - `(iter *BIter) Valid() bool`, `Deref() ([]byte, []byte)`, `Next()`, `Prev()`.\n2. **`encode.go`:**\n   - `escapeString(in []byte) []byte` (`0x00 -> 0x01 0x01`, `0x01 -> 0x01 0x02`) và `unescapeString`.\n   - `encodeValues(out []byte, vals []Value) []byte`: `TYPE_INT64` dùng `uint64(v.I64) + (1 << 63)` ghi `binary.BigEndian`; `TYPE_BYTES` dùng `escapeString(v.Str)` + byte kết thúc `0x00`.\n   - `decodeValues(in []byte, out []Value)` và `encodeKey(out []byte, prefix uint32, vals []Value) []byte`.\n   - Đăng ký bộ mã hóa mới vào biến `tableEncodeKey` / `tableEncodeValues` / `tableDecodeValues` trong `init()` để `DB.Insert`/`DB.Get` từ `db-08` lập tức sử dụng định dạng bảo toàn thứ tự.\n3. **`scan.go`:**\n   - `type Scanner struct { Cmp1 int; Cmp2 int; Key1 Record; Key2 Record; tdef *TableDef; iter *BIter; keyEnd []byte }` cùng `Valid() bool`, `Next()`, `Deref(rec *Record)`.\n   - `(db *DB) Scan(table string, req *Scanner) error` hỗ trợ cả quét tăng dần (`Cmp1 > 0, Cmp2 < 0`) và quét giảm dần (`Cmp1 < 0, Cmp2 > 0`).\n\n### Khác với sách\n- Để giữ nguyên danh sách tệp thay đổi gọn nhẹ của Chương 09 (`iter.go`, `encode.go`, `scan.go`) mà không ghi đè lại `table.go` từ `db-08`, `encode.go` dùng hàm `init()` để cắm `encodeKey`/`encodeValues`/`decodeValues` vào các hook `tableEncodeKey`/`tableEncodeValues`/`tableDecodeValues` của `table.go`. Khi nâng cấp sang `db-10`, `table.go` sẽ gọi thẳng các hàm mã hóa mới.",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu thiết kế",
+      "body_md": "Khóa sentinel rỗng `\"\"` luôn nằm ở vị trí `0` của nút lá ngoài cùng bên trái. Khi `SeekLE` rơi vào khóa sentinel rỗng này, `Valid()` phải trả `false`, nhưng `Next()` vẫn phải tiến được sang khóa thật đầu tiên (vị trí `1`)."
+    },
+    {
+      "level": 2,
+      "title": "Lỗi hay gặp trên cây cao >= 3 tầng khi gọi iterNext/iterPrev",
+      "body_md": "Khi `iterNext` chạm giới hạn cuối cùng ở `level == 0`, hàm đệ quy phải báo hiệu dừng (trả `false`) để các tầng gọi phía dưới không ghi đè lại `iter.pos[level+1] = 0` và làm iterator quay vòng nhầm về trang cuối!"
+    },
+    {
+      "level": 3,
+      "title": "Bất biến mã hóa chuỗi chứa byte 0x00 và 0x01",
+      "body_md": "Trong phép so sánh byte, `0x00` nhỏ hơn `0x01 0x01`, và `0x01 0x01` nhỏ hơn `0x01 0x02`, đồng thời cả hai đều nhỏ hơn `0x02` trở đi. Vì vậy chuỗi ngắn hơn (kết thúc sớm bằng `0x00`) luôn đứng trước chuỗi dài hơn có cùng tiền tố (ví dụ `\"a\" < \"a\\x00\" < \"a\\x00b\" < \"a\\x01\" < \"b\"`)."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước",
+      "body_md": "1. Trong `iter.go`: `iterNext`/`iterPrev` trả `bool`; nếu hết biên ở `level == 0` đặt `pos[last] = path[last].nkeys()` và trả `false`. Trong `Seek(key, cmp)`: bắt đầu từ `SeekLE(key)`, rồi điều chỉnh `Next()` hoặc `Prev()` theo đúng quan hệ giữa khóa hiện tại (hoặc sentinel) với `cmp`.\n2. Trong `encode.go`: đảo bit dấu `int64` bằng `uint64(v.I64) + (1 << 63)` + `BigEndian`; thoát `0x00`/`0x01` khi ghi và giải thoát khi đọc tới byte `0x00` kết thúc.\n3. Trong `scan.go`: `Scanner.Valid()` kiểm tra `iter.Valid()` và so sánh khóa hiện tại với `keyEnd` theo `Cmp2` (`CMP_LE`, `CMP_LT`, `CMP_GE`, `CMP_GT`). `Scanner.Next()` gọi `iter.Next()` nếu `Cmp1 > 0` và `iter.Prev()` nếu `Cmp1 < 0`."
+    }
+  ],
+  "explanation_md": "## Bài học cốt lõi của Chương 09\n\n- **Không cần con trỏ cha hay liên kết ngang giữa các lá:** Lưu vết đường đi `O(log N)` trong `BIter` giữ nguyên mô hình Copy-on-Write bất biến mà vẫn duyệt xuôi/ngược toàn cây trong `O(1)` trung bình mỗi bước.\n- **Mã hóa bảo toàn thứ tự (Order-Preserving Encoding):** Biến mọi kiểu dữ liệu (số âm/dương 64-bit, chuỗi có byte null, khóa ghép nhiều cột) thành chuỗi byte so sánh trực tiếp bằng `bytes.Compare` mà không cần truyền callback schema xuống lõi B+Tree.",
+  "time_complexity": "O(log n + k)",
+  "space_complexity": "O(log n) cho đường đi BIter"
+}
