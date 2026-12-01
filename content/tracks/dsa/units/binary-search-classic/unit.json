@@ -1,0 +1,69 @@
+{
+  "slug": "binary-search-classic",
+  "track_id": "dsa",
+  "group": "binary-search",
+  "order": 1,
+  "title": "Binary Search — Tìm kiếm nhị phân kinh điển",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation", "grind-75", "neetcode-150"],
+  "signals": [
+    "mảng đã sắp xếp tăng nghiêm ngặt",
+    "tìm vị trí chính xác của target trong O(log n)"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên `nums` đã được sắp xếp theo thứ tự **tăng dần nghiêm ngặt** (mọi phần tử đều đôi một phân biệt) và một số nguyên `target`.\n\nHãy viết hàm tìm `target` trong `nums`. Nếu `target` tồn tại, trả về **chỉ số 0-indexed** của nó; ngược lại, trả về `-1`.\n\nThuật toán bắt buộc đạt độ phức tạp thời gian `O(log n)`.",
+  "examples": [
+    {
+      "input": "nums = [-1, 0, 3, 5, 9, 12], target = 9",
+      "output": "4",
+      "explanation": "Giá trị 9 xuất hiện trong nums tại chỉ số 4."
+    },
+    {
+      "input": "nums = [-1, 0, 3, 5, 9, 12], target = 2",
+      "output": "-1",
+      "explanation": "Giá trị 2 không tồn tại trong nums nên trả về -1."
+    },
+    {
+      "input": "nums = [5], target = 5",
+      "output": "0",
+      "explanation": "Mảng gồm một phần tử duy nhất khớp với target tại chỉ số 0."
+    }
+  ],
+  "constraints": [
+    "0 <= len(nums) <= 10^5",
+    "-10^9 <= nums[i], target <= 10^9",
+    "Mọi phần tử trong nums là duy nhất và tăng dần nghiêm ngặt"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Mảng đầu vào đã được sắp xếp tăng dần nghiêm ngặt và đề yêu cầu trực tiếp độ phức tạp `O(log n)`. Điều này báo hiệu mỗi bước so sánh phải loại bỏ được một nửa số phần tử còn lại thay vì đi tuần tự từng ô."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô duyệt tuyến tính từ đầu đến cuối mảng tốn `O(n)` cho mỗi truy vấn. Khi thực hiện hàng chục nghìn truy vấn trên mảng `n = 100,000` với `target` nằm gần cuối hoặc không tồn tại, tổng số phép so sánh lên tới hàng tỷ và gây TLE. Nút thắt là cách thô bỏ phí hoàn toàn thứ tự sắp xếp sẵn của mảng."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duy trì đoạn tìm kiếm đóng `[l, r]` với bất biến: nếu `target` tồn tại trong `nums`, chỉ số của nó chắc chắn nằm trong `[l, r]`. Kiểm tra phần tử giữa `mid = l + (r - l) / 2`: nếu `nums[mid] < target` thì mọi phần tử trong `[l..mid]` đều nhỏ hơn `target` nên nâng `l = mid + 1`; nếu `nums[mid] > target` thì hạ `r = mid - 1`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo hai biên `l = 0` và `r = len(nums) - 1`.\n2. Trong khi `l <= r`:\n   - Tính `mid = l + (r - l) / 2`.\n   - Nếu `nums[mid] == target`, trả về `mid`.\n   - Nếu `nums[mid] < target`, cập nhật `l = mid + 1`.\n   - Ngược lại, cập nhật `r = mid - 1`.\n3. Khi vòng lặp kết thúc mà chưa tìm thấy, trả về `-1`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nTìm kiếm nhị phân trên đoạn đóng `[l, r]` cắt đôi độ dài vùng tìm kiếm sau mỗi phép so sánh:\n- **Điều kiện lặp `l <= r`:** Vì cả hai đầu `l` và `r` đều nằm trong miền xét, khi `l == r` ta vẫn phải kiểm tra phần tử cuối cùng còn sót lại trước khi kết luận không tìm thấy.\n- **Tính điểm giữa an toàn:** Viết `mid := l + (r-l)/2` giúp tránh tràn số nguyên khi `l + r` vượt ngưỡng.\n- **Chặt chặt hai biên:** Sau khi biết `nums[mid] != target`, ta loại hẳn `mid` bằng `l = mid + 1` hoặc `r = mid - 1` để bảo đảm kích thước đoạn giảm nghiêm ngặt và vòng lặp luôn dừng.\n- **Độ phức tạp:** Thời gian `O(log n)` (tối đa khoảng 17 bước cho `n = 100,000`), bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(log n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"nums\": [-1, 0, 3, 5, 9, 12], \"target\": 9}"
+}

@@ -1,0 +1,66 @@
+{
+  "slug": "search-a-2d-matrix",
+  "track_id": "dsa",
+  "group": "binary-search",
+  "order": 3,
+  "title": "Search a 2D Matrix — Tìm kiếm trên ma trận 2D đã sắp xếp",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["neetcode-150"],
+  "signals": [
+    "mỗi hàng tăng dần và đầu hàng sau lớn hơn cuối hàng trước",
+    "ánh xạ chỉ số 1D sang tọa độ 2D (mid/cols, mid%cols)",
+    "yêu cầu O(log(m * n))"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Cho một ma trận số nguyên `matrix` kích thước `m x n` thỏa mãn hai tính chất:\n- Các phần tử trong mỗi hàng được sắp xếp theo thứ tự **không giảm** từ trái sang phải.\n- Phần tử đầu tiên của mỗi hàng luôn **lớn hơn** phần tử cuối cùng của hàng liền trước.\n\nCho một số nguyên `target`, hãy trả về `true` nếu `target` xuất hiện trong `matrix`, ngược lại trả về `false`.\n\nThuật toán cần đạt độ phức tạp thời gian `O(log(m * n))` và bộ nhớ phụ `O(1)`.",
+  "examples": [
+    {
+      "input": "matrix = [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]], target = 3",
+      "output": "true",
+      "explanation": "Giá trị 3 nằm tại hàng 0, cột 1 của ma trận."
+    },
+    {
+      "input": "matrix = [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]], target = 13",
+      "output": "false",
+      "explanation": "Giá trị 13 không có mặt ở bất kỳ ô nào trong ma trận."
+    }
+  ],
+  "constraints": [
+    "0 <= m, n <= 1000",
+    "-10^9 <= matrix[r][c], target <= 10^9",
+    "Mọi hàng có cùng số cột n",
+    "Mỗi hàng tăng dần và đầu hàng sau lớn hơn cuối hàng trước"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Nếu nối liên tiếp hàng 0, hàng 1 cho tới hàng `m - 1`, bạn sẽ thu được **một mảng 1 chiều duy nhất đã sắp xếp toàn phần** độ dài `m * n`. Đề lại yêu cầu `O(log(m * n))` — chính là thời gian của một lần tìm kiếm nhị phân trên `m * n` phần tử."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Duyệt toàn bộ `m * n` ô mất `O(m * n)`, còn sao chép ma trận thành mảng phẳng 1D rồi tìm kiếm nhị phân vẫn tốn `O(m * n)` cả thời gian lẫn bộ nhớ cho bước sao chép. Nút thắt là ta không cần cấp phát mảng 1D thật mà chỉ cần **ánh xạ chỉ số ảo**."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Coi ma trận như mảng 1D ảo có chỉ số từ `0` đến `m * n - 1`. Với mọi chỉ số phẳng `mid`, tọa độ 2D tương ứng là `row = mid / n` và `col = mid % n` (với `n` là số cột). Bất biến: nếu `target` tồn tại trong ma trận, vị trí phẳng của nó luôn nằm trong đoạn đóng `[l, r]`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `matrix` rỗng hoặc hàng đầu rỗng, trả về `false`.\n2. Đặt `rows = len(matrix)`, `cols = len(matrix[0])`, `l = 0`, `r = rows * cols - 1`.\n3. Trong khi `l <= r`:\n   - Tính `mid = l + (r - l) / 2`.\n   - Lấy `val = matrix[mid / cols][mid % cols]`.\n   - Nếu `val == target`, trả về `true`.\n   - Nếu `val < target`, đặt `l = mid + 1`; ngược lại đặt `r = mid - 1`.\n4. Trả về `false`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nÁnh xạ trực tiếp không gian 1D ảo `[0, m*n - 1]` sang tọa độ 2D `(mid / cols, mid % cols)` giúp giải bài toán chỉ bằng một vòng Binary Search duy nhất:\n- **Cẩn thận chia lấy thương và dư theo số cột `cols`:** Một lỗi rất hay gặp là chia cho `rows` thay vì `cols`. Mỗi hàng chứa đúng `cols` phần tử nên chỉ số hàng là `mid / cols` và chỉ số cột là `mid % cols`.\n- **So sánh với cách 2 lần Binary Search:** Tìm hàng trước (`O(log m)`) rồi tìm cột sau (`O(log n)`) có cùng độ phức tạp `O(log m + log n) = O(log(m * n))`, nhưng cách ánh xạ phẳng gọn hơn và ít nhánh biên hơn.\n- **Độ phức tạp:** Thời gian `O(log(m * n))`, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(log(m * n))",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(log(m * n))", "O(m + n)", "O(m * log n)", "O(m * n)", "O(1)"],
+  "sample_custom_input": "{\"matrix\": [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]], \"target\": 3}"
+}

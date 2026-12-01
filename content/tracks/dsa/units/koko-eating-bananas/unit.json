@@ -1,0 +1,69 @@
+{
+  "slug": "koko-eating-bananas",
+  "track_id": "dsa",
+  "group": "binary-search",
+  "order": 4,
+  "title": "Koko Eating Bananas — Tốc độ ăn chuối tối thiểu",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["neetcode-150"],
+  "signals": [
+    "tìm tốc độ nguyên dương nhỏ nhất k thỏa điều kiện đơn điệu",
+    "nhị phân trên miền đáp án [1..max(piles)] (Binary Search on Answer)"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Koko có `n` nải chuối, trong đó nải thứ `i` có `piles[i]` quả chuối. Người canh gác sẽ quay lại sau `h` giờ.\n\nKoko có thể chọn một tốc độ ăn chuối cố định là `k` quả mỗi giờ (với `k` là số nguyên dương). Trong mỗi giờ, Koko chọn một nải chuối và ăn tối đa `k` quả từ nải đó; nếu nải có ít hơn `k` quả, Koko ăn hết nải đó và không chuyển sang nải khác trong cùng giờ đó.\n\nHãy trả về **tốc độ nguyên dương `k` nhỏ nhất** sao cho Koko có thể ăn hết toàn bộ số chuối trong vòng không quá `h` giờ.",
+  "examples": [
+    {
+      "input": "piles = [3, 6, 7, 11], h = 8",
+      "output": "4",
+      "explanation": "Với k = 4, thời gian ăn từng nải là ceil(3/4)+ceil(6/4)+ceil(7/4)+ceil(11/4) = 1+2+2+3 = 8 giờ <= 8. Với k = 3 tốn 1+2+3+4 = 10 giờ > 8."
+    },
+    {
+      "input": "piles = [30, 11, 23, 4, 20], h = 5",
+      "output": "30",
+      "explanation": "Vì số giờ h bằng đúng số nải, mỗi giờ phải ăn trọn một nải nên k tối thiểu bằng max(piles) = 30."
+    },
+    {
+      "input": "piles = [30, 11, 23, 4, 20], h = 6",
+      "output": "23",
+      "explanation": "Với k = 23, nải 30 tốn 2 giờ và 4 nải còn lại mỗi nải tốn 1 giờ, tổng đúng 6 giờ."
+    }
+  ],
+  "constraints": [
+    "1 <= len(piles) <= 10^5",
+    "len(piles) <= h <= 2 * 10^9",
+    "1 <= piles[i] <= 10^9"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Mảng `piles` không hề được sắp xếp, nhưng câu hỏi yêu cầu tìm **giá trị nguyên dương nhỏ nhất `k`** thỏa mãn một điều kiện khả thi: nếu tốc độ `k` đủ nhanh để ăn hết trong `h` giờ, thì mọi tốc độ lớn hơn `k` chắc chắn cũng đủ nhanh. Tính đơn điệu nằm trên **miền đáp án** `k`."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô thử lần lượt `k = 1`, rồi `k = 2` tăng dần cho tới `max(piles)`, mỗi lần duyệt toàn bộ mảng để tính tổng số giờ. Khi `max(piles) = 10^9` và `n = 50,000`, độ phức tạp `O(n * max(piles))` hoàn toàn bất khả thi và lập tức bị TLE."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Đặt `M = max(piles)`. Đáp án chắc chắn nằm trong đoạn `[1, M]`. Định nghĩa hàm kiểm tra đơn điệu `canFinish(k)`: tổng `ceil(p / k)` (tính bằng số nguyên `(p + k - 1) / k` với kiểu `int64`) nhỏ hơn hoặc bằng `h`. Trục giá trị `k` tách thành hai vùng `[false, false, true, true]`; dùng tìm kiếm nhị phân `lower_bound` để tìm `k` đầu tiên cho kết quả `true`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Tìm giá trị lớn nhất `maxPile` trong `piles`.\n2. Khởi tạo `l = 1`, `r = maxPile`.\n3. Trong khi `l < r`:\n   - Tính `mid = l + (r - l) / 2`.\n   - Tính tổng số giờ `hours = sum((p + mid - 1) / mid)` bằng `int64` trên toàn bộ `p` trong `piles`.\n   - Nếu `hours <= h`, `mid` khả thi nên giữ lại bằng `r = mid`.\n   - Ngược lại, `mid` quá chậm nên tăng biên trái `l = mid + 1`.\n4. Trả về `l`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nĐây là bài toán mẫu mực cho kỹ thuật **Tìm kiếm nhị phân trên miền đáp án (Binary Search on Answer)**:\n- **Miền tìm kiếm chính xác:** Tốc độ tối thiểu là `1` (không bao giờ là `0` vì sẽ gây chia cho 0) và tối đa là `max(piles)` (vì `h >= len(piles)`, ăn với tốc độ `max(piles)` luôn hoàn thành trong đúng `len(piles)` giờ).\n- **Phép chia làm tròn lên bằng số nguyên và dừng sớm:** Thay vì ép sang `float64` rồi gọi `math.Ceil` (chậm hơn và dễ sai số với số lớn), nếu `p <= mid` thì tốn đúng `1` giờ, ngược lại dùng công thức `(p - 1)/mid + 1` (không bao giờ tràn phép cộng) và cộng dồn vào `int64`. Ngay khi `hours > h`, ta thoát sớm vòng duyệt để giảm phép chia dư thừa.\n- **Tính đúng đắn:** Hàm `hours(k)` nghịch biến theo `k`, nên `hours(k) <= h` chuyển từ `false` sang `true` đúng một lần. Vòng `for l < r` với `r = mid` và `l = mid + 1` hội tụ chính xác về nghiệm nhỏ nhất.\n- **Độ phức tạp:** Thời gian `O(n log M)` với `M = max(piles)` (tối đa 30 vòng nhị phân cho `M = 10^9`), bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n log M)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(log M)", "O(n)", "O(n log M)", "O(n * M)", "O(n^2)"],
+  "sample_custom_input": "{\"piles\": [3, 6, 7, 11], \"h\": 8}"
+}

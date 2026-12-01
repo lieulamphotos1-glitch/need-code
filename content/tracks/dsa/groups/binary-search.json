@@ -1,0 +1,96 @@
+{
+  "slug": "binary-search",
+  "track_id": "dsa",
+  "title": "Binary Search (Tìm kiếm nhị phân)",
+  "summary": "Chia đôi không gian tìm kiếm sau mỗi lần so sánh dựa trên tính đơn điệu của mảng hoặc của hàm kiểm tra đúng/sai, hạ độ phức tạp từ O(n) xuống O(log n) và giữ bộ nhớ phụ O(1).",
+  "invariant": "Nghiệm hợp lệ (nếu tồn tại) luôn nằm trọn trong đoạn tìm kiếm hiện tại [l, r]; mọi ứng viên bên ngoài [l, r] đã bị loại trừ chắc chắn nhờ tính đơn điệu.",
+  "mental_model_md": "## Bản chất của Binary Search\n\nNhiều người nghĩ Tìm kiếm nhị phân chỉ dùng để tìm một số trong mảng đã sắp xếp. Thực tế, mô hình tổng quát và mạnh mẽ hơn nhiều: bất cứ khi nào không gian ứng viên có thể ánh xạ sang một **hàm vị từ đơn điệu `check(x)`** chia trục giá trị thành đúng hai vùng liên tiếp `[false, false, true, true]` (hoặc ngược lại), ta đều tìm được điểm chuyển trạng thái trong `O(log R)` bước.\n\nỞ mỗi vòng lặp, ta chỉ cần kiểm tra điểm giữa `mid = l + (r - l) / 2` rồi cắt bỏ hoàn toàn một nửa không gian tìm kiếm mà không làm mất nghiệm.\n\n### Ba dạng kinh điển cần nắm chắc\n- **Tìm kiếm chính xác trên mảng hoặc ma trận sắp xếp:** Dùng đoạn đóng `[l, r]` với vòng `for l <= r`. Khi `nums[mid] == target` thì trả về ngay; nếu nhỏ hơn thì loại nửa trái (`l = mid + 1`), lớn hơn thì loại nửa phải (`r = mid - 1`). Với ma trận 2D tăng liên tục theo từng hàng, ánh xạ chỉ số phẳng `mid` sang `(mid / cols, mid % cols)`.\n- **Tìm biên trái (`lower_bound`) & Nhị phân trên miền đáp án (Binary Search on Answer):** Dùng đoạn `[l, r]` với vòng `for l < r` để tìm giá trị nhỏ nhất thỏa mãn `check(mid) == true`. Khi `check(mid)` đúng, giữ lại `mid` bằng `r = mid`; khi sai, loại hẳn `mid` bằng `l = mid + 1`. Khi kết thúc, `l == r` chính là đáp án nhỏ nhất (ví dụ: Search Insert Position, Koko Eating Bananas).\n- **Mảng đã sắp xếp bị xoay (Rotated Sorted Array):** Mảng gồm hai đoạn tăng nối tiếp nhau. Tại mọi `mid`, luôn có ít nhất một trong hai nửa `[l..mid]` hoặc `[mid..r]` tăng dần liên tục. Dựa vào nửa đã biết thứ tự đó, ta xác định chắc chắn nghiệm nằm ở nửa nào rồi bỏ hoàn toàn nửa kia.\n\n### Mẹo thực chiến trong Go\n- Luôn viết `mid := l + (r-l)/2` thay vì `(l + r) / 2` để tránh tràn số nguyên khi biên lớn.\n- Với bài nhị phân trên miền đáp án, tách riêng hàm `canFinish(mid)` hoặc tính tổng bằng `int64` để tránh tràn số ở các giá trị lên tới `10^9`.\n- Thư viện chuẩn Go cung cấp `sort.Search` và `slices.BinarySearch`, nhưng khi luyện thuật toán cần tự viết thuần thục cả hai vòng lặp `for l <= r` và `for l < r` để xử lý linh hoạt mọi biến thể.",
+  "go_template": "l, r := 0, len(nums)-1\nfor l <= r {\n\tmid := l + (r-l)/2\n\tif nums[mid] == target {\n\t\treturn mid\n\t}\n\tif nums[mid] < target {\n\t\tl = mid + 1\n\t} else {\n\t\tr = mid - 1\n\t}\n}\nreturn -1",
+  "priority": "core",
+  "stage": 1,
+  "order": 5,
+  "depends_on": ["two-pointers"],
+  "when_to_use": [
+    "Mảng hoặc ma trận đã sắp xếp sẵn và đề yêu cầu độ phức tạp O(log n) hoặc O(log(m * n))",
+    "Mảng đã sắp xếp nhưng bị xoay tại một trục chưa biết (rotated sorted array)",
+    "Cần tìm vị trí chèn (lower bound / upper bound) hoặc ranh giới đầu tiên thỏa mãn điều kiện",
+    "Bài toán tối ưu giá trị nhỏ nhất hoặc lớn nhất (tốc độ, sức chứa, thời gian) mà hàm kiểm tra khả thi mang tính đơn điệu"
+  ],
+  "signals": [
+    "mảng hoặc ma trận đã sắp xếp",
+    "yêu cầu thời gian O(log n)",
+    "mảng sắp xếp bị xoay tại trục ẩn",
+    "tìm giá trị tối thiểu hoặc tối đa thỏa điều kiện đơn điệu"
+  ],
+  "pitfalls": [
+    "Viết mid := (l + r) / 2 dễ gây tràn số nguyên khi l và r lớn; hãy luôn dùng mid := l + (r-l)/2",
+    "Dễ rơi vào vòng lặp vô hạn khi dùng for l < r kết hợp l = mid và phép chia làm tròn xuống (khi r == l + 1 thì mid == l không tiến triển)",
+    "Nhầm biên phải khởi tạo giữa bài tìm chính xác (r = len(nums) - 1, for l <= r) và bài tìm vị trí chèn lower bound (r = len(nums), for l < r)"
+  ],
+  "visualizer": {
+    "engine": "array_pointer",
+    "title": "Binary Search — Chia đôi không gian tìm kiếm [L, R] để tìm target = 23",
+    "steps": [
+      {
+        "label": "Bước 1: L = 0 (1), M = 4 (15), R = 9 (40)",
+        "description": "Đoạn tìm kiếm ban đầu [0, 9] gồm 10 phần tử. Giá trị giữa nums[4] = 15 < 23 nên toàn bộ nửa trái [0..4] đều nhỏ hơn target; loại bỏ nửa trái và đặt L = M + 1 = 5.",
+        "state": {
+          "items": ["1", "4", "7", "11", "15", "18", "23", "29", "34", "40"],
+          "pointers": [
+            {"name": "L", "index": 0, "color": "accent"},
+            {"name": "M", "index": 4, "color": "warn"},
+            {"name": "R", "index": 9, "color": "accent"}
+          ],
+          "window": [0, 9],
+          "highlights": {"4": "warn"},
+          "note": "target = 23 | nums[4] = 15 < 23 -> loại [0..4], đặt L = 5"
+        }
+      },
+      {
+        "label": "Bước 2: L = 5 (18), M = 7 (29), R = 9 (40)",
+        "description": "Đoạn còn lại [5, 9] chỉ còn 5 phần tử. Giá trị giữa nums[7] = 29 > 23 nên toàn bộ nửa phải [7..9] đều lớn hơn target; loại bỏ nửa phải và đặt R = M - 1 = 6.",
+        "state": {
+          "items": ["1", "4", "7", "11", "15", "18", "23", "29", "34", "40"],
+          "pointers": [
+            {"name": "L", "index": 5, "color": "accent"},
+            {"name": "M", "index": 7, "color": "err"},
+            {"name": "R", "index": 9, "color": "accent"}
+          ],
+          "window": [5, 9],
+          "highlights": {"7": "err"},
+          "note": "target = 23 | nums[7] = 29 > 23 -> loại [7..9], đặt R = 6"
+        }
+      },
+      {
+        "label": "Bước 3: L = 5 (18), M = 5 (18), R = 6 (23)",
+        "description": "Đoạn còn lại [5, 6] chỉ còn 2 phần tử. Điểm giữa M = 5 + (6 - 5)/2 = 5 có nums[5] = 18 < 23; loại chỉ số 5 và đặt L = M + 1 = 6.",
+        "state": {
+          "items": ["1", "4", "7", "11", "15", "18", "23", "29", "34", "40"],
+          "pointers": [
+            {"name": "L", "index": 5, "color": "accent"},
+            {"name": "M", "index": 5, "color": "warn"},
+            {"name": "R", "index": 6, "color": "accent"}
+          ],
+          "window": [5, 6],
+          "highlights": {"5": "warn"},
+          "note": "target = 23 | nums[5] = 18 < 23 -> loại [5..5], đặt L = 6"
+        }
+      },
+      {
+        "label": "Bước 4: L = 6 (23), M = 6 (23), R = 6 (23)",
+        "description": "Đoạn thu về đúng 1 phần tử [6, 6]. Giá trị nums[6] = 23 khớp hoàn toàn với target. Trả về chỉ số 6 sau 4 lần so sánh thay vì duyệt tuần tự.",
+        "state": {
+          "items": ["1", "4", "7", "11", "15", "18", "23", "29", "34", "40"],
+          "pointers": [
+            {"name": "L", "index": 6, "color": "ok"},
+            {"name": "M", "index": 6, "color": "ok"},
+            {"name": "R", "index": 6, "color": "ok"}
+          ],
+          "window": [6, 6],
+          "highlights": {"6": "ok"},
+          "note": "target = 23 | nums[6] = 23 == 23 -> tìm thấy tại chỉ số 6"
+        }
+      }
+    ]
+  }
+}

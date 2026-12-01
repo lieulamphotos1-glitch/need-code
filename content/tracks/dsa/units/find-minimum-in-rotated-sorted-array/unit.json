@@ -1,0 +1,71 @@
+{
+  "slug": "find-minimum-in-rotated-sorted-array",
+  "track_id": "dsa",
+  "group": "binary-search",
+  "order": 5,
+  "title": "Find Minimum in Rotated Sorted Array — Tìm giá trị nhỏ nhất trong mảng xoay",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": [
+    "mảng tăng nghiêm ngặt bị xoay tại trục chưa biết",
+    "so sánh nums[mid] với nums[r] để nhận diện nửa chứa điểm gãy",
+    "yêu cầu thời gian O(log n)"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Giả sử một mảng độ dài `n` ban đầu được sắp xếp **tăng dần nghiêm ngặt** (mọi phần tử đôi một phân biệt), sau đó bị **xoay sang phải** từ `1` đến `n` lần.\n\nVí dụ, mảng `[0, 1, 2, 4, 5, 6, 7]` sau khi xoay 4 lần sẽ trở thành `[4, 5, 6, 7, 0, 1, 2]`, còn sau khi xoay 7 lần sẽ quay về chính nó `[0, 1, 2, 4, 5, 6, 7]`.\n\nCho mảng đã xoay `nums`, hãy tìm và trả về **giá trị phần tử nhỏ nhất** trong mảng với độ phức tạp thời gian `O(log n)`.",
+  "examples": [
+    {
+      "input": "nums = [3, 4, 5, 1, 2]",
+      "output": "1",
+      "explanation": "Mảng gốc [1, 2, 3, 4, 5] bị xoay 3 lần; giá trị nhỏ nhất là 1."
+    },
+    {
+      "input": "nums = [4, 5, 6, 7, 0, 1, 2]",
+      "output": "0",
+      "explanation": "Mảng gốc [0, 1, 2, 4, 5, 6, 7] bị xoay 4 lần; giá trị nhỏ nhất là 0."
+    },
+    {
+      "input": "nums = [11, 13, 15, 17]",
+      "output": "11",
+      "explanation": "Mảng không bị xoay (hoặc xoay đủ n lần); giá trị nhỏ nhất ở đầu mảng là 11."
+    }
+  ],
+  "constraints": [
+    "1 <= len(nums) <= 10^5",
+    "-10^9 <= nums[i] <= 10^9",
+    "Mọi phần tử trong nums là đôi một phân biệt",
+    "nums là một mảng tăng dần bị xoay từ 1 đến n lần"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Mảng xoay gồm hai đoạn tăng nối tiếp nhau: đoạn trái chứa toàn bộ phần tử lớn hơn phần tử cuối `nums[r]`, còn đoạn phải chứa phần tử nhỏ nhất ở ngay đầu đoạn và mọi phần tử đều nhỏ hơn hoặc bằng `nums[r]`. Đây là một hàm vị từ đơn điệu `[false, false, true, true]` theo điều kiện `nums[i] <= nums[r]`."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Duyệt tuyến tính từ đầu đến cuối để tìm `min` mất `O(n)` cho mỗi lần gọi. Khi chạy hàng chục nghìn truy vấn trên mảng `n = 100,000` có điểm gãy nằm sát cuối mảng, cách duyệt tuần tự tốn hàng tỷ phép so sánh và bị TLE."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duy trì đoạn đóng `[l, r]` luôn chứa phần tử nhỏ nhất của mảng. Tại điểm giữa `mid = l + (r - l) / 2`, so sánh `nums[mid]` với **biên phải `nums[r]`**: nếu `nums[mid] > nums[r]`, `mid` chắc chắn nằm ở đoạn tăng phía trên bên trái, nên phần tử nhỏ nhất nằm hẳn bên phải `mid` (`l = mid + 1`); ngược lại, `mid` nằm ở đoạn dưới (hoặc chính là phần tử nhỏ nhất), nên thu hẹp về bên trái mà vẫn giữ `mid` (`r = mid`)."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo `l = 0`, `r = len(nums) - 1`.\n2. Trong khi `l < r`:\n   - Tính `mid = l + (r - l) / 2`.\n   - Nếu `nums[mid] > nums[r]`, cập nhật `l = mid + 1`.\n   - Ngược lại, cập nhật `r = mid`.\n3. Khi `l == r`, trả về `nums[l]`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nSo sánh `nums[mid]` với **biên phải `nums[r]`** là cách sạch và ít lỗi biên nhất:\n- **Tại sao so với `nums[r]` thay vì `nums[l]`?** Nếu mảng không bị xoay (ví dụ `[11, 13, 15, 17]`), điều kiện `nums[mid] > nums[r]` luôn `false`, nên `r` thu hẹp liên tục về `0` và trả về đúng `nums[0]` mà không cần nhánh kiểm tra đặc biệt. Ngược lại, nếu so với `nums[l]`, ta dễ bị nhầm giữa trường hợp mảng chưa xoay và trường hợp `mid` đang nằm ở nửa trái.\n- **Tại sao không đặt `r = mid - 1`?** Khi `nums[mid] <= nums[r]`, chính `mid` có thể là phần tử nhỏ nhất (ví dụ `[4, 5, 1, 2, 3]` với `mid = 2`). Giữ `r = mid` bảo toàn bất biến, đồng thời vì `mid < r` luôn đúng khi `l < r`, vòng lặp chắc chắn hội tụ.\n- **Độ phức tạp:** Thời gian `O(log n)`, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(log n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"nums\": [3, 4, 5, 1, 2]}"
+}

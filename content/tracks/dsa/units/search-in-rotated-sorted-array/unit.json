@@ -1,0 +1,71 @@
+{
+  "slug": "search-in-rotated-sorted-array",
+  "track_id": "dsa",
+  "group": "binary-search",
+  "order": 6,
+  "title": "Search in Rotated Sorted Array — Tìm kiếm trong mảng xoay",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": [
+    "mảng tăng nghiêm ngặt bị xoay tại một trục chưa biết",
+    "luôn có ít nhất một nửa [l..mid] hoặc [mid..r] giữ nguyên thứ tự tăng",
+    "yêu cầu thời gian O(log n)"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên `nums` gồm các phần tử **đôi một phân biệt**, ban đầu được sắp xếp tăng dần nghiêm ngặt nhưng có thể đã bị xoay tại một chỉ số trục `k` chưa biết (ví dụ `[0, 1, 2, 4, 5, 6, 7]` trở thành `[4, 5, 6, 7, 0, 1, 2]`).\n\nCho thêm số nguyên `target`, hãy trả về **chỉ số 0-indexed của `target`** trong `nums` nếu nó tồn tại, ngược lại trả về `-1`.\n\nThuật toán bắt buộc đạt độ phức tạp thời gian `O(log n)` và bộ nhớ phụ `O(1)`.",
+  "examples": [
+    {
+      "input": "nums = [4, 5, 6, 7, 0, 1, 2], target = 0",
+      "output": "4",
+      "explanation": "Giá trị 0 nằm ở chỉ số 4 sau điểm gãy."
+    },
+    {
+      "input": "nums = [4, 5, 6, 7, 0, 1, 2], target = 3",
+      "output": "-1",
+      "explanation": "Giá trị 3 không có trong mảng nên trả về -1."
+    },
+    {
+      "input": "nums = [1], target = 0",
+      "output": "-1",
+      "explanation": "Mảng một phần tử không khớp với target."
+    }
+  ],
+  "constraints": [
+    "0 <= len(nums) <= 10^5",
+    "-10^9 <= nums[i], target <= 10^9",
+    "Mọi phần tử trong nums là đôi một phân biệt",
+    "nums là mảng tăng dần có thể đã bị xoay tại một trục duy nhất"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Mảng bị xoay chỉ có tối đa **một điểm gãy** nơi giá trị giảm đột ngột. Do đó khi chia đôi đoạn `[l, r]` tại `mid`, điểm gãy chỉ có thể nằm ở một phía — phía còn lại chắc chắn vẫn là một đoạn tăng dần hoàn chỉnh."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô duyệt tuyến tính toàn bộ mảng tốn `O(n)` cho mỗi truy vấn. Với `n = 100,000` và hàng chục nghìn truy vấn tìm phần tử ở cuối mảng hoặc không tồn tại, tổng số phép so sánh tăng vọt lên hàng tỷ và gây TLE."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duy trì đoạn đóng `[l, r]` luôn chứa `target` nếu nó tồn tại. Tại mỗi bước, kiểm tra `nums[l] <= nums[mid]`: nếu đúng thì nửa trái `[l..mid]` đang tăng dần liên tục, nên chỉ cần kiểm tra xem `target` có nằm trong `[nums[l], nums[mid])` hay không để quyết định đi sang trái hay loại hẳn nửa trái. Ngược lại, nửa phải `[mid..r]` chắc chắn tăng dần liên tục và ta kiểm tra tương tự với `(nums[mid], nums[r]]`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo `l = 0`, `r = len(nums) - 1`.\n2. Trong khi `l <= r`:\n   - Tính `mid = l + (r - l) / 2`; nếu `nums[mid] == target` thì trả về `mid`.\n   - Nếu `nums[l] <= nums[mid]` (nửa trái có thứ tự):\n     - Nếu `nums[l] <= target` và `target < nums[mid]`, đặt `r = mid - 1`.\n     - Ngược lại, đặt `l = mid + 1`.\n   - Ngược lại (nửa phải có thứ tự):\n     - Nếu `nums[mid] < target` và `target <= nums[r]`, đặt `l = mid + 1`.\n     - Ngược lại, đặt `r = mid - 1`.\n3. Trả về `-1`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nChỉ cần **một lượt Binary Search duy nhất** mà không cần tìm điểm xoay trước:\n- **Tính chất bất biến của hai nửa:** Khi tách `[l, r]` tại `mid`, vì chỉ tồn tại tối đa một điểm gãy, chắc chắn ít nhất một trong hai đoạn `[l..mid]` hoặc `[mid..r]` hoàn toàn tăng dần. Ta dùng chính đoạn tăng dần đó để quyết định dứt khoát `target` có nằm trong nó hay không.\n- **Bẫy dấu bằng `nums[l] <= nums[mid]`:** Khi chỉ còn 2 phần tử (ví dụ `[3, 1]`, tìm `1`), ta có `l = 0, r = 1` nên `mid = 0 == l` và `nums[l] == nums[mid]`. Nếu viết thiếu dấu `=` thành `nums[l] < nums[mid]`, nhánh sẽ nhảy sai sang nửa phải `[mid..r]` với giả định sai rằng nửa phải tăng dần.\n- **Độ phức tạp:** Thời gian `O(log n)`, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(log n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"nums\": [4, 5, 6, 7, 0, 1, 2], \"target\": 0}"
+}
