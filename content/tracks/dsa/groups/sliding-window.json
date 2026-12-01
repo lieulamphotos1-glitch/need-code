@@ -1,0 +1,92 @@
+{
+  "slug": "sliding-window",
+  "track_id": "dsa",
+  "title": "Sliding Window (Cửa sổ trượt)",
+  "summary": "Duy trì một đoạn liên tiếp [L, R] di chuyển đơn điệu từ trái sang phải, cập nhật trạng thái gia tăng trong O(1) thay vì tính lại toàn bộ mảng con O(n^2).",
+  "invariant": "Mọi phần tử trong cửa sổ [L, R] luôn giữ trạng thái hợp lệ (hoặc đang được co L lại ngay lập tức cho tới khi khôi phục tính hợp lệ), và cả hai con trỏ L, R chỉ tăng đơn điệu tối đa n bước.",
+  "mental_model_md": "## Bản chất của Sliding Window\n\nKhi bài toán yêu cầu tìm một **mảng con (subarray)** hoặc **chuỗi con (substring) liên tiếp** thỏa mãn điều kiện tối ưu (dài nhất, ngắn nhất, tổng lớn nhất), cách giải thô (Brute Force) thường duyệt mọi cặp biên `(i, j)` rồi quét lại toàn bộ đoạn `[i..j]`, dẫn tới `O(n^2)` hoặc `O(n^3)`.\n\n**Sliding Window** nhận ra rằng hai đoạn liên tiếp liền kề nhau chia sẻ hầu hết phần tử ở giữa. Thay vì tính lại từ đầu, ta giữ hai con trỏ `L` (biên trái) và `R` (biên phải) cùng một trạng thái tóm tắt (tổng hiện tại, mảng tần suất `[26]int` / `[128]int`, hoặc bộ đếm ký tự đã đủ). Mỗi bước mở rộng `R` thêm một phần tử và khi cần thì thu hẹp `L` bỏ phần tử cũ trong `O(1)`.\n\n### Hai dạng cửa sổ trượt cốt lõi\n1. **Cửa sổ cố định (Fixed-size Window):** Độ dài `k` cho trước. Khởi tạo tổng/trạng thái cho `k` phần tử đầu tiên, rồi mỗi bước dịch trượt bằng cách cộng phần tử mới `nums[r]` và trừ phần tử rời cửa sổ `nums[r-k]`.\n2. **Cửa sổ co giãn (Variable-size Window):** Độ dài thay đổi theo điều kiện hợp lệ.\n   - *Tìm đoạn dài nhất:* Mở rộng `R`; khi cửa sổ **vi phạm** điều kiện thì co `L` cho tới khi hợp lệ trở lại, rồi cập nhật kỷ lục.\n   - *Tìm đoạn ngắn nhất:* Mở rộng `R`; ngay khi cửa sổ **thỏa mãn** điều kiện thì liên tục cập nhật kỷ lục và co `L` để ép ngắn tối đa.\n\n### Tại sao tổng thời gian vẫn là O(n)?\nDù bên trong vòng lặp `for r` có vòng `for` thu hẹp `l`, con trỏ `l` không bao giờ lùi lại. Trong toàn bộ quá trình chạy, `r` đi qua mỗi phần tử đúng 1 lần và `l` đi qua mỗi phần tử tối đa 1 lần, nên tổng số thao tác tối đa là `2n = O(n)` (chi phí khấu hao - amortized).",
+  "go_template": "l, best := 0, 0\nfor r := 0; r < len(s); r++ {\n\t// 1. Nạp phần tử s[r] vào trạng thái cửa sổ\n\tfor /* cửa sổ vi phạm bất biến */ {\n\t\t// 2. Loại phần tử s[l] khỏi trạng thái cửa sổ\n\t\tl++\n\t}\n\t// 3. Cập nhật kết quả tốt nhất trên cửa sổ hợp lệ [l, r]\n\tif cur := r - l + 1; cur > best {\n\t\tbest = cur\n\t}\n}",
+  "priority": "core",
+  "stage": 1,
+  "order": 3,
+  "depends_on": ["two-pointers"],
+  "when_to_use": [
+    "Tìm mảng con hoặc chuỗi con liên tiếp có độ dài cố định k đạt tổng/trung bình cực trị",
+    "Tìm chuỗi con dài nhất thỏa mãn giới hạn ký tự trùng hoặc số lần thay thế không vượt quá k",
+    "Tìm chuỗi con ngắn nhất chứa đủ tập ký tự đích với tần suất yêu cầu",
+    "Cần theo dõi giá trị cực tiểu/cực đại trượt dọc theo trục thời gian một chiều"
+  ],
+  "signals": [
+    "mảng con liên tiếp (contiguous subarray)",
+    "chuỗi con liên tiếp (substring)",
+    "độ dài cố định k hoặc dài nhất / ngắn nhất",
+    "tần suất ký tự trong đoạn [L, R]"
+  ],
+  "pitfalls": [
+    "Nhầm thứ tự cập nhật kết quả: bài tìm đoạn dài nhất cập nhật SAU vòng co L, còn bài tìm đoạn ngắn nhất phải cập nhật TRONG vòng co L khi cửa sổ đang thỏa mãn",
+    "Dùng map[byte]int thay vì mảng kích thước cố định [26]int hoặc [128]int cho dữ liệu ASCII, gây tốn cấp phát heap và chậm hơn nhiều lần",
+    "Quên kiểm tra lastSeen[c] >= l khi nhảy trực tiếp con trỏ L (có thể làm L lùi ngược về vị trí cũ bên ngoài cửa sổ hiện tại)"
+  ],
+  "visualizer": {
+    "engine": "array_pointer",
+    "title": "Cửa sổ trượt co giãn [L, R] — Chuỗi con không lặp ký tự trên \"abcab\"",
+    "steps": [
+      {
+        "label": "Bước 1: Khởi tạo cửa sổ [0, 0]",
+        "description": "Mở rộng R = 0 gặp 'a'. Chưa có ký tự trùng trong [0, 0], cập nhật best = 1.",
+        "state": {
+          "items": ["a", "b", "c", "a", "b"],
+          "pointers": [
+            {"name": "L", "index": 0, "color": "ok"},
+            {"name": "R", "index": 0, "color": "accent"}
+          ],
+          "window": [0, 0],
+          "highlights": {"0": "ok"},
+          "note": "window = \"a\" | độ dài = 1 | best = 1"
+        }
+      },
+      {
+        "label": "Bước 2: Mở rộng R tới 2 -> [0, 2]",
+        "description": "Nạp thêm 'b' và 'c'. Cửa sổ \"abc\" hợp lệ với 3 ký tự phân biệt, nâng best = 3.",
+        "state": {
+          "items": ["a", "b", "c", "a", "b"],
+          "pointers": [
+            {"name": "L", "index": 0, "color": "ok"},
+            {"name": "R", "index": 2, "color": "accent"}
+          ],
+          "window": [0, 2],
+          "highlights": {"0": "ok", "1": "ok", "2": "ok"},
+          "note": "window = \"abc\" | độ dài = 3 | best = 3"
+        }
+      },
+      {
+        "label": "Bước 3: R = 3 gặp 'a' trùng lặp",
+        "description": "Ký tự 'a' tại R = 3 trùng với lastSeen['a'] = 0 đang nằm trong cửa sổ [0, 3]. Bất biến bị vi phạm, cần co L vượt qua chỉ số 0.",
+        "state": {
+          "items": ["a", "b", "c", "a", "b"],
+          "pointers": [
+            {"name": "L", "index": 0, "color": "warn"},
+            {"name": "R", "index": 3, "color": "err"}
+          ],
+          "window": [0, 3],
+          "highlights": {"0": "err", "3": "err"},
+          "note": "trùng 'a' (0 và 3) -> dịch L = lastSeen['a'] + 1 = 1"
+        }
+      },
+      {
+        "label": "Bước 4: Khôi phục bất biến tại [1, 3]",
+        "description": "Sau khi kéo L = 1, cửa sổ \"bca\" không còn ký tự trùng. Độ dài mới là 3, giữ best = 3 và tiếp tục mở rộng R.",
+        "state": {
+          "items": ["a", "b", "c", "a", "b"],
+          "pointers": [
+            {"name": "L", "index": 1, "color": "ok"},
+            {"name": "R", "index": 3, "color": "accent"}
+          ],
+          "window": [1, 3],
+          "highlights": {"1": "ok", "2": "ok", "3": "ok"},
+          "note": "window = \"bca\" | độ dài = 3 | best = 3"
+        }
+      }
+    ]
+  }
+}

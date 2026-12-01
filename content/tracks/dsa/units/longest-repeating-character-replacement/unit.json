@@ -1,0 +1,70 @@
+{
+  "slug": "longest-repeating-character-replacement",
+  "track_id": "dsa",
+  "group": "sliding-window",
+  "order": 4,
+  "title": "Longest Repeating Character Replacement — Chuỗi con lặp ký tự dài nhất sau K lần thay thế",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": [
+    "chuỗi con dài nhất với tối đa k lần thay đổi ký tự",
+    "điều kiện hợp lệ (r - l + 1) - maxFreq <= k",
+    "mảng tần suất 26 chữ cái in hoa [26]int"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho chuỗi `s` chỉ gồm các chữ cái tiếng Anh in hoa (`'A'` đến `'Z'`) và một số nguyên không âm `k`.\n\nBạn được phép chọn bất kỳ ký tự nào trong chuỗi và thay thế nó bằng một chữ cái tiếng Anh in hoa khác, thực hiện **tối đa `k` lần**.\n\nHãy trả về **độ dài của chuỗi con liên tiếp dài nhất** chỉ chứa **một ký tự duy nhất lặp lại** mà bạn có thể thu được sau khi thực hiện tối đa `k` phép thay thế trên.",
+  "examples": [
+    {
+      "input": "s = \"ABAB\", k = 2",
+      "output": "4",
+      "explanation": "Thay hai chữ 'A' thành 'B' (hoặc ngược lại) để thu được \"BBBB\" độ dài 4."
+    },
+    {
+      "input": "s = \"AABABBA\", k = 1",
+      "output": "4",
+      "explanation": "Thay chữ 'A' ở giữa chuỗi con \"AABA\" hoặc chữ 'A' trong \"BABB\" thành 'B' để tạo \"BBBB\" độ dài 4."
+    },
+    {
+      "input": "s = \"AAAA\", k = 0",
+      "output": "4",
+      "explanation": "Không cần thay thế lần nào, toàn bộ chuỗi đã đồng nhất với độ dài 4."
+    }
+  ],
+  "constraints": [
+    "1 <= len(s) <= 10^5",
+    "s chỉ gồm chữ cái in hoa tiếng Anh ('A'..'Z')",
+    "0 <= k <= len(s)"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Để biến toàn bộ một cửa sổ `[l, r]` độ dài `W = r - l + 1` thành cùng một ký tự với ít phép đổi nhất, ta luôn **giữ lại ký tự xuất hiện nhiều nhất** trong cửa sổ đó (tần suất `maxFreq`) và đổi toàn bộ `W - maxFreq` ký tự còn lại. Do đó cửa sổ hợp lệ khi và chỉ khi `W - maxFreq <= k`."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô thử mọi vị trí bắt đầu `i` rồi mở rộng `j` sang phải, đếm tần suất bằng mảng `[26]int` và kiểm tra `(j - i + 1) - maxFreq <= k`, tốn `O(n^2)`. Với `n = 80,000` và `k = 50`, số phép lặp vượt quá hàng tỷ lần và gây TLE. Nút thắt là mỗi khi tăng `i`, ta bỏ phí toàn bộ bảng đếm đã xây của đoạn trước."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng **Cửa sổ trượt co giãn `[l, r]`** với mảng đếm `[26]int` và biến `maxFreq` lưu tần suất cực đại từng xuất hiện trong cửa sổ. Khi `(r - l + 1) - maxFreq > k`, ta giảm `freq[s[l]-'A']` và tăng `l`. Điểm tinh tế: ta **không cần giảm `maxFreq`** khi co `l`, bởi để tìm được một cửa sổ *dài hơn* kỷ lục cũ thì bắt buộc phải xuất hiện một `maxFreq` lớn hơn hẳn trong tương lai."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo mảng tần suất `freq` gồm 26 số `0`, đặt `l = 0`, `maxFreq = 0`, `best = 0`.\n2. Duyệt `r` từ `0` đến `len(s) - 1`:\n   - Tăng `freq[s[r] - 'A']` lên `1`.\n   - Cập nhật `maxFreq = max(maxFreq, freq[s[r] - 'A'])`.\n   - Trong khi `(r - l + 1) - maxFreq > k`:\n     - Giảm `freq[s[l] - 'A']` đi `1` và tăng `l` lên `1`.\n   - Cập nhật `best = max(best, r - l + 1)`.\n3. Trả về `best`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\n### Công thức kiểm tra cửa sổ\nVới một cửa sổ `[l, r]` có độ dài `len = r - l + 1`, số phép thay thế tối thiểu để đồng nhất mọi ký tự trong cửa sổ là `len - maxFreq`, trong đó `maxFreq` là số lần xuất hiện của ký tự phổ biến nhất trong cửa sổ.\n\n### Tại sao không cần tính lại `maxFreq` khi co `l`?\n- Giả sử trước đó ta đã tìm được một cửa sổ hợp lệ có độ dài `best = maxFreq_old + k`.\n- Để có một cửa sổ **dài hơn `best`**, ta bắt buộc phải tìm được một cửa sổ có tần suất lớn nhất **thực sự vượt qua `maxFreq_old`** (vì `k` cố định).\n- Nếu `maxFreq` không bị giảm khi co `l`, kích thước cửa sổ tối đa không bao giờ vượt quá `maxFreq + k`, nên đáp án `best` không bao giờ bị thổi phồng sai lệch, đồng thời ta tránh hoàn toàn vòng lặp quét lại 26 phần tử để tìm max.\n\n### Độ phức tạp\n- **Thời gian:** `O(n)` vì cả `r` và `l` chỉ tăng đơn điệu từ `0` đến `n`.\n- **Bộ nhớ:** `O(1)` vì mảng đếm `[26]int` cố định trên stack.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"s\": \"AABABBA\", \"k\": 1}"
+}

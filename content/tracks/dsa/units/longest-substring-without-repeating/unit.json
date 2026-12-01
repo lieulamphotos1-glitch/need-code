@@ -1,0 +1,69 @@
+{
+  "slug": "longest-substring-without-repeating",
+  "track_id": "dsa",
+  "group": "sliding-window",
+  "order": 3,
+  "title": "Longest Substring Without Repeating Characters — Chuỗi con dài nhất không lặp ký tự",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": [
+    "chuỗi con liên tiếp không có ký tự trùng",
+    "cửa sổ trượt co giãn [L, R] với mảng lastSeen [128]int",
+    "nhảy con trỏ L không bao giờ đi lùi"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho một chuỗi ASCII `s`, hãy tìm **độ dài của chuỗi con liên tiếp (substring) dài nhất** sao cho **không có ký tự nào lặp lại** bên trong chuỗi con đó.\n\nLưu ý: `s` có thể chứa chữ cái tiếng Anh, chữ số, ký hiệu và dấu cách (mã ASCII từ `0` đến `127`). Nếu `s` rỗng, kết quả là `0`.",
+  "examples": [
+    {
+      "input": "s = \"abcabcbb\"",
+      "output": "3",
+      "explanation": "Chuỗi con dài nhất không lặp ký tự là \"abc\", độ dài bằng 3."
+    },
+    {
+      "input": "s = \"bbbbb\"",
+      "output": "1",
+      "explanation": "Mọi ký tự đều giống nhau nên chuỗi con hợp lệ dài nhất là \"b\", độ dài 1."
+    },
+    {
+      "input": "s = \"pwwkew\"",
+      "output": "3",
+      "explanation": "Chuỗi con dài nhất là \"wke\" với độ dài 3. Lưu ý \"pwke\" là dãy con (subsequence), không phải chuỗi con liên tiếp."
+    }
+  ],
+  "constraints": [
+    "0 <= len(s) <= 10^5",
+    "s chỉ gồm các ký tự ASCII (0 <= s[i] < 128)"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề bài yêu cầu tìm **chuỗi con liên tiếp dài nhất** thỏa mãn điều kiện không trùng lặp phần tử. Khi mở rộng biên phải gặp ký tự trùng, ta chỉ cần thu hẹp biên trái cho tới khi hết trùng: đây là mẫu **Cửa sổ trượt co giãn (Variable-size Sliding Window)** kinh điển."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô duyệt mọi cặp chỉ số `(i, j)` để lấy từng chuỗi con `s[i..j]` rồi kiểm tra xem tất cả ký tự trong đoạn đó có phân biệt hay không, tốn `O(n^2)` đến `O(n^3)`. Trên chuỗi `n = 100,000`, hàng tỷ cặp `(i, j)` chắc chắn gây TLE. Nút thắt là ta đang vứt bỏ toàn bộ thông tin về các ký tự đã thấy mỗi khi dịch vị trí bắt đầu."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng mảng cố định `[128]int` tên `lastSeen` (khởi tạo toàn `-1`) để lưu **vị trí xuất hiện gần nhất** của từng ký tự ASCII. Bất biến: cửa sổ `[l, r]` luôn gồm toàn ký tự phân biệt. Khi gặp ký tự `c = s[r]` có `lastSeen[c] >= l`, nghĩa là bản sao cũ nằm *bên trong* cửa sổ hiện tại, ta kéo ngay `l = lastSeen[c] + 1` (tuyệt đối không để `l` đi lùi nếu `lastSeen[c] < l`)."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo mảng `lastSeen` kích thước 128 phần tử với giá trị `-1`, đặt `l = 0`, `best = 0`.\n2. Duyệt `r` từ `0` đến `len(s) - 1`, lấy byte `c = s[r]`:\n   - Nếu `lastSeen[c] >= l`, cập nhật `l = lastSeen[c] + 1`.\n   - Ghi `lastSeen[c] = r`.\n   - Tính độ dài hiện tại `r - l + 1`; nếu lớn hơn `best` thì cập nhật `best`.\n3. Trả về `best`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nKết hợp **cửa sổ trượt `[l, r]`** với mảng ánh xạ trực tiếp `[128]int`:\n- **Điều kiện chống đi lùi `lastSeen[c] >= l`:** Xét chuỗi `\"abba\"`. Tại `r = 2` (`'b'`), `l` nhảy lên `2`. Tới `r = 3` (`'a'`), `lastSeen['a']` đang là `0 < l`. Nếu quên điều kiện `lastSeen[c] >= l` và gán mù `l = lastSeen['a'] + 1 = 1`, cửa sổ sẽ mở ngược bao gồm cả hai chữ `'b'` và cho kết quả sai là `3` thay vì `2`.\n- **Tối ưu Go không cấp phát heap:** Vì đầu vào là ASCII 128 ký tự, mảng cố định `var lastSeen [128]int` nằm trọn trên stack, truy cập `O(1)` không băm, nhanh hơn `map[byte]int` nhiều lần.\n- **Độ phức tạp:** Thời gian `O(n)` với đúng một lượt duyệt; bộ nhớ phụ `O(1)` (mảng cố định 128 phần tử).",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"s\": \"abcabcbb\"}"
+}

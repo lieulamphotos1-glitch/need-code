@@ -1,0 +1,69 @@
+{
+  "slug": "best-time-to-buy-and-sell-stock",
+  "track_id": "dsa",
+  "group": "sliding-window",
+  "order": 2,
+  "title": "Best Time to Buy and Sell Stock — Thời điểm mua bán cổ phiếu sinh lời nhất",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": [
+    "mua trước bán sau theo thứ tự thời gian",
+    "hiệu cực đại prices[r] - prices[l] với l < r",
+    "dịch mốc mua L ngay khi gặp giá thấp hơn"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên `prices`, trong đó `prices[i]` là giá cổ phiếu vào ngày thứ `i`.\n\nBạn được phép chọn **một ngày duy nhất để mua** một cổ phiếu và **một ngày khác trong tương lai để bán** cổ phiếu đó (`l < r`). Hãy trả về **lợi nhuận lớn nhất** có thể đạt được từ giao dịch này.\n\nNếu không có cách nào tạo ra lợi nhuận dương, hãy trả về `0`.",
+  "examples": [
+    {
+      "input": "prices = [7, 1, 5, 3, 6, 4]",
+      "output": "5",
+      "explanation": "Mua ngày 1 (giá 1) và bán ngày 4 (giá 6), lợi nhuận = 6 - 1 = 5. Lưu ý không được bán ngày 0 (giá 7) vì phải mua trước khi bán."
+    },
+    {
+      "input": "prices = [7, 6, 4, 3, 1]",
+      "output": "0",
+      "explanation": "Giá giảm liên tục nên không có giao dịch nào sinh lời; kết quả là 0."
+    },
+    {
+      "input": "prices = [2, 4, 1]",
+      "output": "2",
+      "explanation": "Mua ở giá 2 và bán ở giá 4 cho lợi nhuận 2; dù giá 1 xuất hiện ở cuối nhưng không còn ngày nào phía sau để bán."
+    }
+  ],
+  "constraints": [
+    "1 <= len(prices) <= 10^5",
+    "0 <= prices[i] <= 10^6"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Ta cần tối đa hóa hiệu `prices[r] - prices[l]` với ràng buộc thứ tự thời gian `l < r`. Hãy nhìn đoạn `[l, r]` như một **cửa sổ trượt** trong đó `l` là ngày mua tốt nhất tính đến trước `r`, còn `r` là ngày bán đang xét."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô thử mọi cặp ngày mua `i` và ngày bán `j > i` tốn `O(n^2)`. Với `n = 100,000`, số cặp lên tới gần 5 tỷ và chắc chắn TLE. Nút thắt là khi xét ngày bán `r`, ta lặp lại việc quét toàn bộ các ngày `0 .. r-1` chỉ để biết giá mua thấp nhất từng thấy là bao nhiêu."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duy trì bất biến: trước mỗi ngày bán `r`, chỉ số `l` luôn giữ vị trí có giá `prices[l]` **nhỏ nhất** trong đoạn `prices[0 .. r-1]`. Nếu gặp `prices[r] < prices[l]`, ta dịch ngay mốc mua `l = r` vì mọi ngày bán trong tương lai mua tại `r` đều cho lợi nhuận tốt hơn mua tại `l` cũ. Ngược lại, tính `prices[r] - prices[l]` và cập nhật `best`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu độ dài `prices < 2`, trả về `0`.\n2. Khởi tạo `l = 0` (ngày mua rẻ nhất) và `best = 0`.\n3. Duyệt `r` từ `1` đến `len(prices) - 1`:\n   - Nếu `prices[r] < prices[l]`, cập nhật `l = r`.\n   - Ngược lại, nếu `prices[r] - prices[l] > best`, cập nhật `best = prices[r] - prices[l]`.\n4. Trả về `best`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nGóc nhìn **Sliding Window `[l, r]`** làm lộ rõ lý do chỉ cần một lượt duyệt:\n- **Biên trái `l` (ngày mua) và biên phải `r` (ngày bán):** Ta mở rộng ngày bán `r` từ trái sang phải. Bất cứ khi nào `prices[r]` rơi xuống thấp hơn `prices[l]`, ta biết chắc chắn không có ngày bán nào sau `r` lại muốn mua ở mức giá đắt `prices[l]` nữa, nên ta nhảy thẳng `l = r`.\n- **Bẫy hay gặp:** Khởi tạo `best = 0` đúng với đề bài (nếu giá luôn giảm thì không giao dịch), và tránh nhầm rằng chỉ cần lấy `max(prices) - min(prices)` (sai vì giá thấp nhất có thể xuất hiện *sau* giá cao nhất, như ví dụ `[2, 4, 1]`).\n- **Độ phức tạp:** Thời gian `O(n)` cho một lượt duyệt duy nhất, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"prices\": [7, 1, 5, 3, 6, 4]}"
+}

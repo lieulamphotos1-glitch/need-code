@@ -1,0 +1,70 @@
+{
+  "slug": "minimum-window-substring",
+  "track_id": "dsa",
+  "group": "sliding-window",
+  "order": 5,
+  "title": "Minimum Window Substring — Chuỗi con ngắn nhất chứa đủ ký tự đích",
+  "frequency": "high",
+  "difficulty": "hard",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": [
+    "chuỗi con ngắn nhất bao phủ toàn bộ tần suất của chuỗi đích t",
+    "mở rộng R tới khi đủ điều kiện, rồi co L ép ngắn tối đa",
+    "so khớp số lượng loại ký tự đã đạt yêu cầu (formed == required) trong O(1)"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho hai chuỗi `s` và `t` gồm các chữ cái tiếng Anh (phân biệt chữ hoa và chữ thường). Hãy trả về **chuỗi con liên tiếp ngắn nhất** của `s` sao cho **mọi ký tự trong `t` (tính cả số lần lặp lại của nó)** đều xuất hiện đủ trong chuỗi con đó.\n\nNếu không tồn tại chuỗi con nào thỏa mãn, hãy trả về chuỗi rỗng `\"\"`. Với mọi bộ test có lời giải, kết quả ngắn nhất luôn là duy nhất.",
+  "examples": [
+    {
+      "input": "s = \"ADOBECODEBANC\", t = \"ABC\"",
+      "output": "\"BANC\"",
+      "explanation": "Chuỗi con ngắn nhất chứa đủ 'A', 'B' và 'C' là \"BANC\" có độ dài 4."
+    },
+    {
+      "input": "s = \"a\", t = \"a\"",
+      "output": "\"a\"",
+      "explanation": "Toàn bộ chuỗi s chính là chuỗi con ngắn nhất thỏa mãn."
+    },
+    {
+      "input": "s = \"a\", t = \"aa\"",
+      "output": "\"\"",
+      "explanation": "Cần hai ký tự 'a' nhưng s chỉ có một ký tự 'a', nên không tồn tại kết quả hợp lệ."
+    }
+  ],
+  "constraints": [
+    "1 <= len(s), len(t) <= 10^5",
+    "s và t chỉ gồm các chữ cái tiếng Anh hoa và thường (ASCII 0..127)",
+    "Nếu tồn tại lời giải, chuỗi con ngắn nhất là duy nhất"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu tìm **chuỗi con liên tiếp ngắn nhất** thỏa mãn điều kiện tần suất bao phủ chuỗi đích `t`. Khác với bài tìm đoạn dài nhất, ở đây ta mở rộng biên phải `R` cho tới khi cửa sổ *bắt đầu hợp lệ*, sau đó lập tức **co biên trái `L`** càng nhiều càng tốt để ép độ dài xuống nhỏ nhất."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô thử mọi vị trí bắt đầu `i` rồi quét `j` sang phải cho tới khi gom đủ mọi ký tự của `t`, tốn `O(n^2)`. Khi `n = 80,000` và các ký tự đích nằm gần cuối chuỗi `s`, mỗi vị trí `i` đều phải quét tới tận cuối chuỗi, gây ra hơn 3 tỷ bước lặp và bị TLE. Nút thắt thứ hai là nếu mỗi bước đều quét lại cả bảng tần suất 128 ký tự để kiểm tra đã đủ chưa thì sẽ làm tăng hệ số hằng."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng hai mảng cố định `[128]int` là `need` (tần suất yêu cầu từ `t`) và `have` (tần suất hiện có trong cửa sổ `[l, r]`), cùng hai biến đếm `required` (số loại ký tự phân biệt có trong `t`) và `formed` (số loại ký tự đã đạt đúng `have[c] >= need[c]`). Khi tăng `have[c]`, chỉ tăng `formed` đúng thời điểm `have[c] == need[c]`. Khi giảm `have[lc]` lúc co `l`, chỉ giảm `formed` nếu trước lúc trừ `have[lc] == need[lc]`. Nhờ đó kiểm tra cửa sổ hợp lệ (`formed == required`) chỉ tốn đúng `O(1)`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `len(t) == 0` hoặc `len(s) < len(t)`, trả về chuỗi rỗng.\n2. Đếm tần suất của `t` vào mảng `need[128]`, đồng thời đếm số loại ký tự phân biệt `required`.\n3. Khởi tạo mảng `have[128]`, `formed = 0`, `l = 0`, `bestLen = len(s) + 1`, `bestStart = 0`.\n4. Duyệt `r` từ `0` đến `len(s) - 1`:\n   - Nếu `need[s[r]] > 0`: tăng `have[s[r]]`; nếu `have[s[r]] == need[s[r]]`, tăng `formed`.\n   - Trong khi `formed == required`:\n     - Nếu `r - l + 1 < bestLen`, cập nhật `bestLen = r - l + 1` và `bestStart = l`.\n     - Lấy `lc = s[l]`; nếu `need[lc] > 0`: nếu `have[lc] == need[lc]` thì giảm `formed`, rồi giảm `have[lc]`.\n     - Tăng `l` lên `1`.\n5. Nếu `bestLen > len(s)` trả về chuỗi rỗng, ngược lại trả về lát cắt `s[bestStart : bestStart + bestLen]`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nĐây là bài toán kinh điển nhất của mẫu **Cửa sổ trượt co ép tìm đoạn ngắn nhất**:\n- **Theo dõi độ thỏa mãn trong O(1) qua `formed == required`:**\n  - `required` đếm số ký tự *khác nhau* xuất hiện trong `t` (ví dụ `t = \"ABA\"` có `required = 2`, với `need['A'] = 2, need['B'] = 1`).\n  - Khi nạp `s[r]` vào cửa sổ, ta chỉ tăng `formed` khi `have[c]` vừa chạm đúng ngưỡng `need[c]` (không tăng thêm nếu có dư `'A'`).\n  - Khi bỏ `s[l]` ra khỏi cửa sổ, ta chỉ giảm `formed` khi `have[lc]` chuẩn bị tụt từ `need[lc]` xuống `need[lc] - 1`.\n- **Cập nhật kỷ lục TRONG vòng co `l`:** Khác với bài tìm chuỗi dài nhất, ta chỉ có cửa sổ hợp lệ *bên trong* vòng `for formed == required`. Do đó phải kiểm tra và cập nhật `(bestStart, bestLen)` ngay bên trong vòng co trước khi loại bỏ `s[l]`.\n- **Lát cắt chuỗi không cấp phát mới trong Go:** Chỉ lưu cặp số nguyên `(bestStart, bestLen)` suốt vòng lặp và cắt `s[bestStart : bestStart+bestLen]` đúng một lần ở cuối, tránh tạo chuỗi trung gian tốn bộ nhớ.\n- **Độ phức tạp:** Thời gian `O(|s| + |t|)` (mỗi ký tự của `s` vào cửa sổ 1 lần và rời cửa sổ tối đa 1 lần); bộ nhớ phụ `O(1)` cho hai mảng cố định `[128]int`.",
+  "time_complexity": "O(n + m)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(n + m)", "O(n log n)", "O(n * m)", "O(n^2)"],
+  "sample_custom_input": "{\"s\": \"ADOBECODEBANC\", \"t\": \"ABC\"}"
+}

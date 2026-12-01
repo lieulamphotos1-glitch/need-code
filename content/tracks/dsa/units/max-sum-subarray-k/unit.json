@@ -1,0 +1,70 @@
+{
+  "slug": "max-sum-subarray-k",
+  "track_id": "dsa",
+  "group": "sliding-window",
+  "order": 1,
+  "title": "Max Sum Subarray of Size K — Tổng mảng con độ dài K lớn nhất",
+  "frequency": "high",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation"],
+  "signals": [
+    "mảng con liên tiếp độ dài cố định k",
+    "tổng cực đại trên cửa sổ kích thước không đổi",
+    "cộng phần tử vào, trừ phần tử ra trong O(1)"
+  ],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên `nums` (có thể chứa số âm, số 0 và số dương) và số nguyên dương `k` thỏa mãn `1 <= k <= len(nums)`.\n\nHãy tìm và trả về **tổng lớn nhất** của một **mảng con liên tiếp** có độ dài đúng bằng `k`.\n\nLưu ý: Mảng con (subarray) phải gồm `k` phần tử đứng kề nhau liên tiếp trong `nums`.",
+  "examples": [
+    {
+      "input": "nums = [2, 1, 5, 1, 3, 2], k = 3",
+      "output": "9",
+      "explanation": "Mảng con liên tiếp độ dài 3 có tổng lớn nhất là [5, 1, 3] với tổng 5 + 1 + 3 = 9."
+    },
+    {
+      "input": "nums = [2, 3, 4, 1, 5], k = 2",
+      "output": "7",
+      "explanation": "Mảng con [3, 4] có tổng lớn nhất là 3 + 4 = 7."
+    },
+    {
+      "input": "nums = [-5, -2, -8, -1], k = 2",
+      "output": "-7",
+      "explanation": "Mọi phần tử đều âm; mảng con [-5, -2] có tổng -7 lớn hơn [-2, -8] (-10) và [-8, -1] (-9)."
+    }
+  ],
+  "constraints": [
+    "1 <= k <= len(nums) <= 10^5",
+    "-10^9 <= nums[i] <= 10^9",
+    "Kết quả vừa trong kiểu int 64-bit của Go"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề bài yêu cầu xét mọi **mảng con liên tiếp** có **độ dài cố định `k`** để tìm tổng cực đại. Đây là dấu hiệu kinh điển của mẫu **Cửa sổ trượt cố định (Fixed-size Sliding Window)**."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô đặt vòng lặp ngoài chọn vị trí bắt đầu `i` từ `0` đến `n - k`, rồi vòng lặp trong cộng lại toàn bộ `k` phần tử từ `i` đến `i + k - 1`, tốn `O(n * k)`. Với `n = 100,000` và `k = 50,000`, số phép cộng lên tới 2.5 tỷ lần và bị TLE. Nút thắt là `k - 1` phần tử ở giữa hai cửa sổ kề nhau bị cộng lặp lại vô ích."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Giữ biến `windowSum` lưu tổng của đúng `k` phần tử trong cửa sổ `[r - k + 1 .. r]`. Khi dịch cửa sổ sang phải một bước tới `r`, ta chỉ cần **cộng phần tử mới đi vào `nums[r]`** và **trừ phần tử cũ vừa đi ra `nums[r - k]`** trong `O(1)`. Đồng thời khởi tạo `best` bằng tổng của cửa sổ đầu tiên thay vì `0` để xử lý đúng mảng toàn số âm."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Tính `windowSum` bằng tổng `k` phần tử đầu tiên `nums[0 .. k-1]`.\n2. Đặt `best = windowSum`.\n3. Với mỗi chỉ số `r` từ `k` đến `len(nums) - 1`:\n   - Cập nhật `windowSum = windowSum + nums[r] - nums[r - k]`.\n   - Nếu `windowSum > best`, gán `best = windowSum`.\n4. Trả về `best`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nBài toán là viên gạch nền tảng của kỹ thuật **Cửa sổ trượt kích thước cố định**:\n- **Khởi tạo cửa sổ đầu tiên:** Tính tổng `nums[0..k-1]` và gán trực tiếp cho `best`. Cách khởi tạo này đảm bảo thuật toán không bao giờ sai khi toàn bộ mảng mang giá trị âm (ví dụ `[-5, -2, -8, -1]` với `k = 2` phải trả về `-7`, không phải `0`).\n- **Trượt trong O(1):** Khi biên phải `r` tiến từ `k` đến `n - 1`, đúng một phần tử mới `nums[r]` bước vào cửa sổ và đúng một phần tử cũ `nums[r - k]` rời khỏi cửa sổ. Ta chỉ thực hiện một phép cộng và một phép trừ.\n- **Độ phức tạp:** Thời gian `O(n)` vì mỗi phần tử được chạm tối đa 2 lần; bộ nhớ phụ `O(1)` vì chỉ dùng hai biến nguyên `windowSum` và `best`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n * k)"],
+  "sample_custom_input": "{\"nums\": [2, 1, 5, 1, 3, 2], \"k\": 3}"
+}
