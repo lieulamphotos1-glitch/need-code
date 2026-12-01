@@ -1,0 +1,66 @@
+{
+  "slug": "coin-change",
+  "track_id": "dsa",
+  "group": "dynamic-programming",
+  "order": 4,
+  "title": "Coin Change — Đổi tiền ít đồng xu nhất",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["tối thiểu số đồng xu đạt tổng amount", "mỗi mệnh giá dùng không giới hạn", "tham lam thất bại với mệnh giá bất kỳ"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên dương `coins` đại diện cho các mệnh giá đồng xu khác nhau và số nguyên không âm `amount` đại diện cho tổng số tiền cần đổi.\n\nHãy trả về **số lượng đồng xu ít nhất** cần dùng để tạo thành đúng tổng `amount`. Giả định mỗi mệnh giá có số lượng không giới hạn. Nếu không có cách nào tạo ra đúng tổng `amount`, hãy trả về `-1`.",
+  "examples": [
+    {
+      "input": "coins = [1, 2, 5], amount = 11",
+      "output": "3",
+      "explanation": "11 = 5 + 5 + 1 dùng đúng 3 đồng xu."
+    },
+    {
+      "input": "coins = [2], amount = 3",
+      "output": "-1",
+      "explanation": "Không thể tạo số lẻ 3 chỉ bằng đồng xu mệnh giá 2."
+    },
+    {
+      "input": "coins = [1], amount = 0",
+      "output": "0",
+      "explanation": "Tổng bằng 0 cần 0 đồng xu."
+    }
+  ],
+  "constraints": [
+    "1 <= len(coins) <= 12",
+    "1 <= coins[i] <= 2^31 - 1",
+    "0 <= amount <= 10^4"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu **tối thiểu hóa số phần tử** để ghép thành tổng `amount` với số lượng mỗi loại không giới hạn (Unbounded Knapsack). Thử chọn đồng xu lớn nhất trước (tham lam) sẽ sai trên `coins = [1, 3, 4], amount = 6` vì `4 + 1 + 1` tốn 3 xu còn `3 + 3` chỉ tốn 2 xu."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Đệ quy thử mọi đồng xu `c` ở mỗi số tiền còn lại `rem` dẫn đến độ phức tạp hàm mũ `O(len(coins)^amount)`. Với `coins = [1, 2, 5]` và `amount = 40`, cùng một số tiền dư như `rem = 15` bị giải lặp hàng triệu lần gây TLE."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Định nghĩa `dp[a]` là số đồng xu ít nhất để tạo tổng `a`, khởi tạo mọi ô `a >= 1` bằng mốc vô cực an toàn `inf = amount + 1` (tránh tràn số khi `+ 1`) và `dp[0] = 0`. Bất biến khi duyệt tăng dần `a` từ `1` đến `amount`: mọi giá trị `dp[a - c]` nhỏ hơn đều đã tối ưu, nên `dp[a] = min(dp[a], dp[a - c] + 1)` với mọi mệnh giá `c <= a`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Đặt `inf = amount + 1`, tạo mảng `dp` kích thước `amount + 1` với `dp[0] = 0` và `dp[1..amount] = inf`.\n2. Lặp tổng `a` từ `1` đến `amount`:\n   - Với mỗi mệnh giá `c` trong `coins`:\n     - Nếu `c <= a` và `dp[a - c] + 1 < dp[a]`, cập nhật `dp[a] = dp[a - c] + 1`.\n3. Nếu `dp[amount] == inf`, trả về `-1`; ngược lại trả về `dp[amount]`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nGọi `dp[a]` là số lượng đồng xu ít nhất để đạt tổng đúng bằng `a`:\n- **Trạng thái cơ sở:** `dp[0] = 0` (tổng 0 cần 0 đồng xu).\n- **Mốc vô cực an toàn:** Vì mệnh giá tối thiểu là `1`, mọi đáp án hợp lệ đều không vượt quá `amount`. Dùng `inf = amount + 1` thay cho `math.MaxInt` đảm bảo phép cộng `dp[a - c] + 1` không bao giờ bị tràn số.\n- **Công thức chuyển trạng thái:** Với mỗi `a` từ `1` đến `amount`, thử mọi đồng xu `c <= a` làm đồng xu cuối cùng: `dp[a] = min(dp[a], dp[a - c] + 1)`.\n- **Kết quả:** Nếu `dp[amount] == inf` nghĩa là không tồn tại cách đổi, trả về `-1`.\n\n- **Độ phức tạp:** Thời gian `O(amount * len(coins))`, bộ nhớ phụ `O(amount)`.",
+  "time_complexity": "O(amount * len(coins))",
+  "space_complexity": "O(amount)",
+  "complexity_options": ["O(amount)", "O(len(coins))", "O(amount * len(coins))", "O(amount^2)", "O(len(coins)^amount)"],
+  "sample_custom_input": "{\"coins\": [1, 2, 5], \"amount\": 11}"
+}

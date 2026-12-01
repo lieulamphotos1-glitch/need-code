@@ -1,0 +1,109 @@
+{
+  "slug": "dynamic-programming",
+  "track_id": "dsa",
+  "title": "Dynamic Programming — 1D & 2D (Quy hoạch động)",
+  "summary": "Lưu kết quả của các bài toán con gối nhau vào bảng trạng thái 1D hoặc 2D để chuyển đệ quy mũ O(2^n) thành đa thức O(n) hoặc O(m * n), đồng thời nén bộ nhớ bằng biến trượt khi có thể.",
+  "invariant": "Tại thời điểm tính trạng thái dp[i] hoặc dp[i][j], mọi bài toán con phụ thuộc đứng trước theo thứ tự tô-pô đã được tính tối ưu và giữ nguyên giá trị để kết hợp trực tiếp.",
+  "mental_model_md": "## Bản chất của Dynamic Programming (Quy hoạch động)\n\nQuy hoạch động là nghệ thuật **loại bỏ tính toán lặp** từ cây đệ quy quay lui (Backtracking) khi bài toán đồng thời thỏa hai tính chất:\n- **Cấu trúc con tối ưu (Optimal Substructure):** Đáp án tối ưu của bài toán lớn có thể dựng trực tiếp từ đáp án tối ưu của các bài toán con nhỏ hơn.\n- **Bài toán con gối nhau (Overlapping Subproblems):** Nếu viết đệ quy thuần, cùng một trạng thái `(i)` hoặc `(i, j)` bị gọi lặp hàng triệu đến hàng tỷ lần.\n\n### Bốn bước thiết kế lời giải DP chuẩn\n1. **Định nghĩa trạng thái:** Phát biểu rõ `dp[i]` (hoặc `dp[i][j]`) đại diện cho đại lượng gì (số cách, tổng lớn nhất, số đồng xu ít nhất, độ dài dãy con dài nhất).\n2. **Công thức chuyển trạng thái (Recurrence):** Biểu diễn `dp[i]` theo các trạng thái nhỏ hơn dựa trên lựa chọn tại bước hiện tại (chọn hay bỏ, đi từ trên hay từ trái, khớp hay lệch ký tự).\n3. **Trạng thái cơ sở (Base Cases):** Xác định giá trị biên khi kích thước bằng `0` hoặc `1` để công thức có điểm tựa chính xác.\n4. **Thứ tự duyệt & Nén bộ nhớ:** Duyệt theo chiều đảm bảo mọi ô phụ thuộc đã có kết quả trước khi dùng. Nếu `dp[i]` chỉ phụ thuộc `dp[i-1]`, `dp[i-2]` (hoặc hàng `i` chỉ phụ thuộc hàng `i-1`), nén xuống `O(1)` biến trượt hoặc `O(n)` mảng một chiều.\n\n### Phân biệt nhanh DP 1D và DP 2D\n- **DP 1D:** Trạng thái được xác định bởi một chỉ số duy nhất (bậc thang `i`, tiền tố `nums[0..i]`, hoặc số tiền mục tiêu `a`).\n- **DP 2D:** Trạng thái cần hai tọa độ độc lập, thường gặp trên lưới `(r, c)` hoặc so khớp hai chuỗi `(i, j)`.",
+  "go_template": "// 1) Khung DP 1D nen khong gian O(1) (rolling state)\nprev2, prev1 := base0, base1\nfor i := 2; i <= n; i++ {\n\tcur := transition(prev1, prev2, i)\n\tprev2, prev1 = prev1, cur\n}\n\n// 2) Khung DP 2D theo bang (m+1) x (n+1) voi rolling row O(n)\nprev := make([]int, n+1)\ncur := make([]int, n+1)\nfor i := 1; i <= m; i++ {\n\tfor j := 1; j <= n; j++ {\n\t\tif match(i-1, j-1) {\n\t\t\tcur[j] = prev[j-1] + 1\n\t\t} else {\n\t\t\tcur[j] = max(prev[j], cur[j-1])\n\t\t}\n\t}\n\tprev, cur = cur, prev\n}",
+  "priority": "core",
+  "stage": 3,
+  "order": 14,
+  "depends_on": ["backtracking"],
+  "when_to_use": [
+    "Bài toán hỏi đếm tổng số cách đạt đích mà không cần liệt kê từng cấu hình cụ thể",
+    "Bài toán yêu cầu tìm giá trị lớn nhất hoặc nhỏ nhất qua một chuỗi quyết định phụ thuộc lẫn nhau, nơi tham lam (Greedy) cho phản ví dụ sai",
+    "Cây đệ quy quay lui xuất hiện nhiều nhánh đi vào cùng một cặp chỉ số (i) hoặc (i, j)",
+    "Cần so khớp hai chuỗi hoặc đếm đường đi trên lưới 2D có hướng đi cố định không chu trình"
+  ],
+  "signals": [
+    "đếm số cách (how many ways) đạt trạng thái n hoặc ô (m-1, n-1)",
+    "tối đa hóa hoặc tối thiểu hóa chi phí qua chuỗi quyết định liên tiếp",
+    "ràng buộc cục bộ giữa các phần tử liền kề hoặc chọn/bỏ từng phần tử",
+    "hai chuỗi đầu vào so khớp tiền tố theo cặp chỉ số (i, j)",
+    "tham lam thất bại trên ví dụ nhỏ (như đổi xu mệnh giá [1, 3, 4] cho tổng 6)"
+  ],
+  "pitfalls": [
+    "Dùng math.MaxInt làm giá trị vô cực cho bài tìm min rồi cộng thêm 1 (dp[a-c] + 1) gây tràn số sang âm; nên dùng mốc an toàn như amount + 1",
+    "Nén bảng DP 2D xuống 1D nhưng quên lưu giá trị chéo prevDiag hoặc ghi đè ô hàng trước khi vòng lặp bên trong vẫn còn cần đọc",
+    "Bỏ sót trường hợp biên cực nhỏ như n == 0, len(nums) == 1 (đặc biệt ở mảng vòng tròn House Robber II) hoặc amount == 0",
+    "Nhầm thứ tự khởi tạo kích thước (m+1) x (n+1) dẫn tới lệch chỉ số 1 khi tra cứu ký tự text1[i-1] và text2[j-1]"
+  ],
+  "visualizer": {
+    "engine": "dp_table",
+    "title": "Longest Common Subsequence (LCS) — Điền bảng DP 2D cho \"ace\" và \"ade\"",
+    "steps": [
+      {
+        "label": "Bước 1: Khởi tạo biên cơ sở (Base Cases)",
+        "description": "Khi một trong hai tiền tố rỗng (hàng 0 hoặc cột 0), độ dài xâu con chung dài nhất luôn bằng 0.",
+        "state": {
+          "row_labels": ["\"\"", "a", "c", "e"],
+          "col_labels": ["\"\"", "a", "d", "e"],
+          "cells": [
+            [{"value": "0", "state": "done"}, {"value": "0", "state": "done"}, {"value": "0", "state": "done"}, {"value": "0", "state": "done"}],
+            [{"value": "0", "state": "done"}, {"value": "?"}, {"value": "?"}, {"value": "?"}],
+            [{"value": "0", "state": "done"}, {"value": "?"}, {"value": "?"}, {"value": "?"}],
+            [{"value": "0", "state": "done"}, {"value": "?"}, {"value": "?"}, {"value": "?"}]
+          ],
+          "active_cell": [0, 0],
+          "formula": "dp[0][j] = 0, dp[i][0] = 0 (một trong hai chuỗi rỗng)",
+          "note": "Hàng 0 và cột 0 tạo điểm tựa cho mọi công thức chuyển trạng thái phía trong."
+        }
+      },
+      {
+        "label": "Bước 2: Ký tự khớp tại (1, 1): 'a' == 'a'",
+        "description": "Hai ký tự cuối của tiền tố khớp nhau, nên cộng thêm 1 vào kết quả ô chéo trên-trái dp[0][0].",
+        "state": {
+          "row_labels": ["\"\"", "a", "c", "e"],
+          "col_labels": ["\"\"", "a", "d", "e"],
+          "cells": [
+            [{"value": "0", "state": "done"}, {"value": "0", "state": "done"}, {"value": "0", "state": "done"}, {"value": "0", "state": "done"}],
+            [{"value": "0", "state": "done"}, {"value": "1"}, {"value": "?"}, {"value": "?"}],
+            [{"value": "0", "state": "done"}, {"value": "?"}, {"value": "?"}, {"value": "?"}],
+            [{"value": "0", "state": "done"}, {"value": "?"}, {"value": "?"}, {"value": "?"}]
+          ],
+          "dependencies": [[0, 0]],
+          "active_cell": [1, 1],
+          "formula": "text1[0] == text2[0] ('a' == 'a') -> dp[1][1] = dp[0][0] + 1 = 1",
+          "note": "Ô phụ thuộc (0, 0) tô màu cảnh báo; ô đích (1, 1) nhận giá trị 1."
+        }
+      },
+      {
+        "label": "Bước 3: Ký tự lệch tại (2, 2): 'c' != 'd'",
+        "description": "Hai ký tự khác nhau nên ta bỏ một trong hai ký tự cuối và lấy max của ô phía trên dp[1][2] với ô bên trái dp[2][1].",
+        "state": {
+          "row_labels": ["\"\"", "a", "c", "e"],
+          "col_labels": ["\"\"", "a", "d", "e"],
+          "cells": [
+            [{"value": "0", "state": "done"}, {"value": "0", "state": "done"}, {"value": "0", "state": "done"}, {"value": "0", "state": "done"}],
+            [{"value": "0", "state": "done"}, {"value": "1", "state": "done"}, {"value": "1", "state": "done"}, {"value": "1", "state": "done"}],
+            [{"value": "0", "state": "done"}, {"value": "1", "state": "done"}, {"value": "1"}, {"value": "?"}],
+            [{"value": "0", "state": "done"}, {"value": "?"}, {"value": "?"}, {"value": "?"}]
+          ],
+          "dependencies": [[1, 2], [2, 1]],
+          "active_cell": [2, 2],
+          "formula": "text1[1] != text2[1] ('c' != 'd') -> dp[2][2] = max(dp[1][2], dp[2][1]) = 1",
+          "note": "Xâu con chung dài nhất của \"ac\" và \"ad\" vẫn là \"a\" (độ dài 1)."
+        }
+      },
+      {
+        "label": "Bước 4: Hoàn tất ô đích (3, 3): 'e' == 'e'",
+        "description": "Ký tự 'e' khớp nhau, lấy ô chéo dp[2][2] + 1 = 2. Toàn bảng hoàn tất với đáp án cuối tại góc dưới-phải.",
+        "state": {
+          "row_labels": ["\"\"", "a", "c", "e"],
+          "col_labels": ["\"\"", "a", "d", "e"],
+          "cells": [
+            [{"value": "0", "state": "done"}, {"value": "0", "state": "done"}, {"value": "0", "state": "done"}, {"value": "0", "state": "done"}],
+            [{"value": "0", "state": "done"}, {"value": "1", "state": "done"}, {"value": "1", "state": "done"}, {"value": "1", "state": "done"}],
+            [{"value": "0", "state": "done"}, {"value": "1", "state": "done"}, {"value": "1", "state": "done"}, {"value": "1", "state": "done"}],
+            [{"value": "0", "state": "done"}, {"value": "1", "state": "done"}, {"value": "1", "state": "done"}, {"value": "2"}]
+          ],
+          "dependencies": [[2, 2]],
+          "active_cell": [3, 3],
+          "formula": "text1[2] == text2[2] ('e' == 'e') -> dp[3][3] = dp[2][2] + 1 = 2",
+          "note": "Kết quả dp[3][3] = 2 tương ứng xâu con chung dài nhất \"ae\"."
+        }
+      }
+    ]
+  }
+}

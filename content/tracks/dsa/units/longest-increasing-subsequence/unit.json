@@ -1,0 +1,65 @@
+{
+  "slug": "longest-increasing-subsequence",
+  "track_id": "dsa",
+  "group": "dynamic-programming",
+  "order": 5,
+  "title": "Longest Increasing Subsequence — Dãy con tăng dài nhất",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": ["dãy con tăng nghiêm ngặt không cần liên tiếp", "duy trì phần tử đuôi nhỏ nhất theo từng độ dài", "kết hợp DP với Binary Search O(n log n)"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên `nums`, hãy trả về **độ dài của dãy con tăng nghiêm ngặt dài nhất** (Longest Increasing Subsequence — LIS).\n\nMột **dãy con (subsequence)** được tạo ra bằng cách xóa bỏ một số (hoặc không xóa) phần tử khỏi mảng mà vẫn giữ nguyên thứ tự tương đối của các phần tử còn lại. Ví dụ: `[2, 3, 7, 101]` là một dãy con tăng nghiêm ngặt của `[10, 9, 2, 5, 3, 7, 101, 18]`.",
+  "examples": [
+    {
+      "input": "nums = [10, 9, 2, 5, 3, 7, 101, 18]",
+      "output": "4",
+      "explanation": "Dãy con tăng nghiêm ngặt dài nhất có thể là [2, 3, 7, 101] hoặc [2, 3, 7, 18], độ dài 4."
+    },
+    {
+      "input": "nums = [0, 1, 0, 3, 2, 3]",
+      "output": "4",
+      "explanation": "Dãy con tăng dài nhất là [0, 1, 2, 3], độ dài 4."
+    },
+    {
+      "input": "nums = [7, 7, 7, 7, 7, 7, 7]",
+      "output": "1",
+      "explanation": "Các phần tử bằng nhau không tạo thành dãy tăng nghiêm ngặt, nên độ dài lớn nhất là 1."
+    }
+  ],
+  "constraints": [
+    "1 <= len(nums) <= 50,000",
+    "-10^9 <= nums[i] <= 10^9"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu tìm **độ dài dãy con tăng nghiêm ngặt dài nhất** trên mảng lớn tới `50,000` phần tử. Nhận xét then chốt: nếu có hai dãy con tăng cùng độ dài `k`, dãy kết thúc bằng phần tử **nhỏ hơn** luôn mở ra nhiều cơ hội nối dài hơn về sau."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Quy hoạch động cơ bản dùng `dp[i]` là độ dài LIS kết thúc tại `i`, duyệt lại toàn bộ `j < i` có `nums[j] < nums[i]` để cập nhật `dp[i] = max(dp[j] + 1)`. Cách này tốn `O(n^2)`: với `n = 50,000`, cần hơn `1.25 * 10^9` phép so sánh và bị TLE."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Duy trì mảng `tails`, trong đó `tails[k]` là **giá trị kết thúc nhỏ nhất** của tất cả các dãy con tăng nghiêm ngặt độ dài `k + 1` đã thấy tới hiện tại. Bất biến quan trọng: `tails` luôn tăng nghiêm ngặt theo chỉ số `k`, nhờ đó với mỗi phần tử `x` ta tìm vị trí đầu tiên có `tails[idx] >= x` bằng **Tìm kiếm nhị phân (`O(log n)`)** để thay thế hoặc mở rộng cuối mảng."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo danh sách rỗng `tails`.\n2. Với mỗi phần tử `x` trong `nums`:\n   - Dùng tìm kiếm nhị phân (lower_bound) tìm chỉ số `idx` nhỏ nhất sao cho `tails[idx] >= x`.\n   - Nếu `idx == len(tails)`, nối `x` vào cuối `tails` (tìm được dãy tăng dài hơn).\n   - Ngược lại, ghi đè `tails[idx] = x` để hạ giá trị đuôi cho độ dài `idx + 1`.\n3. Trả về `len(tails)`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nKỹ thuật **Patience Sorting + Binary Search** tối ưu hóa bài toán LIS từ `O(n^2)` xuống `O(n log n)`:\n- **Ý nghĩa của `tails`:** `tails[k]` lưu phần tử kết thúc nhỏ nhất có thể của một dãy con tăng nghiêm ngặt độ dài `k + 1`. Lưu ý `tails` không nhất thiết là chính dãy con LIS thực tế, nhưng **độ dài** của `tails` luôn bằng chính xác độ dài LIS.\n- **Tăng nghiêm ngặt:** Dùng `slices.BinarySearch(tails, x)` (tìm vị trí đầu tiên `>= x`). Khi gặp giá trị trùng `x`, ta ghi đè chính ô bằng `x` thay vì nối thêm vào cuối, đảm bảo các phần tử bằng nhau không làm tăng độ dài.\n- **So sánh hiệu năng:** Trên `n = 50,000`, DP `O(n^2)` tốn hơn 1 giây (TLE), còn `O(n log n)` hoàn tất chỉ trong vài mili-giây.\n\n- **Độ phức tạp:** Thời gian `O(n log n)`, bộ nhớ phụ `O(n)`.",
+  "time_complexity": "O(n log n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(n)", "O(n log n)", "O(n^2)", "O(2^n)"],
+  "sample_custom_input": "{\"nums\": [10, 9, 2, 5, 3, 7, 101, 18]}"
+}

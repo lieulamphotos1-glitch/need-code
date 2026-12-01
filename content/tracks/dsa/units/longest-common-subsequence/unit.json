@@ -1,0 +1,65 @@
+{
+  "slug": "longest-common-subsequence",
+  "track_id": "dsa",
+  "group": "dynamic-programming",
+  "order": 7,
+  "title": "Longest Common Subsequence — Xâu con chung dài nhất",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": ["so khớp hai chuỗi theo từng cặp tiền tố", "bảng DP 2D kích thước (m+1) x (n+1)", "khớp ký tự lấy chéo + 1, lệch lấy max trên hoặc trái"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho hai chuỗi `text1` và `text2` chỉ gồm các chữ cái tiếng Anh viết thường, hãy trả về **độ dài của xâu con chung dài nhất** (Longest Common Subsequence — LCS) của chúng. Nếu không có xâu con chung nào, trả về `0`.\n\nMột **xâu con (subsequence)** của một chuỗi được tạo ra bằng cách xóa đi một số (hoặc không xóa) ký tự mà vẫn giữ nguyên thứ tự tương đối của các ký tự còn lại. Ví dụ: `\"ace\"` là một xâu con của `\"abcde\"`.",
+  "examples": [
+    {
+      "input": "text1 = \"abcde\", text2 = \"ace\"",
+      "output": "3",
+      "explanation": "Xâu con chung dài nhất là \"ace\" có độ dài 3."
+    },
+    {
+      "input": "text1 = \"abc\", text2 = \"abc\"",
+      "output": "3",
+      "explanation": "Toàn bộ chuỗi khớp nhau nên LCS là \"abc\" độ dài 3."
+    },
+    {
+      "input": "text1 = \"abc\", text2 = \"def\"",
+      "output": "0",
+      "explanation": "Hai chuỗi không có ký tự chung nào nên độ dài LCS bằng 0."
+    }
+  ],
+  "constraints": [
+    "1 <= len(text1), len(text2) <= 1000",
+    "text1 và text2 chỉ chứa các chữ cái tiếng Anh thường từ 'a' đến 'z'"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Bài toán nhận **hai chuỗi độc lập** và hỏi độ dài xâu con chung lớn nhất. Hãy xét cặp tiền tố `text1[0..i-1]` và `text2[0..j-1]`: tại ký tự cuối cùng của mỗi tiền tố, chỉ có hai khả năng là chúng **bằng nhau** hoặc **khác nhau**."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Đệ quy trực tiếp so sánh `text1[i]` và `text2[j]`: nếu khớp thì trả `1 + lcs(i + 1, j + 1)`, nếu lệch thì rẽ hai nhánh `max(lcs(i + 1, j), lcs(i, j + 1))`. Khi hai chuỗi lệch nhau nhiều, cây đệ quy bùng nổ thành `O(2^(m + n))` và TLE ngay ở độ dài khoảng 20–22."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Định nghĩa `dp[i][j]` là độ dài LCS giữa tiền tố `i` ký tự đầu của `text1` và `j` ký tự đầu của `text2`, với biên `dp[0][j] = dp[i][0] = 0`. Bất biến khi điền bảng từ trên xuống, trái sang phải: mọi ô phụ thuộc `dp[i - 1][j - 1]`, `dp[i - 1][j]` và `dp[i][j - 1]` đều đã tính xong. Vì hàng `i` chỉ đọc hàng `i - 1`, ta có thể dùng hai mảng trượt `prev` và `cur` kích thước `min(m, n) + 1`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `len(text1) < len(text2)`, hoán đổi để `text2` là chuỗi ngắn hơn (giảm bộ nhớ).\n2. Tạo hai mảng `prev` và `cur` độ dài `len(text2) + 1` khởi tạo bằng `0`.\n3. Lặp `i` từ `1` đến `len(text1)`:\n   - Lặp `j` từ `1` đến `len(text2)`:\n     - Nếu `text1[i - 1] == text2[j - 1]`: `cur[j] = prev[j - 1] + 1`.\n     - Ngược lại: `cur[j] = max(prev[j], cur[j - 1])`.\n   - Hoán đổi `prev` và `cur` cho vòng tiếp theo.\n4. Trả về `prev[len(text2)]`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nGọi `dp[i][j]` là độ dài xâu con chung dài nhất của `text1[:i]` và `text2[:j]`:\n- **Trạng thái cơ sở:** Khi một trong hai tiền tố rỗng (`i == 0` hoặc `j == 0`), `dp[i][j] = 0`.\n- **Chuyển trạng thái:**\n  - Nếu `text1[i - 1] == text2[j - 1]`: ký tự này kéo dài LCS thêm 1 so với tiền tố bỏ cả hai ký tự cuối -> `dp[i][j] = dp[i - 1][j - 1] + 1`.\n  - Nếu `text1[i - 1] != text2[j - 1]`: ít nhất một trong hai ký tự cuối không thể cùng thuộc LCS -> `dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])`.\n- **Tối ưu bộ nhớ `O(min(m, n))`:** Luôn đặt chuỗi ngắn hơn làm chiều cột (`text2`) rồi dùng hai slice trượt `prev` (hàng `i - 1`) và `cur` (hàng `i`). Sau mỗi hàng chỉ hoán đổi hai header slice `prev, cur = cur, prev` trong `O(1)` không cấp phát lại.\n- **Độ phức tạp:** Thời gian `O(m * n)`, bộ nhớ phụ `O(min(m, n))`.",
+  "time_complexity": "O(m * n)",
+  "space_complexity": "O(min(m, n))",
+  "complexity_options": ["O(min(m, n))", "O(m + n)", "O(m * n)", "O(2^(m + n))"],
+  "sample_custom_input": "{\"text1\": \"abcde\", \"text2\": \"ace\"}"
+}

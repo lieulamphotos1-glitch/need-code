@@ -1,0 +1,65 @@
+{
+  "slug": "unique-paths",
+  "track_id": "dsa",
+  "group": "dynamic-programming",
+  "order": 6,
+  "title": "Unique Paths — Đếm đường đi trên lưới",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["lưới 2D chỉ đi sang phải hoặc xuống dưới", "đếm số đường đi không chu trình", "ô (r, c) cộng từ ô phía trên và ô bên trái"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Một robot đứng tại góc trên-trái `(0, 0)` của một lưới kích thước `m x n` (`m` hàng, `n` cột) và cần di chuyển tới góc dưới-phải `(m - 1, n - 1)`.\n\nTại mỗi bước, robot chỉ có thể di chuyển **xuống dưới 1 ô** hoặc **sang phải 1 ô**. Hãy tính tổng số đường đi phân biệt để robot đi từ góc trên-trái đến góc dưới-phải.",
+  "examples": [
+    {
+      "input": "m = 3, n = 7",
+      "output": "28",
+      "explanation": "Từ (0, 0) đến (2, 6) có đúng 28 đường đi chỉ gồm các bước xuống và sang phải."
+    },
+    {
+      "input": "m = 3, n = 2",
+      "output": "3",
+      "explanation": "Có 3 đường đi: Phải-Xuống-Xuống, Xuống-Xuống-Phải, Xuống-Phải-Xuống."
+    },
+    {
+      "input": "m = 1, n = 1",
+      "output": "1",
+      "explanation": "Điểm xuất phát trùng điểm đích nên có đúng 1 cách."
+    }
+  ],
+  "constraints": [
+    "1 <= m, n <= 30",
+    "Kết quả vừa trong phạm vi kiểu int 64-bit"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Robot chỉ đi theo hai hướng cố định (xuống hoặc sang phải) nên lưới tạo thành một đồ thị có hướng không chu trình (DAG). Đề hỏi **đếm tổng số đường đi** đến ô `(r, c)` — mọi đường đi vào `(r, c)` chỉ có thể xuất phát trực tiếp từ ô trên `(r - 1, c)` hoặc ô trái `(r, c - 1)`."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Dùng đệ quy thuần `paths(r, c) = paths(r - 1, c) + paths(r, c - 1)` tạo cây nhị phân có độ phức tạp hàm mũ `O(2^(m + n))`. Trên lưới `18 x 18`, tổng số lời gọi vượt quá `4.6 * 10^9` và chắc chắn bị TLE do tính lặp vô số lần cùng một tọa độ."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Định nghĩa `dp[r][c]` là số đường đi tới ô `(r, c)`. Hàng đầu (`r = 0`) và cột đầu (`c = 0`) đều bằng `1` vì chỉ có duy nhất một đường thẳng. Khi duyệt từng hàng từ trên xuống và từng cột từ trái sang, ta chỉ cần một mảng 1D `dp` độ dài `n`: trước khi cập nhật cột `j`, `dp[j]` chính là giá trị của hàng trên và `dp[j - 1]` chính là giá trị vừa tính ở bên trái, nên `dp[j] += dp[j - 1]`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Tạo mảng `dp` độ dài `n` và gán mọi phần tử bằng `1` (tương ứng hàng đầu tiên `r = 0`).\n2. Lặp hàng `i` từ `1` đến `m - 1`:\n   - Lặp cột `j` từ `1` đến `n - 1`:\n     - Cập nhật `dp[j] = dp[j] + dp[j - 1]`.\n3. Trả về `dp[n - 1]`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nVì robot chỉ được đi xuống hoặc sang phải, số cách đến ô `(r, c)` bằng tổng số cách đến ô phía trên và ô bên trái:\n\n- **Trạng thái cơ sở:** `dp[0][c] = 1` và `dp[r][0] = 1` (chỉ có 1 đường thẳng dọc biên).\n- **Công thức chuyển trạng thái:** `dp[r][c] = dp[r - 1][c] + dp[r][c - 1]`.\n- **Nén bộ nhớ xuống `O(n)`:** Khi tính hàng `i` theo chiều cột `j` tăng dần từ `1` đến `n - 1`, giá trị cũ của `dp[j]` đại diện cho ô phía trên `dp[i - 1][j]`, còn `dp[j - 1]` đã được cập nhật ở bước ngay trước đại diện cho ô bên trái `dp[i][j - 1]`. Nhờ đó chỉ cần một phép cộng tại chỗ `dp[j] += dp[j - 1]`.\n- **Độ phức tạp:** Thời gian `O(m * n)`, bộ nhớ phụ `O(n)`.",
+  "time_complexity": "O(m * n)",
+  "space_complexity": "O(n)",
+  "complexity_options": ["O(1)", "O(n)", "O(m * n)", "O(2^(m + n))"],
+  "sample_custom_input": "{\"m\": 3, \"n\": 7}"
+}

@@ -1,0 +1,65 @@
+{
+  "slug": "house-robber-ii",
+  "track_id": "dsa",
+  "group": "dynamic-programming",
+  "order": 3,
+  "title": "House Robber II — Trộm nhà trên vòng tròn",
+  "frequency": "high",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": ["mảng vòng tròn đầu nối đuôi", "không chọn hai phần tử liền kề", "tách bài toán thành hai dải tuyến tính"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Tất cả các ngôi nhà trong khu phố lần này được xếp thành **một vòng tròn**, nghĩa là ngôi nhà đầu tiên `nums[0]` và ngôi nhà cuối cùng `nums[n - 1]` cũng được coi là **liền kề nhau**.\n\nMỗi ngôi nhà chứa lượng tiền không âm `nums[i]`, và chuông báo động sẽ kêu nếu hai ngôi nhà liền kề cùng bị trộm. Hãy trả về **tổng số tiền lớn nhất** bạn có thể trộm được.",
+  "examples": [
+    {
+      "input": "nums = [2, 3, 2]",
+      "output": "3",
+      "explanation": "Không thể chọn đồng thời nhà 0 và nhà 2 vì chúng nằm kề nhau trên vòng tròn; tối ưu là chọn nhà 1 (3)."
+    },
+    {
+      "input": "nums = [1, 2, 3, 1]",
+      "output": "4",
+      "explanation": "Chọn nhà 0 (1) và nhà 2 (3) cho tổng 1 + 3 = 4."
+    },
+    {
+      "input": "nums = [1, 2, 3]",
+      "output": "3",
+      "explanation": "Mọi cặp đều kề nhau trên vòng tròn 3 nhà, nên chỉ chọn được một nhà lớn nhất là 3."
+    }
+  ],
+  "constraints": [
+    "1 <= len(nums) <= 10^5",
+    "0 <= nums[i] <= 10^4"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Bài toán giống hệt House Robber bản tuyến tính, chỉ thêm đúng một ràng buộc vòng tròn: **nhà `0` và nhà `n - 1` không thể cùng bị chọn**. Nghĩa là mọi phương án hợp lệ đều bỏ qua ít nhất một trong hai đầu mút này."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Nếu chia hai trường hợp rồi giải từng dải bằng đệ quy quay lui không ghi nhớ, mỗi nhánh vẫn tốn `O(2^n)`. Với `n = 44`, việc thử toàn bộ nhánh đệ quy làm bùng nổ hàng tỷ lời gọi trùng lặp và bị TLE."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Phá vòng tròn thành **hai bài toán tuyến tính độc lập** đã biết cách giải trong `O(n)` thời gian và `O(1)` bộ nhớ: dải thứ nhất xét `nums[0..n-2]` (bỏ nhà cuối), dải thứ hai xét `nums[1..n-1]` (bỏ nhà đầu). Đáp án là giá trị lớn hơn của hai dải — riêng trường hợp biên `len(nums) == 1` phải trả về ngay `nums[0]` vì hai dải cắt sẽ rỗng."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `n == 0` trả về `0`; nếu `n == 1` trả về `nums[0]`.\n2. Xây dựng thủ tục giải House Robber tuyến tính trên một đoạn mảng con bằng hai biến trượt `prev2 = 0`, `prev1 = 0`.\n3. Gọi thủ tục tuyến tính lần 1 trên `nums[0..n-2]` thu được `bestA`.\n4. Gọi thủ tục tuyến tính lần 2 trên `nums[1..n-1]` thu được `bestB`.\n5. Trả về `max(bestA, bestB)`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nVì ngôi nhà `0` và ngôi nhà `n - 1` kề nhau trên vòng tròn, không tồn tại phương án hợp lệ nào lấy cả hai. Do đó tập nghiệm hợp lệ chính là hợp của hai trường hợp:\n1. **Không trộm nhà cuối (`n - 1`):** Bài toán quy về House Robber tuyến tính trên slice `nums[:n-1]`.\n2. **Không trộm nhà đầu (`0`):** Bài toán quy về House Robber tuyến tính trên slice `nums[1:]`.\n\n**Lưu ý biên quan trọng:** Khi `len(nums) == 1`, cả hai slice cắt đều rỗng nên phải trả về `nums[0]` ngay đầu hàm. Trong Go, cắt slice `nums[:n-1]` và `nums[1:]` đều không cấp phát bộ nhớ mới (`O(1)`).\n\n- **Độ phức tạp:** Thời gian `O(n)` (duyệt hai lượt tuyến tính), bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(n)", "O(n log n)", "O(n^2)", "O(2^n)"],
+  "sample_custom_input": "{\"nums\": [1, 2, 3, 1]}"
+}

@@ -1,0 +1,65 @@
+{
+  "slug": "climbing-stairs",
+  "track_id": "dsa",
+  "group": "dynamic-programming",
+  "order": 1,
+  "title": "Climbing Stairs — Leo cầu thang",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation", "blind-75", "grind-75", "neetcode-150"],
+  "signals": ["đếm số cách đạt bậc n", "mỗi bước đi 1 hoặc 2 bậc", "bài toán con gối nhau dạng Fibonacci"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Bạn đang leo một cầu thang gồm `n` bậc để lên tới đỉnh.\n\nMỗi lần bạn có thể bước lên **1 bậc** hoặc **2 bậc**. Hãy tính tổng số cách phân biệt để leo lên đúng bậc thứ `n`.",
+  "examples": [
+    {
+      "input": "n = 2",
+      "output": "2",
+      "explanation": "Có 2 cách lên đỉnh: (1 + 1) hoặc (2)."
+    },
+    {
+      "input": "n = 3",
+      "output": "3",
+      "explanation": "Có 3 cách: (1 + 1 + 1), (1 + 2), hoặc (2 + 1)."
+    },
+    {
+      "input": "n = 4",
+      "output": "5",
+      "explanation": "Kết hợp từ các cách đến bậc 3 (3 cách) cộng thêm các cách đến bậc 2 (2 cách) cho tổng 5 cách."
+    }
+  ],
+  "constraints": [
+    "1 <= n <= 45",
+    "Kết quả luôn vừa trong phạm vi số nguyên 32-bit có dấu"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề yêu cầu **đếm số cách** đi tới đích `n` mà không cần liệt kê từng dãy bước. Hãy nhìn ngược từ bậc thứ `n`: ngay trước khi đặt chân lên bậc `n`, bạn chỉ có thể đang đứng ở bậc `n - 1` hoặc bậc `n - 2`."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Đệ quy trực tiếp `ways(n) = ways(n - 1) + ways(n - 2)` tạo ra cây nhị phân có độ sâu `n` với số lời gọi bùng nổ theo hàm mũ `O(2^n)`. Tại `n = 44`, cùng một giá trị như `ways(10)` bị tính lại hàng triệu lần dẫn tới TLE."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Tính từ dưới lên (bottom-up) theo thứ tự bậc tăng dần từ `1` đến `n`. Bất biến ở bước `i`: hai biến trượt `prev2` và `prev1` luôn giữ chính xác số cách lên bậc `i - 2` và bậc `i - 1`, nhờ đó ta tính ngay được số cách lên bậc `i` trong `O(1)` mà không cần mảng phụ."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `n <= 2`, trả về ngay `n`.\n2. Khởi tạo `prev2 = 1` (bậc 1) và `prev1 = 2` (bậc 2).\n3. Lặp `i` từ `3` đến `n`:\n   - Tính `cur = prev1 + prev2`.\n   - Dịch cửa sổ trạng thái: `prev2 = prev1`, `prev1 = cur`.\n4. Trả về `prev1`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nGọi `dp[i]` là số cách leo đến bậc thứ `i`. Vì bước cuối cùng chỉ có thể dài 1 bậc (từ `i - 1`) hoặc 2 bậc (từ `i - 2`), hai tập hợp cách đi này rời nhau hoàn toàn:\n\n- **Công thức truy hồi:** `dp[i] = dp[i - 1] + dp[i - 2]` với mọi `i >= 3`.\n- **Trạng thái cơ sở:** `dp[1] = 1`, `dp[2] = 2`.\n- **Nén bộ nhớ `O(1)`:** Mỗi bước chỉ cần đúng hai trạng thái liền trước (`prev2`, `prev1`), nên không cần cấp phát slice `dp` dài `n + 1`.\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n^2)", "O(2^n)"],
+  "sample_custom_input": "{\"n\": 5}"
+}

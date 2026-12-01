@@ -1,0 +1,65 @@
+{
+  "slug": "house-robber",
+  "track_id": "dsa",
+  "group": "dynamic-programming",
+  "order": 2,
+  "title": "House Robber — Trộm nhà không liền kề",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "neetcode-150"],
+  "signals": ["tối đa hóa tổng phần tử", "không chọn hai phần tử liền kề", "quyết định lấy hoặc bỏ tại mỗi chỉ số"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Bạn là một tên trộm đang lên kế hoạch trộm dọc một dãy nhà trên phố. Mỗi ngôi nhà cất giữ một lượng tiền không âm được biểu diễn bởi mảng số nguyên `nums`, trong đó `nums[i]` là số tiền ở ngôi nhà thứ `i`.\n\nHệ thống báo động sẽ tự động kích hoạt nếu **hai ngôi nhà liền kề nhau** cùng bị trộm trong một đêm. Hãy trả về **tổng số tiền lớn nhất** bạn có thể trộm được mà không làm chuông báo động kêu.",
+  "examples": [
+    {
+      "input": "nums = [1, 2, 3, 1]",
+      "output": "4",
+      "explanation": "Chọn nhà 0 (1) và nhà 2 (3) để thu tổng 1 + 3 = 4."
+    },
+    {
+      "input": "nums = [2, 7, 9, 3, 1]",
+      "output": "12",
+      "explanation": "Chọn nhà 0 (2), nhà 2 (9) và nhà 4 (1) để thu tổng 2 + 9 + 1 = 12."
+    },
+    {
+      "input": "nums = [2, 1, 1, 2]",
+      "output": "4",
+      "explanation": "Chọn nhà 0 (2) và nhà 3 (2) — bỏ qua liền hai ngôi nhà giữa để đạt tổng tối ưu 4."
+    }
+  ],
+  "constraints": [
+    "1 <= len(nums) <= 10^5",
+    "0 <= nums[i] <= 10^4"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề bài yêu cầu **tối đa hóa tổng** với ràng buộc cục bộ giữa các vị trí kề nhau (`i` và `i - 1` không cùng được chọn). Tham lam chọn xen kẽ chẵn/lẻ sẽ sai ngay trên ví dụ `[2, 1, 1, 2]` vì đôi khi tối ưu phải bỏ qua liền hai ngôi nhà."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Tại mỗi chỉ số `i`, ta có 2 nhánh đệ quy: trộm nhà `i` rồi nhảy sang `i + 2`, hoặc bỏ nhà `i` và xét `i + 1`. Cây quyết định đệ quy thuần không ghi nhớ có kích thước `O(2^n)`; với `n = 44`, cùng một hậu tố `i` bị tính lặp hàng trăm triệu lần gây TLE."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Định nghĩa `dp[i]` là tổng tiền lớn nhất có thể thu từ tiền tố `nums[0..i]`. Khi xét thêm nhà `i`, ta chỉ cần chọn phương án tốt hơn giữa bỏ nhà `i` (`dp[i - 1]`) và trộm nhà `i` (`dp[i - 2] + nums[i]`). Bất biến sau bước `i`: `prev1` luôn là đáp án tối ưu cho tiền tố kết thúc tại `i`, còn `prev2` là đáp án tối ưu cho tiền tố kết thúc tại `i - 1`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo hai biến trượt `prev2 = 0` và `prev1 = 0`.\n2. Duyệt từng giá trị `x` trong `nums` từ trái sang phải:\n   - Tính `cur = max(prev1, prev2 + x)`.\n   - Cập nhật `prev2 = prev1`, `prev1 = cur`.\n3. Kết thúc vòng lặp, trả về `prev1`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nTại mỗi ngôi nhà `i` với giá trị `x = nums[i]`, quyết định tối ưu chỉ xoay quanh hai lựa chọn loại trừ nhau:\n- **Không trộm nhà `i`:** Giữ nguyên kết quả tối ưu đến nhà `i - 1`, tức `dp[i - 1]`.\n- **Trộm nhà `i`:** Không thể trộm nhà `i - 1`, nên cộng `x` vào kết quả tối ưu đến nhà `i - 2`, tức `dp[i - 2] + x`.\n\nTừ đó có công thức chuyển trạng thái `dp[i] = max(dp[i - 1], dp[i - 2] + nums[i])`. Do chỉ phụ thuộc hai trạng thái liền trước, ta dùng hai biến `prev2`, `prev1` khởi tạo bằng `0` để xử lý tự nhiên mọi kích thước mảng (kể cả rỗng, 1 phần tử, hoặc 2 phần tử).\n\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(n)", "O(n log n)", "O(n^2)", "O(2^n)"],
+  "sample_custom_input": "{\"nums\": [2, 7, 9, 3, 1]}"
+}
