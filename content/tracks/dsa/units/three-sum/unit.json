@@ -1,0 +1,66 @@
+{
+  "slug": "three-sum",
+  "track_id": "dsa",
+  "group": "two-pointers",
+  "order": 4,
+  "title": "3Sum — Tìm tất cả bộ ba có tổng bằng 0",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["bộ ba phần tử có tổng bằng 0", "sắp xếp kết hợp hai con trỏ", "khử bộ ba trùng lặp không dùng tập băm"],
+  "compare": "unordered_nested",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên `nums`, hãy tìm **tất cả các bộ ba phân biệt** `[nums[i], nums[j], nums[k]]` sao cho `i != j`, `i != k`, `j != k` và `nums[i] + nums[j] + nums[k] == 0`.\n\nTập kết quả **không được chứa bộ ba trùng lặp** (hai bộ ba gồm cùng 3 giá trị ở bất kỳ thứ tự nào bị xem là trùng). Thứ tự các bộ ba trong kết quả và thứ tự các số bên trong từng bộ ba không quan trọng.",
+  "examples": [
+    {
+      "input": "nums = [-1, 0, 1, 2, -1, -4]",
+      "output": "[[-1, -1, 2], [-1, 0, 1]]",
+      "explanation": "Hai bộ ba phân biệt có tổng bằng 0 là [-1, -1, 2] và [-1, 0, 1]."
+    },
+    {
+      "input": "nums = [0, 1, 1]",
+      "output": "[]",
+      "explanation": "Bộ ba duy nhất có tổng 2 != 0."
+    },
+    {
+      "input": "nums = [0, 0, 0]",
+      "output": "[[0, 0, 0]]",
+      "explanation": "Chỉ có một bộ ba hợp lệ là [0, 0, 0]."
+    }
+  ],
+  "constraints": [
+    "3 <= len(nums) <= 3500",
+    "-10^8 <= nums[i] <= 10^8",
+    "Tập kết quả không chứa bộ ba trùng lặp"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Đề trả về **giá trị** chứ không phải chỉ số gốc, nên ta hoàn toàn có thể **sắp xếp mảng trước** trong `O(n log n)`. Một khi cố định phần tử đầu tiên `nums[i]`, bài toán còn lại chính là Two Sum II tìm cặp có tổng `-nums[i]` trên phần mảng đã sắp xếp phía sau."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô dùng 3 vòng lặp lồng `(i, j, k)` tốn `O(n^3)` cộng thêm chi phí khử trùng bằng `map`. Với `n = 2,500`, số bộ ba lên tới hơn 2.6 tỷ phép thử nên chắc chắn bị TLE. Nút thắt là vòng lặp thứ ba tìm kiếm phần bù tuyến tính thay vì tận dụng tính đơn điệu."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Sau khi sắp xếp tăng dần, duyệt `i` từ trái sang phải làm phần tử nhỏ nhất của bộ ba (có thể dừng ngay khi `nums[i] > 0`). Bất biến khử trùng lặp: bỏ qua `i` nếu `nums[i] == nums[i-1]`, và mỗi khi tìm thấy cặp `(l, r)` thỏa mãn thì dịch qua toàn bộ các phần tử trùng liên tiếp ở cả hai phía `l` và `r`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Sắp xếp mảng `nums` tăng dần.\n2. Duyệt `i` từ `0` đến `n - 3`:\n   - Nếu `nums[i] > 0`, dừng vòng lặp vì không thể tạo tổng bằng 0 nữa.\n   - Nếu `i > 0` và `nums[i] == nums[i - 1]`, bỏ qua để tránh bộ ba trùng.\n   - Đặt `l = i + 1`, `r = n - 1`.\n   - Trong khi `l < r`:\n     - Tính `sum = nums[i] + nums[l] + nums[r]`.\n     - Nếu `sum == 0`: ghi nhận bộ ba, tăng `l`, giảm `r`, rồi tiếp tục bỏ qua các phần tử trùng ở `l` và `r`.\n     - Nếu `sum < 0`: tăng `l`; ngược lại giảm `r`.\n3. Trả về danh sách bộ ba tìm được."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nSắp xếp trước biến bài toán `O(n^3)` thành `n` bài toán Two Sum II chạy tuyến tính:\n- **Cắt tỉa sớm (`nums[i] > 0`):** Vì mảng tăng dần, khi `nums[i] > 0` thì mọi cặp `nums[l]`, `nums[r]` phía sau đều dương nên tổng luôn `> 0`.\n- **Khử trùng lặp chuẩn ở cả ba vị trí:**\n  1. Tại `i`: bỏ qua nếu `i > 0 && nums[i] == nums[i-1]` (đừng bỏ qua bằng cách so với `nums[i+1]` vì sẽ làm mất nghiệm dạng `[-1, -1, 2]`).\n  2. Tại `l` và `r`: sau khi tìm thấy tổng `0`, tăng `l` và giảm `r` rồi dùng vòng `for l < r && nums[l] == nums[l-1]` và `for l < r && nums[r] == nums[r+1]`.\n- **Độ phức tạp:** Thời gian `O(n^2)` (sắp xếp `O(n log n)` cộng hai con trỏ lồng `O(n^2)`), bộ nhớ phụ `O(1)` đến `O(log n)` cho ngăn xếp sắp xếp (không tính mảng kết quả đầu ra).",
+  "time_complexity": "O(n^2)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(n)", "O(n log n)", "O(n^2)", "O(n^2 log n)", "O(n^3)"],
+  "sample_custom_input": "{\"nums\": [-1, 0, 1, 2, -1, -4]}"
+}

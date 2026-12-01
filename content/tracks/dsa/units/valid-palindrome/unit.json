@@ -1,0 +1,66 @@
+{
+  "slug": "valid-palindrome",
+  "track_id": "dsa",
+  "group": "two-pointers",
+  "order": 2,
+  "title": "Valid Palindrome — Kiểm tra chuỗi đối xứng",
+  "frequency": "must-know",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation", "blind-75", "neetcode-150"],
+  "signals": ["kiểm tra đối xứng hai đầu", "bỏ qua ký tự không phải chữ và số tại chỗ O(1)"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Một cụm từ được gọi là **đối xứng (palindrome)** nếu sau khi chuyển tất cả chữ cái viết hoa thành chữ thường và loại bỏ toàn bộ ký tự không phải chữ cái hay chữ số (alphanumeric), nó đọc từ trái sang phải và từ phải sang trái hoàn toàn giống nhau.\n\nCho chuỗi ASCII `s`, hãy trả về `true` nếu `s` là chuỗi đối xứng, ngược lại trả về `false`.",
+  "examples": [
+    {
+      "input": "s = \"A man, a plan, a canal: Panama\"",
+      "output": "true",
+      "explanation": "Sau khi lọc và chuyển thường, chuỗi còn \"amanaplanacanalpanama\", đọc xuôi ngược như nhau."
+    },
+    {
+      "input": "s = \"race a car\"",
+      "output": "false",
+      "explanation": "Sau khi lọc còn \"raceacar\", khác nhau ở cặp ký tự 'e' và 'a'."
+    },
+    {
+      "input": "s = \" \"",
+      "output": "true",
+      "explanation": "Sau khi loại khoảng trắng còn chuỗi rỗng \"\", luôn được coi là đối xứng."
+    }
+  ],
+  "constraints": [
+    "0 <= len(s) <= 2 * 10^5",
+    "s chỉ gồm các ký tự ASCII in được",
+    "Ký tự hợp lệ gồm chữ cái ('a'-'z', 'A'-'Z') và chữ số ('0'-'9')"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Chuỗi đối xứng đòi hỏi ký tự hợp lệ đầu tiên khớp với ký tự hợp lệ cuối cùng, ký tự hợp lệ thứ hai khớp với ký tự hợp lệ kế cuối. Ta chỉ cần so sánh từng cặp đối xứng từ hai phía tiến vào giữa."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách đơn giản là lọc chuỗi sang một bản sao chữ thường rồi đảo ngược bản sao đó để so sánh. Cách này vẫn chạy `O(n)` thời gian nhưng tốn thêm `O(n)` bộ nhớ phụ để cấp phát chuỗi mới và chuỗi đảo."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Dùng hai con trỏ `l = 0` và `r = len(s) - 1` ngay trên chuỗi gốc. Bất biến ở mỗi vòng lặp: mọi cặp ký tự alphanumeric nằm ngoài đoạn `[l, r]` đều đã khớp nhau (không phân biệt hoa thường). Tại mỗi bước, bỏ qua mọi ký tự nhiễu ở hai đầu trước khi so sánh `toLower(s[l])` với `toLower(s[r])`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo `l = 0`, `r = len(s) - 1`.\n2. Trong khi `l < r`:\n   - Trong khi `l < r` và `s[l]` không phải chữ cái hay chữ số, tăng `l`.\n   - Trong khi `l < r` và `s[r]` không phải chữ cái hay chữ số, giảm `r`.\n   - Chuẩn hóa `s[l]` và `s[r]` về chữ thường; nếu khác nhau thì trả về `false`.\n   - Tăng `l`, giảm `r`.\n3. Trả về `true`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nDi chuyển hai con trỏ `l` và `r` trực tiếp trên chuỗi `s` giúp đạt `O(1)` bộ nhớ phụ:\n- **Chú ý điều kiện biên bên trong vòng bỏ qua nhiễu:** Cả hai vòng `for l < r && !isAlphaNum(s[l])` và `for l < r && !isAlphaNum(s[r])` đều bắt buộc có `l < r` để tránh vượt biên khi chuỗi toàn dấu câu hoặc khoảng trắng.\n- **Bẫy chữ số và phép lệch ASCII 32:** Ký tự `'0'` (mã 48) và `'P'` (mã 80) cách nhau đúng 32, nên tuyệt đối không kiểm tra hoa thường bằng `abs(a - b) == 32`. Hãy chỉ cộng `'a' - 'A'` khi ký tự nằm trong đoạn `'A'..'Z'`.\n- **Độ phức tạp:** Thời gian `O(n)` (mỗi byte được thăm tối đa một lần), bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"s\": \"A man, a plan, a canal: Panama\"}"
+}

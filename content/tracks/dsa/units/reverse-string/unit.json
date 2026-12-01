@@ -1,0 +1,61 @@
+{
+  "slug": "reverse-string",
+  "track_id": "dsa",
+  "group": "two-pointers",
+  "order": 1,
+  "title": "Reverse String — Đảo ngược mảng ký tự tại chỗ",
+  "frequency": "medium",
+  "difficulty": "easy",
+  "priority": "core",
+  "lists": ["foundation"],
+  "signals": ["đảo ngược tại chỗ O(1) bộ nhớ", "hoán đổi đối xứng hai đầu"],
+  "compare": "exact",
+  "io_style": "inplace",
+  "render_hint": "default",
+  "no_perf": true,
+  "statement_md": "Viết hàm đảo ngược một chuỗi được biểu diễn dưới dạng mảng byte `s []byte`.\n\nBạn **phải sửa đổi trực tiếp mảng đầu vào tại chỗ (in-place)** với bộ nhớ phụ `O(1)` mà không cấp phát mảng mới để trả về.",
+  "examples": [
+    {
+      "input": "s = [\"h\", \"e\", \"l\", \"l\", \"o\"]",
+      "output": "[\"o\", \"l\", \"l\", \"e\", \"h\"]",
+      "explanation": "Đổi chỗ cặp (0, 4) và (1, 3); phần tử giữa tại chỉ số 2 giữ nguyên."
+    },
+    {
+      "input": "s = [\"H\", \"a\", \"n\", \"n\", \"a\", \"h\"]",
+      "output": "[\"h\", \"a\", \"n\", \"n\", \"a\", \"H\"]",
+      "explanation": "Đổi chỗ lần lượt ba cặp đối xứng từ hai đầu vào giữa, giữ nguyên chữ hoa và chữ thường."
+    }
+  ],
+  "constraints": [
+    "0 <= len(s) <= 10^5",
+    "Mỗi phần tử s[i] là một ký tự ASCII in được",
+    "Yêu cầu bộ nhớ phụ O(1), sửa đổi trực tiếp slice s"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Bài yêu cầu đảo thứ tự phần tử **tại chỗ** với bộ nhớ `O(1)`. Mỗi phần tử ở vị trí `i` từ đầu mảng luôn tương ứng đối xứng với phần tử ở vị trí `n - 1 - i` từ cuối mảng."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô tạo một slice mới `res` cùng kích thước rồi duyệt ngược từ cuối về đầu để sao chép, sau đó chép ngược lại vào `s`. Cách này tốn thêm `O(n)` bộ nhớ không cần thiết và vi phạm yêu cầu `O(1)` bộ nhớ phụ."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Đặt hai con trỏ `l = 0` và `r = len(s) - 1`. Bất biến trước mỗi vòng lặp: toàn bộ tiền tố `s[0..l-1]` và hậu tố `s[r+1..n-1]` đã được đảo ngược đúng vị trí, chỉ còn đoạn giữa `s[l..r]` cần xử lý. Chỉ cần hoán đổi `s[l]` với `s[r]` rồi thu hẹp cả hai đầu."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo `l = 0` và `r = len(s) - 1`.\n2. Trong khi `l < r`:\n   - Hoán đổi giá trị của `s[l]` và `s[r]`.\n   - Tăng `l` thêm 1 và giảm `r` đi 1.\n3. Khi `l >= r`, toàn bộ mảng đã được đảo ngược tại chỗ."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nKỹ thuật hai con trỏ đối diện là mẫu nền tảng nhất cho bài toán đảo ngược tại chỗ:\n- **Phép hoán đổi gọn trong Go:** `s[l], s[r] = s[r], s[l]` thực hiện gán song song không cần khai báo biến tạm thủ công.\n- **Điều kiện dừng `l < r`:** An toàn cho cả mảng rỗng (`l = 0, r = -1`), mảng 1 phần tử (`l = 0, r = 0`), lẫn mảng độ dài chẵn/lẻ.\n- **Lưu ý trong Go:** Slice header chứa con trỏ tới backing array nên việc gán phần tử `s[l]` và `s[r]` bên trong hàm sẽ thay đổi trực tiếp dữ liệu của bên gọi mà không cần truyền con trỏ `*[]byte`.\n- **Độ phức tạp:** Thời gian `O(n)` (đúng `n/2` lần hoán đổi), bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"s\": [\"h\", \"e\", \"l\", \"l\", \"o\"]}"
+}

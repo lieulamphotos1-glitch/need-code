@@ -1,0 +1,91 @@
+{
+  "slug": "two-pointers",
+  "track_id": "dsa",
+  "title": "Two Pointers (Hai con trỏ)",
+  "summary": "Dùng hai chỉ số di chuyển đơn điệu theo quy luật bất biến để loại trừ hàng loạt trạng thái dư thừa, hạ độ phức tạp từ O(n^2) xuống O(n) và giữ bộ nhớ phụ O(1).",
+  "invariant": "Mọi cặp chỉ số nằm ngoài đoạn đang xét [L, R] đã bị loại trừ chắc chắn nhờ tính đơn điệu của mảng hoặc của hàm mục tiêu.",
+  "mental_model_md": "## Bản chất của Two Pointers\n\nKhi lời giải thô (Brute Force) duyệt mọi cặp `(i, j)` trong `O(n^2)` hoặc bộ ba `(i, j, k)` trong `O(n^3)`, phần lớn phép thử đều dư thừa vì kết quả so sánh hiện tại đã đủ để chứng minh một phía không bao giờ tạo được nghiệm tốt hơn.\n\nHai con trỏ khai thác **tính đơn điệu** (mảng đã sắp xếp, tính đối xứng hai đầu, hoặc bề rộng giảm dần khi thu hẹp) để mỗi bước loại bỏ hoàn toàn một chỉ số biên. Tổng số bước di chuyển của `L` và `R` không vượt quá `n`, nhờ đó đạt thời gian `O(n)` và bộ nhớ phụ `O(1)`.\n\n### Hai biến thể phổ biến nhất\n- **Hai con trỏ đối diện (`L = 0`, `R = n - 1`):** Tiến vào giữa để đảo chuỗi tại chỗ, kiểm tra đối xứng, tìm cặp tổng trên mảng sắp xếp (Two Sum II, 3Sum) hoặc tối ưu diện tích/mực nước (Container With Most Water, Trapping Rain Water).\n- **Hai con trỏ cùng chiều (`slow`, `fast`):** Một con trỏ đọc và một con trỏ ghi để lọc hoặc biến đổi mảng tại chỗ mà không cấp phát thêm slice.\n\n### Cách nhận diện nhanh\n- Mảng hoặc chuỗi đã sắp xếp sẵn, hoặc có thể sắp xếp trong `O(n log n)` mà không làm hỏng yêu cầu trả về.\n- Đề yêu cầu xử lý tại chỗ (in-place) với bộ nhớ phụ `O(1)`.\n- Bài toán tối ưu giữa hai đầu mút có sự đánh đổi rõ ràng giữa bề rộng `(R - L)` và chiều cao/giá trị tại hai biên.",
+  "go_template": "l, r := 0, len(nums)-1\nfor l < r {\n\tsum := nums[l] + nums[r]\n\tif sum == target {\n\t\treturn []int{l + 1, r + 1}\n\t}\n\tif sum < target {\n\t\tl++\n\t} else {\n\t\tr--\n\t}\n}",
+  "priority": "core",
+  "stage": 1,
+  "order": 2,
+  "depends_on": ["arrays-and-hashing"],
+  "when_to_use": [
+    "Mảng đã sắp xếp (hoặc có thể sắp xếp trước) và cần tìm cặp hay bộ ba thỏa điều kiện tổng",
+    "Cần so sánh đối xứng hai đầu hoặc biến đổi mảng tại chỗ với bộ nhớ O(1)",
+    "Cần tối ưu hàm phụ thuộc hai biên trái-phải mà quyết định dịch biên thấp hơn luôn an toàn"
+  ],
+  "signals": [
+    "mảng đã sắp xếp không giảm",
+    "xử lý tại chỗ với bộ nhớ phụ O(1)",
+    "kiểm tra hoặc hoán đổi đối xứng hai đầu",
+    "tìm cặp hoặc bộ ba có tổng bằng hằng số"
+  ],
+  "pitfalls": [
+    "Quên kiểm tra lại điều kiện l < r bên trong các vòng lặp phụ bỏ qua phần tử trùng hoặc ký tự nhiễu",
+    "Nhầm giữa chỉ số 0-indexed của Go slice với yêu cầu 1-indexed như trong Two Sum II",
+    "Bỏ sót bước khử trùng lặp cho cả chỉ số cố định i lẫn hai con trỏ l, r trong bài 3Sum"
+  ],
+  "visualizer": {
+    "engine": "array_pointer",
+    "title": "Two Sum II — Thu hẹp đoạn [L, R] trên mảng đã sắp xếp",
+    "steps": [
+      {
+        "label": "Bước 1: L = 0 (1), R = 5 (15)",
+        "description": "Tổng 1 + 15 = 16 > 10. Vì mảng tăng dần, mọi phần tử ghép với 15 đều cho tổng >= 16, nên loại chỉ số 5 và dịch R sang trái.",
+        "state": {
+          "items": ["1", "3", "4", "7", "11", "15"],
+          "pointers": [
+            {"name": "L", "index": 0, "color": "accent"},
+            {"name": "R", "index": 5, "color": "err"}
+          ],
+          "window": [0, 5],
+          "highlights": {"0": "accent", "5": "err"},
+          "note": "target = 10 | 1 + 15 = 16 > 10 -> giảm R"
+        }
+      },
+      {
+        "label": "Bước 2: L = 0 (1), R = 4 (11)",
+        "description": "Tổng 1 + 11 = 12 > 10. Phần tử 11 vẫn quá lớn ngay cả khi ghép với số nhỏ nhất còn lại là 1, nên loại chỉ số 4 và tiếp tục giảm R.",
+        "state": {
+          "items": ["1", "3", "4", "7", "11", "15"],
+          "pointers": [
+            {"name": "L", "index": 0, "color": "accent"},
+            {"name": "R", "index": 4, "color": "err"}
+          ],
+          "window": [0, 4],
+          "highlights": {"0": "accent", "4": "err"},
+          "note": "target = 10 | 1 + 11 = 12 > 10 -> giảm R"
+        }
+      },
+      {
+        "label": "Bước 3: L = 0 (1), R = 3 (7)",
+        "description": "Tổng 1 + 7 = 8 < 10. Ngay cả khi ghép với số lớn nhất còn lại là 7, giá trị 1 vẫn cho tổng quá nhỏ, nên loại chỉ số 0 và tăng L.",
+        "state": {
+          "items": ["1", "3", "4", "7", "11", "15"],
+          "pointers": [
+            {"name": "L", "index": 0, "color": "warn"},
+            {"name": "R", "index": 3, "color": "accent"}
+          ],
+          "window": [0, 3],
+          "highlights": {"0": "warn", "3": "accent"},
+          "note": "target = 10 | 1 + 7 = 8 < 10 -> tăng L"
+        }
+      },
+      {
+        "label": "Bước 4: L = 1 (3), R = 3 (7)",
+        "description": "Tổng 3 + 7 = 10 khớp target. Trả về cặp chỉ số 1-indexed [2, 4] sau đúng 4 bước với O(1) bộ nhớ.",
+        "state": {
+          "items": ["1", "3", "4", "7", "11", "15"],
+          "pointers": [
+            {"name": "L", "index": 1, "color": "ok"},
+            {"name": "R", "index": 3, "color": "ok"}
+          ],
+          "window": [1, 3],
+          "highlights": {"1": "ok", "3": "ok"},
+          "note": "target = 10 | 3 + 7 = 10 -> khớp, kết quả 1-indexed [2, 4]"
+        }
+      }
+    ]
+  }
+}

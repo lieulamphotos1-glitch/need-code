@@ -1,0 +1,67 @@
+{
+  "slug": "two-sum-ii-sorted",
+  "track_id": "dsa",
+  "group": "two-pointers",
+  "order": 3,
+  "title": "Two Sum II — Tìm cặp có tổng Target trên mảng đã sắp xếp",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["neetcode-150"],
+  "signals": ["mảng đã sắp xếp không giảm", "tìm cặp với bộ nhớ phụ O(1)", "chỉ số kết quả 1-indexed"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên `numbers` **đã sắp xếp theo thứ tự không giảm** (đánh chỉ số bắt đầu từ 1 trong kết quả trả về) và số nguyên `target`. Hãy tìm hai phần tử khác vị trí sao cho tổng của chúng bằng `target`.\n\nTrả về mảng gồm đúng hai chỉ số `[index1, index2]` theo chuẩn **1-indexed** với `1 <= index1 < index2 <= len(numbers)`. Mỗi đầu vào hợp lệ luôn có **đúng một cặp nghiệm duy nhất**, và lời giải của bạn cần dùng bộ nhớ phụ `O(1)`.",
+  "examples": [
+    {
+      "input": "numbers = [2, 7, 11, 15], target = 9",
+      "output": "[1, 2]",
+      "explanation": "Tổng của 2 và 7 bằng 9 nên index1 = 1, index2 = 2."
+    },
+    {
+      "input": "numbers = [2, 3, 4], target = 6",
+      "output": "[1, 3]",
+      "explanation": "Tổng của 2 và 4 bằng 6 nên index1 = 1, index2 = 3."
+    },
+    {
+      "input": "numbers = [-1, 0], target = -1",
+      "output": "[1, 2]",
+      "explanation": "Tổng của -1 và 0 bằng -1 nên index1 = 1, index2 = 2."
+    }
+  ],
+  "constraints": [
+    "2 <= len(numbers) <= 10^5",
+    "-10^9 <= numbers[i] <= 10^9",
+    "numbers đã được sắp xếp theo thứ tự không giảm",
+    "Mỗi đầu vào có đúng một cặp nghiệm duy nhất"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Khác với Two Sum ban đầu, mảng đầu vào lần này **đã sắp xếp sẵn** và đề yêu cầu **bộ nhớ phụ `O(1)`** cùng kết quả 1-indexed. Tính đơn điệu của mảng cho phép loại trừ ngay một phía mà không cần bảng băm."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô duyệt hai vòng lặp lồng `(i, j)` tốn `O(n^2)` nên sẽ bị TLE khi `n = 100,000` và cặp nghiệm nằm ở giữa mảng. Dùng `map` chạy `O(n)` nhưng lãng phí `O(n)` bộ nhớ phụ vì bỏ qua dữ kiện mảng đã sắp xếp."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Đặt `l = 0`, `r = len(numbers) - 1`. Bất biến: nếu cặp nghiệm tồn tại, cả hai chỉ số chắc chắn nằm trong đoạn `[l, r]`. Nếu `numbers[l] + numbers[r] > target`, vì `numbers[l]` đã là phần tử nhỏ nhất còn lại nên `numbers[r]` không thể ghép với bất kỳ phần tử nào trong `[l, r-1]` để đạt `target`, do đó loại bỏ `r` (`r--`). Tương tự, nếu tổng nhỏ hơn `target` thì loại bỏ `l` (`l++`)."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo `l = 0` và `r = len(numbers) - 1`.\n2. Trong khi `l < r`:\n   - Tính `sum = numbers[l] + numbers[r]`.\n   - Nếu `sum == target`, trả về `[l + 1, r + 1]`.\n   - Nếu `sum < target`, tăng `l` thêm 1.\n   - Ngược lại (`sum > target`), giảm `r` đi 1.\n3. Nếu không tìm thấy, trả về rỗng."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nHai con trỏ đối diện tận dụng trực tiếp thứ tự không giảm của `numbers` để thu hẹp không gian tìm kiếm từng bước một:\n- **Chứng minh tính đúng đắn:** Giả sử cặp nghiệm duy nhất là `(a, b)` với `a < b`. Khi một trong hai con trỏ lần đầu chạm tới `a` hoặc `b` (ví dụ `l == a` trong khi `r > b`), ta có `numbers[a] + numbers[r] >= numbers[a] + numbers[b] = target`. Nếu lớn hơn, thuật toán giảm `r` tiến dần về `b` mà không bao giờ bỏ lỡ `a`.\n- **Chú ý 1-indexed:** Go slice đánh chỉ số từ `0`, do đó khi khớp cần cộng `1` vào cả `l` và `r` (`[]int{l + 1, r + 1}`).\n- **Độ phức tạp:** Thời gian `O(n)` (tối đa `n - 1` bước), bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"numbers\": [2, 7, 11, 15], \"target\": 9}"
+}

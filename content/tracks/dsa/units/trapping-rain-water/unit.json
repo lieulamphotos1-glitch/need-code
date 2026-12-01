@@ -1,0 +1,60 @@
+{
+  "slug": "trapping-rain-water",
+  "track_id": "dsa",
+  "group": "two-pointers",
+  "order": 6,
+  "title": "Trapping Rain Water — Hứng nước mưa giữa các cột",
+  "frequency": "high",
+  "difficulty": "hard",
+  "priority": "core",
+  "lists": ["grind-75", "neetcode-150"],
+  "signals": ["lượng nước tại cột i bằng min(maxLeft, maxRight) - height[i]", "khử mảng tiền tố và hậu tố xuống O(1) bộ nhớ bằng hai con trỏ"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên không âm `height` biểu diễn bản đồ độ cao của các cột có bề rộng bằng `1`. Hãy tính **tổng lượng nước mưa** có thể đọng lại giữa các cột sau cơn mưa.\n\nTại mỗi cột `i`, mực nước tối đa phía trên nó bị giới hạn bởi vách thấp hơn giữa cột cao nhất bên trái và cột cao nhất bên phải.",
+  "examples": [
+    {
+      "input": "height = [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]",
+      "output": "6",
+      "explanation": "Nước đọng ở các vị trí tạo thành tổng 1 + 1 + 2 + 1 + 1 = 6 đơn vị."
+    },
+    {
+      "input": "height = [4, 2, 0, 3, 2, 5]",
+      "output": "9",
+      "explanation": "Các cột ở giữa thấp hơn hai biên 4 và 5, hứng được 2 + 4 + 1 + 2 = 9 đơn vị nước."
+    }
+  ],
+  "constraints": [
+    "0 <= len(height) <= 10^5",
+    "0 <= height[i] <= 10^5"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Lượng nước đọng tại từng cột `i` chỉ phụ thuộc vào **hai đại lượng biên**: cột cao nhất ở bên trái `maxLeft[i]` và cột cao nhất ở bên phải `maxRight[i]`, cụ thể là `max(0, min(maxLeft[i], maxRight[i]) - height[i])`."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô tại mỗi chỉ số `i` quét toàn bộ phần bên trái để tìm `leftMax` và toàn bộ phần bên phải để tìm `rightMax`, tốn `O(n^2)` nên sẽ TLE khi `n = 100,000`. Nếu lưu trước hai mảng tiền tố và hậu tố thì đạt `O(n)` thời gian nhưng vẫn tốn `O(n)` bộ nhớ."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Ta không cần biết chính xác cả hai biên cao nhất cùng lúc, mà chỉ cần biết **bên nào nhỏ hơn** để khóa công thức `min(maxLeft, maxRight)`. Giữ hai con trỏ `l`, `r` cùng `leftMax = max(height[0..l])` và `rightMax = max(height[r..n-1])`. Bất biến: nếu `leftMax <= rightMax`, thì cột cao nhất thực sự ở bên phải `l + 1` chắc chắn `>= rightMax >= leftMax`, nên lượng nước tại `l + 1` bị chốt hoàn toàn bởi `leftMax`."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Nếu `len(height) < 3`, trả về `0`.\n2. Khởi tạo `l = 0`, `r = len(height) - 1`, `leftMax = height[l]`, `rightMax = height[r]`, `water = 0`.\n3. Trong khi `l < r`:\n   - Nếu `leftMax <= rightMax`:\n     - Tăng `l` thêm 1.\n     - Nếu `height[l] > leftMax` thì cập nhật `leftMax = height[l]`, ngược lại cộng `leftMax - height[l]` vào `water`.\n   - Ngược lại (`leftMax > rightMax`):\n     - Giảm `r` đi 1.\n     - Nếu `height[r] > rightMax` thì cập nhật `rightMax = height[r]`, ngược lại cộng `rightMax - height[r]` vào `water`.\n4. Trả về `water`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nThuật toán hai con trỏ tính lượng nước đọng trong đúng một lượt quét mà không cần mảng tiền tố/hậu tố hay ngăn xếp:\n- **Chứng minh bất biến khóa biên nhỏ hơn:** Tại bước có `leftMax <= rightMax`, ta tiến `l` lên `l + 1`. Mọi cột nằm ở bên trái `l + 1` có chiều cao cực đại đúng bằng `leftMax`. Ở bên phải `l + 1`, dù ta chưa duyệt đoạn `(l + 1, r)`, ta vẫn chắc chắn tồn tại ít nhất một cột cao `rightMax` nên cực đại thật bên phải luôn `>= rightMax >= leftMax`. Vì vậy `min(trueLeftMax, trueRightMax)` chắc chắn bằng `leftMax` (trừ khi chính `height[l]` cao hơn `leftMax`, khi đó cột này không đọng nước và trở thành `leftMax` mới).\n- **Đối xứng khi `leftMax > rightMax`:** Ta giảm `r` và dùng `rightMax` để chốt lượng nước tại `r`.\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"height\": [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]}"
+}

@@ -1,0 +1,60 @@
+{
+  "slug": "container-with-most-water",
+  "track_id": "dsa",
+  "group": "two-pointers",
+  "order": 5,
+  "title": "Container With Most Water — Thùng chứa nhiều nước nhất",
+  "frequency": "must-know",
+  "difficulty": "medium",
+  "priority": "core",
+  "lists": ["blind-75", "grind-75", "neetcode-150"],
+  "signals": ["diện tích giới hạn bởi vách thấp hơn", "bắt đầu từ hai biên để tối đa bề rộng", "loại bỏ vách thấp hơn ở mỗi bước"],
+  "compare": "exact",
+  "io_style": "function",
+  "render_hint": "default",
+  "no_perf": false,
+  "statement_md": "Cho mảng số nguyên không âm `height` có độ dài `n`, biểu diễn `n` vách thẳng đứng đặt tại các vị trí `0, 1` cho đến `n - 1` với chiều cao tương ứng là `height[i]`.\n\nHãy chọn ra **hai vách phân biệt** `i < j` sao cho khi kết hợp cùng trục hoành, chúng tạo thành thùng chứa được lượng nước lớn nhất (không được nghiêng thùng). Lượng nước giữa hai vách `i` và `j` bằng `min(height[i], height[j]) * (j - i)`. Trả về diện tích lớn nhất tìm được.",
+  "examples": [
+    {
+      "input": "height = [1, 8, 6, 2, 5, 4, 8, 3, 7]",
+      "output": "49",
+      "explanation": "Chọn vách tại chỉ số 1 (cao 8) và chỉ số 8 (cao 7), lượng nước là min(8, 7) * (8 - 1) = 49."
+    },
+    {
+      "input": "height = [1, 1]",
+      "output": "1",
+      "explanation": "Chỉ có một cặp vách với diện tích min(1, 1) * (1 - 0) = 1."
+    }
+  ],
+  "constraints": [
+    "2 <= len(height) <= 10^5",
+    "0 <= height[i] <= 10^4"
+  ],
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu nhận diện",
+      "body_md": "Hàm mục tiêu `min(height[l], height[r]) * (r - l)` phụ thuộc vào **hai đầu mút** `l` và `r`. Khi thu hẹp từ hai biên vào trong, bề rộng `(r - l)` luôn giảm nghiêm ngặt, nên cách duy nhất để hy vọng diện tích tăng lên là tăng chiều cao của **vách đang thấp hơn**."
+    },
+    {
+      "level": 2,
+      "title": "Cách thô & Nút thắt",
+      "body_md": "Cách thô thử mọi cặp `(i, j)` tốn `O(n^2)` nên với `n = 100,000` sẽ thực hiện gần 5 tỷ phép tính và bị TLE. Nút thắt là ta vẫn kiểm tra hàng loạt cặp ghép với một vách thấp dù bề rộng của chúng đã nhỏ hơn cặp hiện tại."
+    },
+    {
+      "level": 3,
+      "title": "Ý tưởng cốt lõi & Bất biến",
+      "body_md": "Bắt đầu tại `l = 0` và `r = n - 1` để có bề rộng lớn nhất. Bất biến: mọi cặp chứa ít nhất một vách nằm ngoài đoạn `[l, r]` đều không thể vượt quá diện tích lớn nhất đã ghi nhận. Giả sử `height[l] <= height[r]`: khi ghép `l` với bất kỳ `k` nào trong `(l, r)`, chiều cao bị chặn trên bởi `height[l]` còn bề rộng `(k - l) < (r - l)`, nên diện tích chắc chắn nhỏ hơn cặp `(l, r)` hiện tại. Do đó loại bỏ `l` (`l++`) là hoàn toàn an toàn."
+    },
+    {
+      "level": 4,
+      "title": "Khung thuật toán (Pseudocode)",
+      "body_md": "1. Khởi tạo `l = 0`, `r = len(height) - 1`, `best = 0`.\n2. Trong khi `l < r`:\n   - Tính `area = min(height[l], height[r]) * (r - l)` và cập nhật `best` nếu `area > best`.\n   - Nếu `height[l] < height[r]`, tăng `l` thêm 1.\n   - Ngược lại, giảm `r` đi 1.\n3. Trả về `best`."
+    }
+  ],
+  "explanation_md": "## Phân tích lời giải tối ưu\n\nChiến lược tham lam kết hợp hai con trỏ đối diện loại trừ chính xác một vách ở mỗi bước:\n- **Tại sao luôn dịch vách thấp hơn?** Xét cặp `(l, r)` với `height[l] < height[r]`. Nếu ta giữ nguyên `l` và dịch `r` sang trái tới `r'`, diện tích mới là `min(height[l], height[r']) * (r' - l) <= height[l] * (r' - l) < height[l] * (r - l)`. Nói cách khác, `l` đã đạt diện tích tối đa có thể của riêng nó khi ghép với `r`, nên mọi cặp khác chứa `l` trong đoạn `[l, r]` đều bị chi phối hoàn toàn và có thể loại bỏ `l` ngay lập tức.\n- **Khi `height[l] == height[r]`:** Dịch `l++` hay `r--` (hoặc cả hai) đều đúng, vì không một cặp nào giữa `l` và `r` có thể dùng chỉ một trong hai vách đó để vượt qua diện tích hiện tại.\n- **Độ phức tạp:** Thời gian `O(n)`, bộ nhớ phụ `O(1)`.",
+  "time_complexity": "O(n)",
+  "space_complexity": "O(1)",
+  "complexity_options": ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)"],
+  "sample_custom_input": "{\"height\": [1, 8, 6, 2, 5, 4, 8, 3, 7]}"
+}
