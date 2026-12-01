@@ -1,0 +1,43 @@
+{
+  "slug": "db-02-index-tradeoffs",
+  "track_id": "byo-db",
+  "group": "byodb-phase-01",
+  "order": 2,
+  "title": "Mảng sắp xếp (Sorted Array) & Đánh đổi Cấu trúc Chỉ mục OLTP",
+  "priority": "core",
+  "workspace_group": "",
+  "previous_unit": "",
+  "touched_files": ["index_lab.go"],
+  "race": false,
+  "signals": [
+    "point query và range query (Seek + Iterate)",
+    "tìm kiếm nhị phân O(log N) trên mảng đã sắp xếp",
+    "đánh đổi Hashtable vs B+Tree vs LSM-Tree cho OLTP"
+  ],
+  "statement_md": "## Bối cảnh (Chương 02)\n\nPhần lớn truy vấn cơ sở dữ liệu rơi vào hai nhóm có thể tăng tốc xuống `O(log N)` nhờ chỉ mục: **point query** (tìm chính xác theo khóa) và **range query** (gồm 2 pha **Seek** tìm vị trí bắt đầu và **Iterate** duyệt tuần tự theo thứ tự tăng/giảm).\n\nChương 02 phân tích lý do **Hashtable** bị loại (thiếu thứ tự sắp xếp cho range query), **Sorted Array** làm điểm xuất phát (đọc `O(log N)` nhưng cập nhật tốn `O(N)`), và hai hướng mở rộng thực tế là **B+Tree** (cây n-phân chia mảng thành nhiều trang 4KB phù hợp đơn vị IO đĩa) và **LSM-Tree** (hợp nhất nhiều tầng bất biến để giảm chi phí ghi nhưng phải gộp nhiều tầng khi đọc).\n\n### Yêu cầu cài đặt (`index_lab.go`)\n1. `type KVEntry struct { Key string; Val string }` và `SortedArrayIndex`:\n   - `NewSortedArrayIndex() *SortedArrayIndex` khởi tạo chỉ mục rỗng.\n   - `(idx *SortedArrayIndex) Build(entries []KVEntry)`: xây dựng mảng đã sắp xếp tăng dần theo `Key` mà **không làm thay đổi slice đầu vào của người gọi**. Nếu có nhiều bản ghi trùng `Key`, **giữ giá trị xuất hiện sau cùng** (mô phỏng ngữ nghĩa compaction / bản ghi mới ghi đè bản ghi cũ).\n   - `(idx *SortedArrayIndex) Get(key string) (string, bool)`: tìm kiếm nhị phân trong `O(log N)`.\n   - `(idx *SortedArrayIndex) RangeScan(low, high string) []KVEntry`: thực hiện `Seek` bằng tìm kiếm nhị phân tới khóa đầu tiên `>= low`, sau đó `Iterate` trả về tất cả các phần tử thỏa `low <= Key <= high` theo thứ tự tăng dần (`O(log N + K)`). Nếu `low > high` trả về slice rỗng.\n2. `RecommendIndex(workload string) string`:\n   - Nhận một trong 3 đặc tả khối lượng công việc và trả về cấu trúc chỉ mục phù hợp nhất theo phân tích Chương 02:\n     - `\"point_only_in_memory\"` -> `\"hashtable\"`\n     - `\"write_heavy_append\"` -> `\"lsm\"`\n     - `\"oltp_mixed_range\"` -> `\"bptree\"`\n     - Trường hợp không nhận diện được -> `\"\"`.\n\n### Khác với sách\n- Chương 02 trong sách trình bày phân tích khái niệm (Hashtable, Sorted Array, B+Tree, LSM-Tree) và không chứa mã nguồn Go. Mốc thực hành này cụ thể hóa trực tiếp Mục 2.1 (Seek + Iterate), Mục 2.3 (Sorted Array + gộp bản ghi trùng giống compaction) và Mục 2.6 (bảng chọn cấu trúc chỉ mục) thành kiểu `SortedArrayIndex` và hàm `RecommendIndex` để kiểm chứng bằng mã Go trước khi bước vào cài đặt trang 4KB `BNode` ở Chương 03–04.",
+  "hints": [
+    {
+      "level": 1,
+      "title": "Tín hiệu thiết kế",
+      "body_md": "Chú ý yêu cầu không làm thay đổi slice `entries` đầu vào và giữ giá trị sau cùng cho khóa trùng: trong Go, thuật toán sắp xếp ổn định (`slices.SortStableFunc`) bảo toàn thứ tự gốc giữa các phần tử cùng khóa."
+    },
+    {
+      "level": 2,
+      "title": "Nút thắt khi quét tuyến tính",
+      "body_md": "Duyệt toàn mảng cho `Get` hoặc `RangeScan` tốn `O(N)`. Dùng tìm kiếm nhị phân (`slices.BinarySearchFunc`) đưa pha `Seek` xuống `O(log N)`, sau đó chỉ cần lặp qua `K` phần tử nằm trong đoạn `[low, high]`."
+    },
+    {
+      "level": 3,
+      "title": "Bất biến sắp xếp & khử trùng lặp",
+      "body_md": "Sau khi sắp xếp ổn định trên bản sao của `entries`, mọi bản ghi cùng `Key` nằm kề nhau và phần tử đứng cuối nhóm là phiên bản mới nhất — chỉ cần gộp tuyến tính trong một lượt để mảng kết quả có khóa tăng ngặt."
+    },
+    {
+      "level": 4,
+      "title": "Khung cài đặt từng bước",
+      "body_md": "1. Trong `Build`: sao chép `entries` bằng `slices.Clone`, sắp xếp ổn định theo `Key`, sau đó duyệt một vòng: nếu mảng đích rỗng hoặc khóa khác phần tử cuối thì append, ngược lại ghi đè `Val` của phần tử cuối.\n2. Trong `Get`: tìm kiếm nhị phân vị trí `key`; nếu khớp trả về `(val, true)`.\n3. Trong `RangeScan`: nếu `low > high` trả rỗng; tìm chỉ số đầu tiên có `Key >= low`, rồi lặp tiến tới khi `Key > high` và copy vào kết quả.\n4. Trong `RecommendIndex`: ánh xạ trực tiếp 3 workload sang `\"hashtable\"`, `\"lsm\"`, `\"bptree\"`."
+    }
+  ],
+  "explanation_md": "## Bài học cốt lõi của Chương 02\n\n- **Point query chỉ là trường hợp đặc biệt của Range query (Seek không cần Iterate):** vì vậy chỉ cần cấu trúc dữ liệu giữ thứ tự khóa là giải quyết được cả hai.\n- **Tại sao không dừng ở Sorted Array?** Cập nhật một phần tử giữa mảng tốn `O(N)` (phải dịch chuyển byte). Chia nhỏ mảng đã sắp xếp thành các trang 4KB cân bằng sinh ra **B+Tree**, còn gom bản ghi mới vào tầng nhỏ rồi hợp nhất dần (compaction) sinh ra **LSM-Tree**.\n- **Lựa chọn cho NeedCode BYO-DB:** Sách chọn **Copy-on-Write B+Tree** vì cân bằng tốt giữa độ trễ đọc điểm/quét khoảng, độ khuếch đại ghi chấp nhận được và khả năng hỗ trợ snapshot MVCC tự nhiên qua con trỏ gốc.",
+  "time_complexity": "O(log n + k)",
+  "space_complexity": "O(n)"
+}

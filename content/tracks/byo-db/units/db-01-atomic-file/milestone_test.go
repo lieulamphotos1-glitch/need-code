@@ -54,6 +54,13 @@ func TestSample(t *testing.T) {
 		if ino1 == ino2 {
 			return fmt.Sprintf("ino=%d", ino2), fmt.Errorf("inode không đổi (%d == %d): có dấu hiệu ghi đè tại chỗ thay vì rename nguyên tử", ino1, ino2)
 		}
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			return "", err
+		}
+		if len(entries) != 1 || entries[0].Name() != "state.dat" {
+			return fmt.Sprintf("files=%d", len(entries)), fmt.Errorf("còn sót file tạm trong thư mục sau SaveData2")
+		}
 		return fmt.Sprintf("len=%d, inode %d -> %d", len(got), ino1, ino2), nil
 	})
 }
@@ -118,9 +125,9 @@ func TestAll(t *testing.T) {
 
 	testkit.RunCase(t, testkit.CaseSpec{
 		ID:              "append-log-torn-tail",
-		Name:            "Phục hồi Append-Only Log khi đuôi bị cắt cụt giữa chừng",
+		Name:            "Phục hồi Append-Only Log khi đuôi payload hoặc header bị cắt cụt",
 		Kind:            "edge",
-		InputDisplay:    "3 bản ghi hợp lệ + 1 bản ghi đuôi bị cắt nửa chừng",
+		InputDisplay:    "3 bản ghi hợp lệ + đuôi payload thiếu byte + đuôi header 2 byte",
 		ExpectedDisplay: "phục hồi đúng 3 bản ghi đầu",
 	}, func() (string, error) {
 		dir := t.TempDir()
@@ -162,6 +169,23 @@ func TestAll(t *testing.T) {
 				return string(got[i]), fmt.Errorf("bản ghi %d sai: nhận %q, kỳ vọng %q", i, string(got[i]), want[i])
 			}
 		}
-		return fmt.Sprintf("recovered=%d", len(got)), nil
+
+		// Kiểm tra trường hợp header cuối chỉ còn 2 byte bị cắt cụt
+		logPath2 := filepath.Join(dir, "wal-hdr.log")
+		if err := AppendLogRecord(logPath2, []byte("ok-rec")); err != nil {
+			return "", err
+		}
+		f2, err := os.OpenFile(logPath2, os.O_WRONLY|os.O_APPEND, 0o644)
+		if err != nil {
+			return "", err
+		}
+		_, _ = f2.Write([]byte{0x05, 0x00})
+		_ = f2.Close()
+
+		got2, err := RecoverLogRecords(logPath2)
+		if err != nil || len(got2) != 1 || string(got2[0]) != "ok-rec" {
+			return "", fmt.Errorf("phục hồi file có header 2 byte hỏng thất bại: len=%d err=%v", len(got2), err)
+		}
+		return fmt.Sprintf("recovered=%d, hdr_torn_ok=true", len(got)), nil
 	})
 }
